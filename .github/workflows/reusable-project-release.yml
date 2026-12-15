@@ -1,0 +1,200 @@
+name: Reusable Project Release
+
+on:
+  workflow_call:
+    inputs:
+      project_slug:
+        description: "URL slug for the project on the site (e.g. flyborg)"
+        required: true
+        type: string
+      log_slug:
+        description: "Log entry slug (defaults to project_slug)"
+        required: false
+        type: string
+        default: ""
+      project_title:
+        description: "Human-readable project title (optional)"
+        required: false
+        type: string
+        default: ""
+      install_command:
+        description: "Dependency install command"
+        required: false
+        type: string
+        default: "npm ci"
+      build_command:
+        description: "Build command that produces dist_dir"
+        required: false
+        type: string
+        default: "npm run build"
+      dist_dir:
+        description: "Directory containing built web assets"
+        required: false
+        type: string
+        default: "dist"
+      site_path:
+        description: "Target directory in site repo (defaults to public/<project_slug>)"
+        required: false
+        type: string
+        default: ""
+      node_version:
+        description: "Node.js version to set up (leave empty to skip)"
+        required: false
+        type: string
+        default: "22"
+      python_version:
+        description: "Python version to set up (leave empty to skip)"
+        required: false
+        type: string
+        default: ""
+      site_repo:
+        description: "Target public site repo (owner/name)"
+        required: false
+        type: string
+        default: "prophetzopu/prophetzopu.github.io"
+      major_update:
+        description: "Set true to trigger Gemini blog post refresh on existing posts"
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      SITE_DISPATCH_TOKEN:
+        description: "Fine-Grained PAT with Contents: Read and write on the site repo"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: self-hosted
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        if: inputs.node_version != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node_version }}
+
+      - name: Setup Python
+        if: inputs.python_version != ''
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python_version }}
+
+      - name: Install dependencies
+        if: inputs.install_command != ''
+        run: ${{ inputs.install_command }}
+
+      - name: Build project
+        run: ${{ inputs.build_command }}
+
+      - name: Verify dist directory
+        env:
+          DIST_DIR: ${{ inputs.dist_dir }}
+        run: |
+          if [ ! -d "$DIST_DIR" ] || [ -z "$(ls -A "$DIST_DIR")" ]; then
+            echo "::error::Build output directory '$DIST_DIR' is missing or empty."
+            exit 1
+          fi
+
+      - name: Resolve release metadata & package dist.tar.gz
+        id: meta
+        env:
+          PROJECT_SLUG: ${{ inputs.project_slug }}
+          LOG_SLUG: ${{ inputs.log_slug }}
+          PROJECT_TITLE: ${{ inputs.project_title }}
+          DIST_DIR: ${{ inputs.dist_dir }}
+          SITE_PATH: ${{ inputs.site_path }}
+          MAJOR_UPDATE: ${{ inputs.major_update }}
+        run: |
+          set -euo pipefail
+
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            RELEASE_TAG="${GITHUB_REF#refs/tags/}"
+          else
+            RELEASE_TAG="v$(date -u +%Y.%m.%d)-${GITHUB_SHA:0:7}"
+          fi
+
+          RESOLVED_LOG_SLUG="${LOG_SLUG:-$PROJECT_SLUG}"
+          RESOLVED_SITE_PATH="${SITE_PATH:-public/${PROJECT_SLUG}}"
+          TIMESTAMP="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+          tar -czf dist.tar.gz -C "$DIST_DIR" .
+
+          PREV_TAG="$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)"
+          if [ -n "$PREV_TAG" ]; then
+            COMMITS_RAW="$(git log "${PREV_TAG}..HEAD" --pretty=format:'%h %s' -n 30)"
+          else
+            COMMITS_RAW="$(git log --pretty=format:'%h %s' -n 15)"
+          fi
+
+          README_EXCERPT=""
+          if [ -f README.md ]; then
+            README_EXCERPT="$(head -c 6000 README.md)"
+          fi
+
+          python3 - <<'PY' "$PROJECT_SLUG" "$RESOLVED_LOG_SLUG" "$PROJECT_TITLE" "$GITHUB_REPOSITORY" "$RELEASE_TAG" "$GITHUB_SHA" "$TIMESTAMP" "$RESOLVED_SITE_PATH" "$MAJOR_UPDATE" "$COMMITS_RAW" "$README_EXCERPT"
+          import json, sys
+
+          slug, log_slug, title, repo, tag, sha, ts, site_path, major, commits_raw, readme = sys.argv[1:]
+          commits = [line.strip() for line in commits_raw.splitlines() if line.strip()]
+          manifest = {
+              "slug": slug,
+              "log_slug": log_slug,
+              "title": title or slug.replace("-", " ").title(),
+              "repo": repo,
+              "tag": tag,
+              "sha": sha,
+              "timestamp": ts,
+              "site_path": site_path,
+              "major_update": major.lower() == "true",
+              "commits": commits,
+              "readme_excerpt": readme,
+          }
+          with open("release-manifest.json", "w", encoding="utf-8") as f:
+              json.dump(manifest, f, indent=2)
+              f.write("\n")
+          PY
+
+          echo "tag=${RELEASE_TAG}" >> "$GITHUB_OUTPUT"
+          echo "log_slug=${RESOLVED_LOG_SLUG}" >> "$GITHUB_OUTPUT"
+          echo "site_path=${RESOLVED_SITE_PATH}" >> "$GITHUB_OUTPUT"
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" dist.tar.gz release-manifest.json --clobber
+          else
+            gh release create "$RELEASE_TAG" dist.tar.gz release-manifest.json \
+              --title "$RELEASE_TAG" \
+              --generate-notes
+          fi
+
+      - name: Dispatch project-release event to site repo
+        env:
+          GH_TOKEN: ${{ secrets.SITE_DISPATCH_TOKEN }}
+          SITE_REPO: ${{ inputs.site_repo }}
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+          PROJECT_SLUG: ${{ inputs.project_slug }}
+          LOG_SLUG: ${{ steps.meta.outputs.log_slug }}
+          SITE_PATH: ${{ steps.meta.outputs.site_path }}
+          MAJOR_UPDATE: ${{ inputs.major_update }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${SITE_REPO}/dispatches" \
+            -f event_type="project-release" \
+            -f "client_payload[repo]=${GITHUB_REPOSITORY}" \
+            -f "client_payload[tag]=${RELEASE_TAG}" \
+            -f "client_payload[project_slug]=${PROJECT_SLUG}" \
+            -f "client_payload[log_slug]=${LOG_SLUG}" \
+            -f "client_payload[site_path]=${SITE_PATH}" \
+            -F "client_payload[major_update]=${MAJOR_UPDATE}"
