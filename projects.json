@@ -79,6 +79,19 @@
       "last_release_tag": "v2026.12.15-1e1dcff",
       "last_release_sha": "1e1dcff85cddcb957465e966534a578e8ba308f7",
       "last_synced_at": "2026-12-15T02:31:43.971Z"
+    },
+    {
+      "slug": "hearthcraft",
+      "log_slug": "hearthcraft",
+      "title": "Hearthcraft",
+      "repo": "prophet-zopu/hearthcraft",
+      "site_path": "public/hearthcraft",
+      "astro_page": "src/pages/hearthcraft.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "v2026.12.15-be5694b",
+      "last_release_sha": "be5694bfcf3ea8efbbda86256def1243be40f60e",
+      "last_synced_at": "2026-12-15T03:16:00.988Z"
     }
   ]
 }
