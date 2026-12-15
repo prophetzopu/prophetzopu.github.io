@@ -1,0 +1,11 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+@custom-variant dark (&:where(.dark, .dark *));
+
+.dark a {
+  color: #d6d3d1;
+  transition: color 0.15s;
+}
+.dark a:hover {
+  color: #e7e5e4;
+}

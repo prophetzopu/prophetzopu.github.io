@@ -1,0 +1,2050 @@
+---
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Corn Bandit — An A-Maize-ing Heist</title>
+  <style is:global>
+    :root {
+      --bg: #1a130c;
+      --panel: #2b1e12;
+      --panel-light: #3b2a19;
+      --border: #6f4e2b;
+      --gold: #f5c542;
+      --gold-bright: #ffe270;
+      --green: #5ab552;
+      --green-dark: #2c6e31;
+      --cream: #fff4d6;
+      --muted: #cbb68f;
+      --danger: #e84d3d;
+    }
+
+    * { box-sizing: border-box; user-select: none; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #2c2013 0%, #140e08 100%);
+      color: var(--cream);
+      font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .game-shell {
+      width: 100%;
+      max-width: 780px;
+      background: var(--panel);
+      border: 3px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 226, 112, 0.2);
+      overflow: hidden;
+    }
+
+    .hud {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      background: linear-gradient(180deg, #3a2918 0%, #271b10 100%);
+      border-bottom: 2px solid var(--border);
+    }
+
+    .hud-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hud-title h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      color: var(--gold-bright);
+      letter-spacing: 0.4px;
+      text-shadow: 0 2px 0 #000;
+    }
+
+    .level-badge {
+      font-size: 0.78rem;
+      background: var(--green-dark);
+      color: #d9ffd4;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--green);
+      font-weight: bold;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.88rem;
+      font-weight: bold;
+    }
+
+    .stat-pill {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid #5a3f22;
+      padding: 4px 10px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .stat-pill.hidden-pill {
+      border-color: var(--green);
+      color: #9eff95;
+      background: rgba(44, 110, 49, 0.35);
+    }
+
+    .hud-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: 2px solid var(--border);
+      background: var(--panel-light);
+      color: var(--cream);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.82rem;
+      font-weight: bold;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:hover {
+      background: #4d3721;
+      border-color: var(--gold);
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    button.primary {
+      background: linear-gradient(180deg, #65c45c 0%, #337a37 100%);
+      border-color: #91e887;
+      color: #fff;
+      font-size: 1rem;
+      padding: 10px 22px;
+      box-shadow: 0 4px 0 #1f4f22;
+    }
+
+    button.primary:hover {
+      background: linear-gradient(180deg, #74d46b 0%, #3d8f41 100%);
+    }
+
+    button.gold-btn {
+      background: linear-gradient(180deg, #f7cf54 0%, #c98a18 100%);
+      border-color: #ffea9c;
+      color: #2b1a07;
+      font-size: 0.95rem;
+      padding: 9px 18px;
+      box-shadow: 0 4px 0 #7a5108;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      background: #141c0d;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      max-width: 720px;
+      height: auto;
+      aspect-ratio: 15 / 11;
+      image-rendering: auto;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(16, 11, 6, 0.86);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 10;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 560px;
+      background: linear-gradient(180deg, #352414 0%, #23170c 100%);
+      border: 3px solid var(--gold);
+      border-radius: 16px;
+      padding: 20px 24px;
+      text-align: center;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75);
+      animation: popIn 0.22s ease-out;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.92); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .card h2 {
+      margin: 6px 0 8px;
+      color: var(--gold-bright);
+      font-size: 1.65rem;
+      text-shadow: 0 2px 0 #000;
+    }
+
+    .card p {
+      margin: 8px 0;
+      color: var(--cream);
+      line-height: 1.45;
+      font-size: 0.96rem;
+    }
+
+    .card .sub {
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .portrait-canvas {
+      width: 140px;
+      height: 140px;
+      margin: 0 auto 6px;
+      display: block;
+      background: radial-gradient(circle, rgba(90, 181, 82, 0.25) 0%, transparent 70%);
+      border-radius: 50%;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 14px 0 16px;
+      text-align: left;
+      font-size: 0.84rem;
+    }
+
+    .ctrl-item {
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid #593e22;
+      border-radius: 8px;
+      padding: 7px 10px;
+    }
+
+    .ctrl-item b {
+      color: var(--gold-bright);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .level-pills {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .level-pills button {
+      padding: 4px 10px;
+      font-size: 0.78rem;
+    }
+
+    .footer-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 14px;
+      background: #21170d;
+      border-top: 2px solid var(--border);
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .touch-controls {
+      display: none;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 18px 14px;
+      background: #1c130a;
+      border-top: 1px solid #3f2b17;
+    }
+
+    @media (max-width: 680px), (pointer: coarse) {
+      .touch-controls { display: flex; }
+    }
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 44px);
+      grid-template-rows: repeat(3, 44px);
+      gap: 4px;
+    }
+
+    .dpad button {
+      padding: 0;
+      font-size: 1.15rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dpad .empty { visibility: hidden; }
+
+    .pop-touch-btn {
+      padding: 16px 20px;
+      font-size: 1rem;
+      border-radius: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-shell">
+    <div class="hud">
+      <div class="hud-title">
+        <h1>🌽 THE CORN BANDIT</h1>
+        <span class="level-badge" id="hudLevel">Lvl 1/6</span>
+      </div>
+      <div class="hud-stats">
+        <span class="stat-pill" title="Stolen Loot">🧈 <span id="hudLoot">0/0</span></span>
+        <span class="stat-pill" title="Pop-Kernels (Space)">🍿 <span id="hudKernels">0</span></span>
+        <span class="stat-pill" id="hudStealth">👀 Exposed</span>
+        <span class="stat-pill" title="Donated to Poor Sprouts">💚 <span id="hudDonated">0</span></span>
+      </div>
+      <div class="hud-actions">
+        <button id="btnRestart" title="Restart Level (R)">↺ Retry</button>
+        <button id="btnMute" title="Toggle Sound (M)">🔊</button>
+        <button id="btnMenu" title="Title & Level Select">☰</button>
+      </div>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="gameCanvas" width="720" height="528"></canvas>
+
+      <!-- OVERLAY SCREENS -->
+      <div class="overlay" id="overlay">
+        <div class="card" id="overlayCard"></div>
+      </div>
+    </div>
+
+    <div class="touch-controls">
+      <div class="dpad">
+        <div class="empty"></div>
+        <button data-dir="up">▲</button>
+        <div class="empty"></div>
+        <button data-dir="left">◀</button>
+        <button data-dir="down">▼</button>
+        <button data-dir="right">▶</button>
+      </div>
+      <button class="gold-btn pop-touch-btn" id="btnTouchPop">🍿 POP!<br><small>(Toss Kernel)</small></button>
+    </div>
+
+    <div class="footer-bar">
+      <span id="hintText">Move: <b>WASD / Arrows</b> • Toss Kernel: <b>Space</b> • Retry: <b>R</b></span>
+      <span>Steal from the rich. Feed the sprouts!</span>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+
+      const COLS = 15;
+      const ROWS = 11;
+      const TILE = 48; // 720 x 528
+
+      // DOM refs
+      const overlay = document.getElementById("overlay");
+      const overlayCard = document.getElementById("overlayCard");
+      const hudLevel = document.getElementById("hudLevel");
+      const hudLoot = document.getElementById("hudLoot");
+      const hudKernels = document.getElementById("hudKernels");
+      const hudStealth = document.getElementById("hudStealth");
+      const hudDonated = document.getElementById("hudDonated");
+      const hintText = document.getElementById("hintText");
+      const btnRestart = document.getElementById("btnRestart");
+      const btnMute = document.getElementById("btnMute");
+      const btnMenu = document.getElementById("btnMenu");
+
+      // =========================================================
+      // SYNTHESIZED RETRO AUDIO (Zero external files needed)
+      // =========================================================
+      let audioCtx = null;
+      let muted = false;
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+      }
+
+      function playTone(freq, dur, type = "triangle", vol = 0.12, slideTo = null) {
+        if (muted) return;
+        ensureAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) {
+          osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+        }
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      }
+
+      const sfx = {
+        loot() {
+          playTone(587, 0.08, "triangle", 0.14);
+          setTimeout(() => playTone(880, 0.14, "triangle", 0.14), 60);
+        },
+        pop() {
+          playTone(220, 0.06, "square", 0.14, 720);
+          setTimeout(() => playTone(520, 0.07, "sine", 0.12, 180), 40);
+        },
+        butter() {
+          playTone(300, 0.22, "sine", 0.11, 660);
+        },
+        slip() {
+          playTone(620, 0.28, "sawtooth", 0.1, 140);
+        },
+        tunnel() {
+          playTone(280, 0.12, "sine", 0.12, 120);
+          setTimeout(() => playTone(160, 0.14, "sine", 0.12, 390), 100);
+        },
+        lever() {
+          playTone(330, 0.09, "square", 0.1);
+          setTimeout(() => playTone(494, 0.15, "square", 0.11), 80);
+        },
+        caught() {
+          playTone(260, 0.16, "sawtooth", 0.15, 180);
+          setTimeout(() => playTone(185, 0.28, "sawtooth", 0.15, 95), 140);
+        },
+        win() {
+          [523, 659, 784, 1046].forEach((n, i) => {
+            setTimeout(() => playTone(n, 0.18, "triangle", 0.14), i * 95);
+          });
+        },
+        step() {
+          playTone(130 + Math.random() * 35, 0.035, "triangle", 0.03);
+        }
+      };
+
+      // =========================================================
+      // LEVELS ("MAIZES") & ROBIN HOOD STORY
+      // =========================================================
+      const LEVELS = [
+        {
+          name: "The Ear-ly Bird",
+          subtitle: "Hide in Tall Corn Stalks (green tufts) to slip past Sheriff Scarecrow!",
+          kernels: 2,
+          grid: [
+            "###############",
+            "#P..S..#...$..#",
+            "###.S..#..###.#",
+            "#...S.....#...#",
+            "#.#####.###.#.#",
+            "#.$...S.....#.#",
+            "#.###.#####.#.#",
+            "#.#...S...#...#",
+            "#.#.#####.###.#",
+            "#.......S....E#",
+            "###############",
+          ],
+          guards: [
+            { kind: "scarecrow", x: 7, y: 3, dir: 0, rotInterval: 1.55 },
+            { kind: "farmer", waypoints: [[7, 5], [11, 5]], speed: 1.85 }
+          ],
+          outroSpeaker: "Pip the Pea",
+          outroColor: "#78db6c",
+          outroQuote: "Aw shucks, Corn Bandit! You're ear-resistible! My pod-mates haven't tasted sweet butter in weeks!"
+        },
+        {
+          name: "Pop Goes the Weasel",
+          subtitle: "Press SPACE to toss a Pop-Kernel! The POP! lures guards off their patrol.",
+          kernels: 5,
+          grid: [
+            "###############",
+            "#P..S...#..$..#",
+            "###.###.#.###.#",
+            "#...S...#.#...#",
+            "#.#####.#.#.###",
+            "#.$...S...S.K.#",
+            "#.###.#####.###",
+            "#...#.....#...#",
+            "###.#.###.#.#.#",
+            "#E..S...#...$.#",
+            "###############",
+          ],
+          guards: [
+            { kind: "farmer", waypoints: [[5, 5], [11, 5]], speed: 2.0 },
+            { kind: "scarecrow", x: 7, y: 7, dir: 1, rotInterval: 1.4 },
+            { kind: "farmer", waypoints: [[9, 9], [13, 9]], speed: 2.0 }
+          ],
+          outroSpeaker: "Spud the Potato",
+          outroColor: "#d9a76a",
+          outroQuote: "You really popped off in there! That kernel decoy was a-maize-ing. Butter watch out—word is spreading!"
+        },
+        {
+          name: "Butter Late Than Never",
+          subtitle: "Slide on Butter Pats & dive through Root Tunnels! Tip: Guards slip on butter!",
+          kernels: 4,
+          grid: [
+            "###############",
+            "#P..#..1..#..$#",
+            "#.#.#.###.#.#.#",
+            "#.#...#...#.#.#",
+            "#.###.#.###.#.#",
+            "#.$BBBB...S.K.#",
+            "#.###.#####.###",
+            "#...#...#..2..#",
+            "#.#.###.#.###.#",
+            "#1#..$..#2...E#",
+            "###############",
+          ],
+          guards: [
+            { kind: "farmer", waypoints: [[8, 5], [13, 5]], speed: 2.1 },
+            { kind: "farmer", waypoints: [[3, 3], [5, 3]], speed: 1.9 },
+            { kind: "scarecrow", x: 7, y: 7, dir: 2, rotInterval: 1.35 }
+          ],
+          outroSpeaker: "Baby Carrot",
+          outroColor: "#ff9248",
+          outroQuote: "That farmer slipped right onto the butter! Kernel of truth: you're the Greatest Of All Tassels!"
+        },
+        {
+          name: "Stalk Market Crash",
+          subtitle: "Raid Baron Butterwick's Sweet Corn Tax yard—watch for overlapping patrols!",
+          kernels: 5,
+          grid: [
+            "###############",
+            "#P.S..#.$..#.$#",
+            "#.###.#.##.#.##",
+            "#..S..S....S..#",
+            "##.#####.####.#",
+            "#..S...S..K.#.#",
+            "#.##.###.##.#.#",
+            "#.$..#...S.K#.#",
+            "####.#.####.#.#",
+            "#E...S......S.#",
+            "###############",
+          ],
+          guards: [
+            { kind: "farmer", waypoints: [[5, 3], [13, 3]], speed: 2.25 },
+            { kind: "farmer", waypoints: [[3, 5], [11, 5]], speed: 2.1 },
+            { kind: "scarecrow", x: 6, y: 9, dir: 0, rotInterval: 1.25 }
+          ],
+          outroSpeaker: "Turnip Tim",
+          outroColor: "#e6a8e3",
+          outroQuote: "You crashed the Baron's Stalk Market! The whole Root Cellar is cheering for the Corn Bandit!"
+        },
+        {
+          name: "The Cob-bler's Vault",
+          subtitle: "Flip BOTH golden Vault Levers to unbar the iron gates and escape!",
+          kernels: 5,
+          grid: [
+            "###############",
+            "#P..S..#.$....#",
+            "###.##.#.####.#",
+            "#1..#..S.#L...#",
+            "#.###.##.#.##.#",
+            "#...S....D..$1#",
+            "###.####.#.####",
+            "#.$..KS..#....#",
+            "#.###.##.####.#",
+            "#L..#....D...E#",
+            "###############",
+          ],
+          guards: [
+            { kind: "farmer", waypoints: [[9, 1], [13, 1]], speed: 2.2 },
+            { kind: "farmer", waypoints: [[3, 5], [8, 5]], speed: 2.2 },
+            { kind: "scarecrow", x: 11, y: 7, dir: 2, rotInterval: 1.2 }
+          ],
+          outroSpeaker: "Pip & Spud",
+          outroColor: "#9ef086",
+          outroQuote: "You cracked the Cob-bler's Vault! Only one heist left: Lord Kettle's heavily guarded Maize Palace!"
+        },
+        {
+          name: "Lord Kettle's Maize",
+          subtitle: "GRAND FINALE! Outsmart Lord Kettle's fast Kettle-Bot and claim the Golden Hoard!",
+          kernels: 6,
+          grid: [
+            "###############",
+            "#P.S..#..$..#E#",
+            "#.##..#.###.#D#",
+            "#..S..S..1#...#",
+            "####.####.###.#",
+            "#.$..BBBB.S.K.#",
+            "#.###.###.#.###",
+            "#...#..L#.#1..#",
+            "#.#.#.###.###.#",
+            "#L#.$..K..S..$#",
+            "###############",
+          ],
+          guards: [
+            { kind: "kettle", waypoints: [[10, 5], [13, 5], [13, 3], [11, 3]], speed: 2.85 },
+            { kind: "farmer", waypoints: [[3, 9], [13, 9]], speed: 2.35 },
+            { kind: "scarecrow", x: 5, y: 3, dir: 0, rotInterval: 1.15 },
+            { kind: "scarecrow", x: 3, y: 7, dir: 1, rotInterval: 1.25 }
+          ],
+          outroSpeaker: "The Root Village",
+          outroColor: "#ffe270",
+          outroQuote: "ALL HAIL THE CORN BANDIT! Lord Kettle is officially roasted, and every sprout eats like royalty tonight!"
+        }
+      ];
+
+      const CAUGHT_QUIPS = [
+        "Shucks! You got creamed!",
+        "Roasted right on the cob!",
+        "Butter luck next time, Bandit!",
+        "Caught yellow-cobbed!",
+        "That was a bit corny... they spotted your tassel!",
+        "Popped straight into trouble!"
+      ];
+
+      // =========================================================
+      // GAME STATE
+      // =========================================================
+      let currentLevelIdx = 0;
+      let totalDonated = 0;
+      let gameMode = "menu"; // "menu" | "playing" | "caught" | "won" | "victory"
+      let time = 0;
+      let lastTs = 0;
+
+      let grid = [];
+      let totalLoot = 0;
+      let collectedLoot = 0;
+      let totalLevers = 0;
+      let pressedLevers = 0;
+      let gatesOpen = false;
+      let tunnels = {};
+      let guards = [];
+      let particles = [];
+      let popRings = [];
+      let flyingKernels = [];
+      let floatTexts = [];
+      let screenShake = 0;
+      let levelTime = 0;
+      let timesInvestigated = 0;
+
+      const player = {
+        x: 1.5,
+        y: 1.5,
+        dir: 0, // 0:R, 1:D, 2:L, 3:U
+        speed: 4.35,
+        kernels: 0,
+        hidden: false,
+        slidingDir: null,
+        lastButterTile: null,
+        tunnelCooldown: 0,
+        walkBob: 0,
+        stepTimer: 0
+      };
+
+      const DIRS = [
+        { dx: 1, dy: 0, angle: 0 },
+        { dx: 0, dy: 1, angle: Math.PI / 2 },
+        { dx: -1, dy: 0, angle: Math.PI },
+        { dx: 0, dy: -1, angle: -Math.PI / 2 }
+      ];
+
+      const keys = {};
+      let touchDir = null;
+
+      // =========================================================
+      // HELPER UTILITIES
+      // =========================================================
+      function isSolid(tx, ty) {
+        if (tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS) return true;
+        const ch = grid[ty][tx];
+        if (ch === "#") return true;
+        if (ch === "D" && !gatesOpen) return true;
+        return false;
+      }
+
+      function blocksSight(tx, ty) {
+        if (tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS) return true;
+        const ch = grid[ty][tx];
+        return ch === "#" || (ch === "D" && !gatesOpen) || ch === "S";
+      }
+
+      function spawnParticles(x, y, color, count = 10, speed = 2.5, size = 4) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const sp = (0.35 + Math.random() * 0.85) * speed;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(ang) * sp,
+            vy: Math.sin(ang) * sp,
+            life: 0.35 + Math.random() * 0.4,
+            maxLife: 0.75,
+            color,
+            size: size * (0.6 + Math.random() * 0.7)
+          });
+        }
+      }
+
+      function addFloatText(x, y, text, color = "#ffe270") {
+        floatTexts.push({ x, y, text, color, life: 1.15, maxLife: 1.15 });
+      }
+
+      // Grid BFS for intelligent guard pathing around maize walls
+      function findNextStep(sx, sy, gx, gy) {
+        if (sx === gx && sy === gy) return null;
+        const visited = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+        const parent = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+        const queue = [[sx, sy]];
+        visited[sy][sx] = true;
+
+        let found = false;
+        while (queue.length > 0) {
+          const [cx, cy] = queue.shift();
+          if (cx === gx && cy === gy) {
+            found = true;
+            break;
+          }
+          for (const d of DIRS) {
+            const nx = cx + d.dx;
+            const ny = cy + d.dy;
+            if (nx >= 0 && ny >= 0 && nx < COLS && ny < ROWS && !visited[ny][nx] && !isSolid(nx, ny)) {
+              visited[ny][nx] = true;
+              parent[ny][nx] = [cx, cy];
+              queue.push([nx, ny]);
+            }
+          }
+        }
+        if (!found) return null;
+        let cur = [gx, gy];
+        while (parent[cur[1]][cur[0]]) {
+          const p = parent[cur[1]][cur[0]];
+          if (p[0] === sx && p[1] === sy) return cur;
+          cur = p;
+        }
+        return cur;
+      }
+
+      // =========================================================
+      // LOAD LEVEL
+      // =========================================================
+      function loadLevel(idx) {
+        currentLevelIdx = idx;
+        const lvl = LEVELS[idx];
+        grid = lvl.grid.map((row) => row.split(""));
+        totalLoot = 0;
+        collectedLoot = 0;
+        totalLevers = 0;
+        pressedLevers = 0;
+        gatesOpen = false;
+        tunnels = {};
+        particles = [];
+        popRings = [];
+        flyingKernels = [];
+        floatTexts = [];
+        screenShake = 0;
+        levelTime = 0;
+        timesInvestigated = 0;
+
+        player.kernels = lvl.kernels;
+        player.hidden = false;
+        player.slidingDir = null;
+        player.lastButterTile = null;
+        player.tunnelCooldown = 0;
+        player.dir = 0;
+
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const ch = grid[r][c];
+            if (ch === "P") {
+              player.x = c + 0.5;
+              player.y = r + 0.5;
+              grid[r][c] = ".";
+            } else if (ch === "$") {
+              totalLoot++;
+            } else if (ch === "L") {
+              totalLevers++;
+            } else if (ch === "1" || ch === "2") {
+              if (!tunnels[ch]) tunnels[ch] = [];
+              tunnels[ch].push({ x: c, y: r });
+            }
+          }
+        }
+
+        guards = lvl.guards.map((g) => {
+          if (g.kind === "scarecrow") {
+            return {
+              kind: "scarecrow",
+              x: g.x + 0.5,
+              y: g.y + 0.5,
+              angle: DIRS[g.dir].angle,
+              dirIdx: g.dir,
+              rotInterval: g.rotInterval || 1.4,
+              rotTimer: 0,
+              range: 3.7,
+              fov: 0.72,
+              state: "PATROL",
+              stunTimer: 0,
+              investigateTimer: 0,
+              investigateTarget: null
+            };
+          } else {
+            const wp0 = g.waypoints[0];
+            return {
+              kind: g.kind,
+              x: wp0[0] + 0.5,
+              y: wp0[1] + 0.5,
+              waypoints: g.waypoints,
+              wpIdx: 1 % g.waypoints.length,
+              speed: g.speed || 2.0,
+              angle: 0,
+              range: g.kind === "kettle" ? 4.2 : 3.6,
+              fov: 0.68,
+              state: "PATROL",
+              stunTimer: 0,
+              investigateTimer: 0,
+              investigateTarget: null,
+              walkBob: 0
+            };
+          }
+        });
+
+        gameMode = "playing";
+        overlay.classList.add("hidden");
+        hintText.innerHTML = `<b>${lvl.name}:</b> ${lvl.subtitle}`;
+        updateHUD();
+      }
+
+      function updateHUD() {
+        hudLevel.textContent = `Lvl ${currentLevelIdx + 1}/${LEVELS.length}`;
+        hudLoot.textContent = `${collectedLoot}/${totalLoot}`;
+        hudKernels.textContent = player.kernels;
+        hudDonated.textContent = totalDonated;
+        if (player.hidden) {
+          hudStealth.textContent = "🌽 Hidden in Stalks";
+          hudStealth.classList.add("hidden-pill");
+        } else {
+          hudStealth.textContent = "👀 Exposed";
+          hudStealth.classList.remove("hidden-pill");
+        }
+      }
+
+      // =========================================================
+      // KERNEL TOSS ("POP!" DISTRACTION)
+      // =========================================================
+      function tossKernel() {
+        if (gameMode !== "playing") return;
+        if (player.kernels <= 0) {
+          addFloatText(player.x, player.y - 0.4, "Out of kernels!", "#ff8877");
+          return;
+        }
+        player.kernels--;
+        const d = DIRS[player.dir];
+        let tx = Math.floor(player.x);
+        let ty = Math.floor(player.y);
+
+        // Toss up to 3 tiles forward, stopping before walls
+        for (let step = 1; step <= 3; step++) {
+          const nx = Math.floor(player.x) + d.dx * step;
+          const ny = Math.floor(player.y) + d.dy * step;
+          if (isSolid(nx, ny)) break;
+          tx = nx;
+          ty = ny;
+        }
+
+        flyingKernels.push({
+          sx: player.x,
+          sy: player.y,
+          tx: tx + 0.5,
+          ty: ty + 0.5,
+          t: 0,
+          dur: 0.24
+        });
+        updateHUD();
+      }
+
+      function triggerPop(px, py) {
+        sfx.pop();
+        screenShake = 0.14;
+        spawnParticles(px, py, "#fff7d1", 12, 3.2, 5);
+        spawnParticles(px, py, "#f5c542", 6, 2.2, 3.5);
+        popRings.push({ x: px, y: py, r: 0.2, maxR: 4.5, life: 0.55, maxLife: 0.55 });
+        addFloatText(px, py - 0.35, "POP!", "#fff5a8");
+
+        const gx = Math.floor(px);
+        const gy = Math.floor(py);
+
+        guards.forEach((g) => {
+          if (g.stunTimer > 0) return;
+          const dist = Math.hypot(g.x - px, g.y - py);
+          if (dist <= 4.75) {
+            if (g.kind === "scarecrow") {
+              g.angle = Math.atan2(py - g.y, px - g.x);
+              g.state = "INVESTIGATE";
+              g.investigateTimer = 2.6;
+              addFloatText(g.x, g.y - 0.5, "?", "#ffe270");
+            } else {
+              g.state = "INVESTIGATE";
+              g.investigateTarget = [gx, gy];
+              g.investigateTimer = 4.2;
+              timesInvestigated++;
+              addFloatText(g.x, g.y - 0.55, "?", "#ffe270");
+            }
+          }
+        });
+      }
+
+      // =========================================================
+      // LINE OF SIGHT & VISION CONE
+      // =========================================================
+      function hasLineOfSight(x1, y1, x2, y2) {
+        const dist = Math.hypot(x2 - x1, y2 - y1);
+        const steps = Math.ceil(dist / 0.12);
+        for (let i = 1; i < steps; i++) {
+          const t = i / steps;
+          const sx = x1 + (x2 - x1) * t;
+          const sy = y1 + (y2 - y1) * t;
+          if (blocksSight(Math.floor(sx), Math.floor(sy))) {
+            return false;
+          }
+        }
+        return true;
+      }
+
+      function angleDiff(a, b) {
+        let d = a - b;
+        while (d > Math.PI) d -= Math.PI * 2;
+        while (d < -Math.PI) d += Math.PI * 2;
+        return Math.abs(d);
+      }
+
+      function canGuardSeePlayer(g) {
+        if (g.stunTimer > 0) return false;
+        const dist = Math.hypot(player.x - g.x, player.y - g.y);
+        if (dist < 0.62) return true;
+        if (player.hidden) return false;
+        if (dist > g.range) return false;
+        const angToPlayer = Math.atan2(player.y - g.y, player.x - g.x);
+        if (angleDiff(angToPlayer, g.angle) > g.fov) return false;
+        return hasLineOfSight(g.x, g.y, player.x, player.y);
+      }
+
+      // =========================================================
+      // UPDATE LOOP
+      // =========================================================
+      function update(dt) {
+        time += dt;
+        if (screenShake > 0) screenShake = Math.max(0, screenShake - dt);
+
+        particles = particles.filter((p) => {
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= 0.92;
+          p.vy *= 0.92;
+          p.life -= dt;
+          return p.life > 0;
+        });
+
+        popRings = popRings.filter((r) => {
+          r.life -= dt;
+          r.r = r.maxR * (1 - r.life / r.maxLife);
+          return r.life > 0;
+        });
+
+        floatTexts = floatTexts.filter((f) => {
+          f.y -= dt * 0.7;
+          f.life -= dt;
+          return f.life > 0;
+        });
+
+        if (gameMode !== "playing") return;
+        levelTime += dt;
+
+        for (let i = flyingKernels.length - 1; i >= 0; i--) {
+          const fk = flyingKernels[i];
+          fk.t += dt;
+          if (fk.t >= fk.dur) {
+            flyingKernels.splice(i, 1);
+            triggerPop(fk.tx, fk.ty);
+          }
+        }
+
+        if (player.tunnelCooldown > 0) player.tunnelCooldown -= dt;
+
+        let mx = 0;
+        let my = 0;
+        if (keys["ArrowRight"] || keys["KeyD"] || touchDir === "right") mx += 1;
+        if (keys["ArrowLeft"] || keys["KeyA"] || touchDir === "left") mx -= 1;
+        if (keys["ArrowDown"] || keys["KeyS"] || touchDir === "down") my += 1;
+        if (keys["ArrowUp"] || keys["KeyW"] || touchDir === "up") my -= 1;
+
+        if (mx !== 0 && my !== 0) {
+          const inv = 1 / Math.SQRT2;
+          mx *= inv;
+          my *= inv;
+        }
+
+        if (player.slidingDir) {
+          const sd = player.slidingDir;
+          const slideSpeed = 9.2;
+          const nx = player.x + sd.dx * slideSpeed * dt;
+          const ny = player.y + sd.dy * slideSpeed * dt;
+          if (!collidesPlayer(nx, ny)) {
+            player.x = nx;
+            player.y = ny;
+            if (Math.random() < 0.45) spawnParticles(player.x, player.y + 0.2, "#ffe675", 1, 0.7, 3);
+            const curTile = grid[Math.floor(player.y)][Math.floor(player.x)];
+            if (curTile !== "B") {
+              player.slidingDir = null;
+            }
+          } else {
+            player.slidingDir = null;
+          }
+        } else if (mx !== 0 || my !== 0) {
+          if (Math.abs(mx) >= Math.abs(my)) {
+            player.dir = mx > 0 ? 0 : 2;
+          } else {
+            player.dir = my > 0 ? 1 : 3;
+          }
+
+          movePlayerWithCornerAssist(mx * player.speed * dt, my * player.speed * dt);
+          player.walkBob += dt * 14;
+          player.stepTimer += dt;
+          if (player.stepTimer > 0.24) {
+            player.stepTimer = 0;
+            sfx.step();
+          }
+        } else {
+          player.walkBob = 0;
+        }
+
+        const ptx = Math.floor(player.x);
+        const pty = Math.floor(player.y);
+        const tile = grid[pty][ptx];
+
+        const wasHidden = player.hidden;
+        player.hidden = tile === "S";
+        if (wasHidden !== player.hidden) updateHUD();
+
+        const tileKey = `${ptx},${pty}`;
+        if (tile === "B") {
+          if (!player.slidingDir && player.lastButterTile !== tileKey) {
+            const d = DIRS[player.dir];
+            const distToCenter = Math.hypot(player.x - (ptx + 0.5), player.y - (pty + 0.5));
+            if (distToCenter < 0.34 && !isSolid(ptx + d.dx, pty + d.dy)) {
+              player.x = ptx + 0.5;
+              player.y = pty + 0.5;
+              player.slidingDir = { dx: d.dx, dy: d.dy };
+              player.lastButterTile = tileKey;
+              sfx.butter();
+              addFloatText(player.x, player.y - 0.4, "SLIDE!", "#ffe675");
+            }
+          }
+        } else {
+          player.lastButterTile = null;
+        }
+
+        if (tile === "$") {
+          grid[pty][ptx] = ".";
+          collectedLoot++;
+          totalDonated += 100;
+          sfx.loot();
+          spawnParticles(ptx + 0.5, pty + 0.5, "#ffe270", 14, 3.0, 4.5);
+          addFloatText(ptx + 0.5, pty + 0.2, "+100 Butter!", "#ffe270");
+          updateHUD();
+        }
+
+        if (tile === "K") {
+          grid[pty][ptx] = ".";
+          player.kernels += 2;
+          sfx.loot();
+          spawnParticles(ptx + 0.5, pty + 0.5, "#ffffff", 10, 2.5, 4);
+          addFloatText(ptx + 0.5, pty + 0.2, "+2 Kernels!", "#ffffff");
+          updateHUD();
+        }
+
+        if (tile === "L") {
+          grid[pty][ptx] = "l";
+          pressedLevers++;
+          sfx.lever();
+          spawnParticles(ptx + 0.5, pty + 0.5, "#91e887", 12, 2.6, 4);
+          if (pressedLevers >= totalLevers) {
+            gatesOpen = true;
+            addFloatText(ptx + 0.5, pty + 0.1, "VAULT OPEN!", "#91e887");
+          } else {
+            addFloatText(ptx + 0.5, pty + 0.1, `Lever ${pressedLevers}/${totalLevers}`, "#ffe270");
+          }
+        }
+
+        if ((tile === "1" || tile === "2") && player.tunnelCooldown <= 0) {
+          const distToCenter = Math.hypot(player.x - (ptx + 0.5), player.y - (pty + 0.5));
+          if (distToCenter < 0.26) {
+            const pair = tunnels[tile];
+            const dest = pair[0].x === ptx && pair[0].y === pty ? pair[1] : pair[0];
+            spawnParticles(player.x, player.y, "#8b5a2b", 12, 2.8, 4.5);
+            player.x = dest.x + 0.5;
+            player.y = dest.y + 0.5;
+            player.tunnelCooldown = 0.75;
+            player.slidingDir = null;
+            sfx.tunnel();
+            spawnParticles(player.x, player.y, "#8b5a2b", 12, 2.8, 4.5);
+            addFloatText(player.x, player.y - 0.35, "Root Route!", "#d9a76a");
+          }
+        }
+
+        if (tile === "E" && collectedLoot >= totalLoot) {
+          const distToExit = Math.hypot(player.x - (ptx + 0.5), player.y - (pty + 0.5));
+          if (distToExit < 0.38) {
+            winLevel();
+            return;
+          }
+        }
+
+        for (const g of guards) {
+          if (g.stunTimer > 0) {
+            g.stunTimer -= dt;
+            continue;
+          }
+
+          if (g.kind === "scarecrow") {
+            if (g.state === "INVESTIGATE") {
+              g.investigateTimer -= dt;
+              if (g.investigateTimer <= 0) g.state = "PATROL";
+            } else {
+              g.rotTimer += dt;
+              if (g.rotTimer >= g.rotInterval) {
+                g.rotTimer = 0;
+                g.dirIdx = (g.dirIdx + 1) % 4;
+              }
+              const targetAngle = DIRS[g.dirIdx].angle;
+              let diff = targetAngle - g.angle;
+              while (diff > Math.PI) diff -= Math.PI * 2;
+              while (diff < -Math.PI) diff += Math.PI * 2;
+              g.angle += diff * Math.min(1, dt * 10);
+            }
+          } else {
+            let targetTile = null;
+            let spd = g.speed;
+
+            if (g.state === "INVESTIGATE") {
+              g.investigateTimer -= dt;
+              targetTile = g.investigateTarget;
+              spd *= 1.1;
+              if (g.investigateTimer <= 0) {
+                g.state = "PATROL";
+                g.investigateTarget = null;
+              }
+            } else {
+              targetTile = g.waypoints[g.wpIdx];
+            }
+
+            if (targetTile) {
+              const gtx = Math.floor(g.x);
+              const gty = Math.floor(g.y);
+              const stepTile = findNextStep(gtx, gty, targetTile[0], targetTile[1]) || targetTile;
+              const tx = stepTile[0] + 0.5;
+              const ty = stepTile[1] + 0.5;
+              const dx = tx - g.x;
+              const dy = ty - g.y;
+              const dist = Math.hypot(dx, dy);
+
+              if (dist > 0.06) {
+                const vx = (dx / dist) * spd * dt;
+                const vy = (dy / dist) * spd * dt;
+                g.x += Math.abs(vx) > Math.abs(dx) ? dx : vx;
+                g.y += Math.abs(vy) > Math.abs(dy) ? dy : vy;
+                const desiredAngle = Math.atan2(dy, dx);
+                let diff = desiredAngle - g.angle;
+                while (diff > Math.PI) diff -= Math.PI * 2;
+                while (diff < -Math.PI) diff += Math.PI * 2;
+                g.angle += diff * Math.min(1, dt * 12);
+                g.walkBob += dt * 11;
+              } else {
+                if (g.state === "PATROL") {
+                  if (gtx === targetTile[0] && gty === targetTile[1]) {
+                    g.wpIdx = (g.wpIdx + 1) % g.waypoints.length;
+                  }
+                }
+              }
+
+              const gCurTile = grid[Math.floor(g.y)][Math.floor(g.x)];
+              if (gCurTile === "B" && g.state === "INVESTIGATE") {
+                g.stunTimer = 4.0;
+                g.state = "PATROL";
+                sfx.slip();
+                spawnParticles(g.x, g.y, "#ffe675", 14, 3.0, 4);
+                addFloatText(g.x, g.y - 0.5, "WHOOPS! SLIP!", "#ffe270");
+              }
+            }
+          }
+
+          if (canGuardSeePlayer(g)) {
+            triggerCaught(g);
+            return;
+          }
+        }
+      }
+
+      function collidesPlayer(nx, ny) {
+        const r = 0.28;
+        const corners = [
+          [nx - r, ny - r],
+          [nx + r, ny - r],
+          [nx - r, ny + r],
+          [nx + r, ny + r]
+        ];
+        for (const [cx, cy] of corners) {
+          if (isSolid(Math.floor(cx), Math.floor(cy))) return true;
+        }
+        return false;
+      }
+
+      function movePlayerWithCornerAssist(dx, dy) {
+        const r = 0.28;
+
+        // X axis
+        if (dx !== 0) {
+          if (!collidesPlayer(player.x + dx, player.y)) {
+            player.x += dx;
+          } else {
+            // Slide smoothly up to the wall without snagging
+            let step = dx;
+            for (let i = 0; i < 4; i++) {
+              step *= 0.5;
+              if (!collidesPlayer(player.x + step, player.y)) {
+                player.x += step;
+              }
+            }
+            // Corner assist ONLY when moving purely horizontally into an open tile
+            if (dy === 0) {
+              const targetTx = Math.floor(player.x + (dx > 0 ? r + 0.08 : -(r + 0.08)));
+              const curTy = Math.floor(player.y);
+              if (!isSolid(targetTx, curTy)) {
+                const ty = curTy + 0.5;
+                const diff = ty - player.y;
+                if (Math.abs(diff) > 0.01 && Math.abs(diff) < 0.45) {
+                  const nudge = Math.sign(diff) * Math.min(Math.abs(diff), Math.abs(dx) * 0.9);
+                  if (!collidesPlayer(player.x, player.y + nudge)) {
+                    player.y += nudge;
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        // Y axis
+        if (dy !== 0) {
+          if (!collidesPlayer(player.x, player.y + dy)) {
+            player.y += dy;
+          } else {
+            let step = dy;
+            for (let i = 0; i < 4; i++) {
+              step *= 0.5;
+              if (!collidesPlayer(player.x, player.y + step)) {
+                player.y += step;
+              }
+            }
+            // Corner assist ONLY when moving purely vertically into an open tile
+            if (dx === 0) {
+              const curTx = Math.floor(player.x);
+              const targetTy = Math.floor(player.y + (dy > 0 ? r + 0.08 : -(r + 0.08)));
+              if (!isSolid(curTx, targetTy)) {
+                const tx = curTx + 0.5;
+                const diff = tx - player.x;
+                if (Math.abs(diff) > 0.01 && Math.abs(diff) < 0.45) {
+                  const nudge = Math.sign(diff) * Math.min(Math.abs(diff), Math.abs(dy) * 0.9);
+                  if (!collidesPlayer(player.x + nudge, player.y)) {
+                    player.x += nudge;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+
+      function triggerCaught(guard) {
+        gameMode = "caught";
+        sfx.caught();
+        screenShake = 0.35;
+        addFloatText(guard.x, guard.y - 0.55, "!", "#ff4433");
+        const quip = CAUGHT_QUIPS[Math.floor(Math.random() * CAUGHT_QUIPS.length)];
+        setTimeout(() => {
+          if (gameMode !== "caught") return;
+          showOverlay(`
+            <h2>🚨 BUSTED!</h2>
+            <p style="font-size:1.1rem;color:#ff9b8f;"><b>"${quip}"</b></p>
+            <p class="sub">Tip: Tall green Corn Stalks hide you from sight, and <b>Space</b> tosses a Pop-Kernel to lure guards away!</p>
+            <div class="btn-row">
+              <button class="primary" id="ovRetry">↺ Try Again (R)</button>
+            </div>
+          `);
+          document.getElementById("ovRetry").onclick = () => loadLevel(currentLevelIdx);
+        }, 380);
+      }
+
+      function winLevel() {
+        sfx.win();
+        const lvl = LEVELS[currentLevelIdx];
+        const isFinal = currentLevelIdx === LEVELS.length - 1;
+        gameMode = isFinal ? "victory" : "won";
+
+        const timeBonus = Math.max(50, Math.round(250 - levelTime * 4));
+        totalDonated += timeBonus;
+        updateHUD();
+
+        const badge = timesInvestigated === 0 && levelTime < 22
+          ? "👻 Ghost of the Maize"
+          : timesInvestigated > 0
+          ? "🍿 Pop-Star Trickster"
+          : "🏹 Merry Corn Bandit";
+
+        if (isFinal) {
+          showOverlay(`
+            <canvas class="portrait-canvas" id="winPortrait" width="140" height="140"></canvas>
+            <h2>🏆 VICTORY! THE HOARD IS OURS!</h2>
+            <p><b style="color:${lvl.outroColor}">${lvl.outroSpeaker}:</b> "${lvl.outroQuote}"</p>
+            <p><b>Total Butter & Corn Donated:</b> <span style="color:#ffe270">🧈 ${totalDonated}</span> • Rank: <b>${badge}</b></p>
+            <div class="btn-row">
+              <button class="gold-btn" id="ovPlayAgain">🌽 Play Again from Level 1</button>
+              <button id="ovMenuBtn">☰ Level Select</button>
+            </div>
+          `);
+          drawHeroPortrait(document.getElementById("winPortrait"));
+          document.getElementById("ovPlayAgain").onclick = () => {
+            totalDonated = 0;
+            loadLevel(0);
+          };
+          document.getElementById("ovMenuBtn").onclick = showTitleScreen;
+        } else {
+          showOverlay(`
+            <h2>✨ HEIST COMPLETE!</h2>
+            <p style="color:#91e887;font-weight:bold;">${badge} (+${timeBonus} speed bonus donated!)</p>
+            <div style="background:rgba(0,0,0,0.3);border:1px solid #6f4e2b;border-radius:12px;padding:12px;margin:12px 0;">
+              <p style="margin:0;"><b style="color:${lvl.outroColor}">${lvl.outroSpeaker}:</b><br>"${lvl.outroQuote}"</p>
+            </div>
+            <div class="btn-row">
+              <button class="primary" id="ovNext">Next Maize: ${LEVELS[currentLevelIdx + 1].name} ▶</button>
+            </div>
+          `);
+          document.getElementById("ovNext").onclick = () => loadLevel(currentLevelIdx + 1);
+        }
+      }
+
+      // =========================================================
+      // RENDERING (Procedural Art for Corn Bandit, Guards & Maize)
+      // =========================================================
+      function render() {
+        ctx.save();
+        if (screenShake > 0) {
+          const mag = screenShake * 14;
+          ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+        }
+
+        ctx.fillStyle = "#2b1f12";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const x = c * TILE;
+            const y = r * TILE;
+            const ch = grid[r]?.[c] ?? "#";
+
+            ctx.fillStyle = (r + c) % 2 === 0 ? "#382817" : "#322314";
+            ctx.fillRect(x, y, TILE, TILE);
+
+            ctx.fillStyle = "rgba(0,0,0,0.14)";
+            ctx.fillRect(x + 8, y + 10, 4, 3);
+            ctx.fillRect(x + 32, y + 34, 5, 3);
+
+            if (ch === "#") {
+              drawMaizeWall(x, y, c, r);
+            } else if (ch === "S") {
+              drawTallStalks(x, y, c, r);
+            } else if (ch === "B") {
+              drawButterTile(x, y);
+            } else if (ch === "1" || ch === "2") {
+              drawTunnel(x, y, ch);
+            } else if (ch === "D") {
+              drawGate(x, y, gatesOpen);
+            } else if (ch === "L" || ch === "l") {
+              drawLever(x, y, ch === "l");
+            } else if (ch === "E") {
+              drawEscapeWagon(x, y, collectedLoot >= totalLoot);
+            } else if (ch === "$") {
+              drawLoot(x + TILE / 2, y + TILE / 2);
+            } else if (ch === "K") {
+              drawKernelPickup(x + TILE / 2, y + TILE / 2);
+            }
+          }
+        }
+
+        for (const g of guards) {
+          if (g.stunTimer <= 0) {
+            drawVisionCone(g);
+          }
+        }
+
+        for (const r of popRings) {
+          ctx.save();
+          ctx.strokeStyle = `rgba(255, 232, 120, ${(r.life / r.maxLife) * 0.85})`;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(r.x * TILE, r.y * TILE, r.r * TILE, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        for (const fk of flyingKernels) {
+          const p = fk.t / fk.dur;
+          const x = (fk.sx + (fk.tx - fk.sx) * p) * TILE;
+          const arc = Math.sin(p * Math.PI) * 24;
+          const y = (fk.sy + (fk.ty - fk.sy) * p) * TILE - arc;
+          ctx.fillStyle = "#ffd94a";
+          ctx.strokeStyle = "#5c3b09";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(x, y, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        drawCornBandit(
+          player.x * TILE,
+          player.y * TILE,
+          player.dir,
+          player.walkBob,
+          player.hidden
+        );
+
+        for (const g of guards) {
+          drawGuard(g);
+        }
+
+        for (const p of particles) {
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x * TILE, p.y * TILE, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.font = "bold 14px Trebuchet MS, sans-serif";
+        ctx.textAlign = "center";
+        for (const f of floatTexts) {
+          ctx.globalAlpha = Math.min(1, (f.life / f.maxLife) * 1.4);
+          ctx.fillStyle = "#000";
+          ctx.fillText(f.text, f.x * TILE + 1, f.y * TILE + 1);
+          ctx.fillStyle = f.color;
+          ctx.fillText(f.text, f.x * TILE, f.y * TILE);
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.restore();
+      }
+
+      function drawMaizeWall(x, y, c, r) {
+        ctx.fillStyle = "#1d471d";
+        ctx.fillRect(x, y, TILE, TILE);
+        ctx.fillStyle = "#2b6928";
+        ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 6);
+
+        const seed = (c * 17 + r * 31) % 5;
+        ctx.fillStyle = "#3f8c35";
+        ctx.beginPath();
+        ctx.arc(x + 14, y + 15, 11, 0, Math.PI * 2);
+        ctx.arc(x + 33, y + 16, 10, 0, Math.PI * 2);
+        ctx.arc(x + 24, y + 29, 12, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (seed === 0 || seed === 2) {
+          ctx.fillStyle = "#f2c641";
+          ctx.beginPath();
+          ctx.ellipse(x + 24, y + 18, 3.5, 6, 0.25, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawTallStalks(x, y, c, r) {
+        ctx.fillStyle = "rgba(84, 158, 66, 0.24)";
+        ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
+
+        const sway = Math.sin(time * 2.4 + c * 0.8 + r) * 2.2;
+        ctx.strokeStyle = "#4fa842";
+        ctx.lineWidth = 3;
+        for (let i = 0; i < 4; i++) {
+          const bx = x + 9 + i * 10;
+          ctx.beginPath();
+          ctx.moveTo(bx, y + TILE - 4);
+          ctx.quadraticCurveTo(bx + sway, y + 22, bx + sway * 1.4, y + 7);
+          ctx.stroke();
+
+          ctx.fillStyle = "#70c95b";
+          ctx.beginPath();
+          ctx.ellipse(bx + sway * 0.7 - 4, y + 23, 5, 2.2, -0.5, 0, Math.PI * 2);
+          ctx.ellipse(bx + sway * 0.7 + 4, y + 17, 5, 2.2, 0.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawButterTile(x, y) {
+        ctx.fillStyle = "#e8bc38";
+        ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
+        ctx.fillStyle = "#ffe875";
+        ctx.fillRect(x + 5, y + 5, TILE - 10, TILE - 12);
+        ctx.fillStyle = "rgba(255,255,255,0.55)";
+        ctx.beginPath();
+        ctx.roundRect(x + 9, y + 9, 16, 5, 3);
+        ctx.fill();
+      }
+
+      function drawTunnel(x, y, id) {
+        const cx = x + TILE / 2;
+        const cy = y + TILE / 2 + 2;
+        ctx.fillStyle = "#5c3b1e";
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 17, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#120a04";
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + 2, 12, 8.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = id === "1" ? "#57d1ff" : "#ff85e4";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 16, 12, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      function drawGate(x, y, open) {
+        if (open) {
+          ctx.fillStyle = "rgba(145, 232, 135, 0.2)";
+          ctx.fillRect(x + 4, y + 4, TILE - 8, TILE - 8);
+          ctx.fillStyle = "#55636e";
+          ctx.fillRect(x + 2, y + 4, 6, TILE - 8);
+          ctx.fillRect(x + TILE - 8, y + 4, 6, TILE - 8);
+        } else {
+          ctx.fillStyle = "#3a454d";
+          ctx.fillRect(x, y + 6, TILE, TILE - 12);
+          ctx.fillStyle = "#728594";
+          for (let i = 6; i < TILE; i += 10) {
+            ctx.fillRect(x + i, y + 4, 4, TILE - 8);
+          }
+          ctx.fillStyle = "#ff5b4d";
+          ctx.beginPath();
+          ctx.arc(x + TILE / 2, y + TILE / 2, 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawLever(x, y, pressed) {
+        const cx = x + TILE / 2;
+        const cy = y + TILE / 2 + 4;
+        ctx.fillStyle = "#4d3820";
+        ctx.beginPath();
+        ctx.roundRect(cx - 12, cy - 6, 24, 12, 4);
+        ctx.fill();
+        ctx.strokeStyle = pressed ? "#77e86b" : "#ffd24a";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + (pressed ? 10 : -10), cy - 14);
+        ctx.stroke();
+        ctx.fillStyle = pressed ? "#77e86b" : "#ff5b4d";
+        ctx.beginPath();
+        ctx.arc(cx + (pressed ? 10 : -10), cy - 15, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawEscapeWagon(x, y, unlocked) {
+        const cx = x + TILE / 2;
+        const cy = y + TILE / 2;
+        ctx.save();
+        if (unlocked) {
+          const pulse = 0.5 + 0.5 * Math.sin(time * 6);
+          ctx.fillStyle = `rgba(115, 240, 105, ${0.22 + pulse * 0.2})`;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = unlocked ? "#8f5624" : "#4f3a27";
+        ctx.strokeStyle = unlocked ? "#9eff8f" : "#7a6148";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(x + 7, y + 12, TILE - 14, TILE - 22, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#2b190a";
+        ctx.beginPath();
+        ctx.arc(x + 14, y + TILE - 9, 5, 0, Math.PI * 2);
+        ctx.arc(x + TILE - 14, y + TILE - 9, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.font = "bold 10px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = unlocked ? "#d8ffd4" : "#cbb68f";
+        ctx.fillText(unlocked ? "EXIT!" : "LOCKED", cx, y + 27);
+        ctx.restore();
+      }
+
+      function drawLoot(cx, cy) {
+        const bob = Math.sin(time * 4 + cx) * 3;
+        ctx.save();
+        ctx.translate(cx, cy + bob);
+
+        ctx.fillStyle = "rgba(255, 226, 112, 0.25)";
+        ctx.beginPath();
+        ctx.arc(0, 0, 15, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffdf59";
+        ctx.strokeStyle = "#7a4e07";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-11, -8, 22, 16, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#fff8c9";
+        ctx.fillRect(-7, -5, 10, 4);
+        ctx.restore();
+      }
+
+      function drawKernelPickup(cx, cy) {
+        const bob = Math.sin(time * 4.5 + cy) * 2.5;
+        ctx.save();
+        ctx.translate(cx, cy + bob);
+        ctx.fillStyle = "#fff5d6";
+        ctx.strokeStyle = "#7a5b14";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(-4, 0, 5, 0, Math.PI * 2);
+        ctx.arc(4, 1, 5, 0, Math.PI * 2);
+        ctx.arc(0, -4, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawVisionCone(g) {
+        const gx = g.x * TILE;
+        const gy = g.y * TILE;
+        const rays = 26;
+        const startA = g.angle - g.fov;
+        const endA = g.angle + g.fov;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(gx, gy);
+        for (let i = 0; i <= rays; i++) {
+          const a = startA + ((endA - startA) * i) / rays;
+          let dist = 0;
+          const step = 0.1;
+          while (dist < g.range) {
+            dist += step;
+            const rx = g.x + Math.cos(a) * dist;
+            const ry = g.y + Math.sin(a) * dist;
+            if (blocksSight(Math.floor(rx), Math.floor(ry))) break;
+          }
+          ctx.lineTo(gx + Math.cos(a) * dist * TILE, gy + Math.sin(a) * dist * TILE);
+        }
+        ctx.closePath();
+
+        const grad = ctx.createRadialGradient(gx, gy, 4, gx, gy, g.range * TILE);
+        if (g.state === "INVESTIGATE") {
+          grad.addColorStop(0, "rgba(255, 165, 50, 0.42)");
+          grad.addColorStop(1, "rgba(255, 165, 50, 0.05)");
+        } else {
+          grad.addColorStop(0, "rgba(255, 224, 102, 0.36)");
+          grad.addColorStop(1, "rgba(255, 224, 102, 0.04)");
+        }
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // =========================================================
+      // HERO ART: THE CORN BANDIT
+      // =========================================================
+      function drawCornBandit(cx, cy, dir, walkBob, hidden, scale = 1, targetCtx = ctx) {
+        const c = targetCtx;
+        c.save();
+        c.translate(cx, cy);
+        c.scale(scale, scale);
+
+        if (hidden) {
+          c.globalAlpha = 0.58;
+        }
+
+        const bobY = Math.sin(walkBob) * 2;
+        const footStep = Math.sin(walkBob) * 3.5;
+
+        c.fillStyle = "rgba(0,0,0,0.38)";
+        c.beginPath();
+        c.ellipse(0, 15, 11, 5, 0, 0, Math.PI * 2);
+        c.fill();
+
+        c.fillStyle = "#543218";
+        c.beginPath();
+        c.ellipse(-5, 13 + footStep * 0.4, 4.2, 3, 0, 0, Math.PI * 2);
+        c.ellipse(5, 13 - footStep * 0.4, 4.2, 3, 0, 0, Math.PI * 2);
+        c.fill();
+
+        c.translate(0, bobY);
+
+        c.fillStyle = "#2b6e2f";
+        c.strokeStyle = "#193d1b";
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.moveTo(-10, -2);
+        c.quadraticCurveTo(-15, 11, -8, 13);
+        c.lineTo(8, 13);
+        c.quadraticCurveTo(15, 11, 10, -2);
+        c.closePath();
+        c.fill();
+        c.stroke();
+
+        c.fillStyle = "#f7c93b";
+        c.strokeStyle = "#4d3109";
+        c.lineWidth = 2;
+        c.beginPath();
+        c.ellipse(0, 0, 9.5, 13, 0, 0, Math.PI * 2);
+        c.fill();
+        c.stroke();
+
+        c.strokeStyle = "rgba(184, 115, 11, 0.45)";
+        c.lineWidth = 1;
+        for (let ky = -7; ky <= 5; ky += 4) {
+          c.beginPath();
+          c.moveTo(-7, ky);
+          c.lineTo(7, ky);
+          c.stroke();
+        }
+        c.beginPath();
+        c.moveTo(-3, -10);
+        c.lineTo(-3, 7);
+        c.moveTo(3, -10);
+        c.lineTo(3, 7);
+        c.stroke();
+
+        c.fillStyle = "#49a644";
+        c.strokeStyle = "#1e4d1e";
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.moveTo(-9.5, 2);
+        c.quadraticCurveTo(0, 9, 9.5, 2);
+        c.lineTo(8.5, 10);
+        c.quadraticCurveTo(0, 14, -8.5, 10);
+        c.closePath();
+        c.fill();
+        c.stroke();
+
+        c.fillStyle = "#ffe57a";
+        c.fillRect(-2.5, 5.5, 5, 3.5);
+
+        const lookX = dir === 0 ? 2.2 : dir === 2 ? -2.2 : 0;
+        const lookY = dir === 1 ? 1.5 : dir === 3 ? -1.5 : 0;
+
+        c.fillStyle = "#211d1a";
+        c.beginPath();
+        c.roundRect(-8.5 + lookX * 0.4, -7.5 + lookY * 0.4, 17, 6.5, 3);
+        c.fill();
+
+        if (dir !== 3) {
+          c.fillStyle = "#ffffff";
+          c.beginPath();
+          c.arc(-3.5 + lookX * 0.6, -4.3 + lookY * 0.4, 2.2, 0, Math.PI * 2);
+          c.arc(3.5 + lookX * 0.6, -4.3 + lookY * 0.4, 2.2, 0, Math.PI * 2);
+          c.fill();
+          c.fillStyle = "#111";
+          c.beginPath();
+          c.arc(-3.2 + lookX * 0.8, -4.3 + lookY * 0.5, 1, 0, Math.PI * 2);
+          c.arc(3.8 + lookX * 0.8, -4.3 + lookY * 0.5, 1, 0, Math.PI * 2);
+          c.fill();
+        }
+
+        c.fillStyle = "#368a39";
+        c.strokeStyle = "#18401a";
+        c.lineWidth = 1.8;
+        c.beginPath();
+        c.moveTo(-10, -8);
+        c.lineTo(2, -18);
+        c.lineTo(10, -9);
+        c.quadraticCurveTo(0, -6, -10, -8);
+        c.closePath();
+        c.fill();
+        c.stroke();
+
+        c.strokeStyle = "#f25041";
+        c.lineWidth = 2.6;
+        c.beginPath();
+        c.moveTo(-4, -12);
+        c.quadraticCurveTo(-11, -19, -7, -23);
+        c.stroke();
+
+        c.restore();
+      }
+
+      function drawGuard(g) {
+        const cx = g.x * TILE;
+        const cy = g.y * TILE;
+        ctx.save();
+        ctx.translate(cx, cy);
+
+        ctx.fillStyle = "rgba(0,0,0,0.35)";
+        ctx.beginPath();
+        ctx.ellipse(0, 15, 12, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (g.kind === "scarecrow") {
+          ctx.fillStyle = "#6e4722";
+          ctx.fillRect(-2.5, -2, 5, 16);
+          ctx.fillRect(-13, -1, 26, 4);
+          ctx.fillStyle = "#7c3f2c";
+          ctx.fillRect(-7, -3, 14, 12);
+          ctx.fillStyle = "#d4a66a";
+          ctx.strokeStyle = "#4d3214";
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(0, -8, 7.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#e6bf55";
+          ctx.beginPath();
+          ctx.ellipse(0, -13, 13, 3.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(0, -14, 6.5, Math.PI, 0);
+          ctx.fill();
+        } else if (g.kind === "kettle") {
+          const bob = Math.sin(g.walkBob || 0) * 2;
+          ctx.translate(0, bob);
+          ctx.fillStyle = "#c96f32";
+          ctx.strokeStyle = "#3d1e0a";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 1, 13, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#f2c652";
+          ctx.beginPath();
+          ctx.ellipse(0, -10, 9, 3, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(0, -14, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#2b130a";
+          ctx.fillRect(-7, -3, 14, 5);
+          ctx.fillStyle = "#ff4a3d";
+          ctx.fillRect(-5 + Math.cos(g.angle) * 2, -2, 3.5, 3);
+          ctx.fillRect(1.5 + Math.cos(g.angle) * 2, -2, 3.5, 3);
+        } else {
+          const bob = Math.sin(g.walkBob || 0) * 2;
+          ctx.translate(0, bob);
+          ctx.fillStyle = "#345b8c";
+          ctx.strokeStyle = "#172940";
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.roundRect(-9, -2, 18, 14, 4);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#f2c29b";
+          ctx.beginPath();
+          ctx.arc(0, -8, 7.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#b83f2e";
+          ctx.beginPath();
+          ctx.arc(0, -10, 8, Math.PI, 0);
+          ctx.fill();
+          const lx = Math.cos(g.angle) * 12;
+          const ly = Math.sin(g.angle) * 12;
+          ctx.fillStyle = "#ffe566";
+          ctx.beginPath();
+          ctx.arc(lx, ly, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (g.stunTimer > 0) {
+          for (let i = 0; i < 3; i++) {
+            const a = time * 5 + (i * Math.PI * 2) / 3;
+            ctx.fillStyle = "#ffe270";
+            ctx.beginPath();
+            ctx.arc(Math.cos(a) * 11, -19 + Math.sin(a) * 4, 3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (g.state === "INVESTIGATE") {
+          ctx.font = "bold 15px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#ffe270";
+          ctx.fillText("?", 0, -20);
+        }
+
+        ctx.restore();
+      }
+
+      function drawHeroPortrait(pCanvas) {
+        if (!pCanvas) return;
+        const pCtx = pCanvas.getContext("2d");
+        pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+        drawCornBandit(70, 82, 0, time * 4, false, 3.1, pCtx);
+      }
+
+      // =========================================================
+      // UI / OVERLAYS / INPUTS
+      // =========================================================
+      function showOverlay(html) {
+        overlayCard.innerHTML = html;
+        overlay.classList.remove("hidden");
+      }
+
+      function showTitleScreen() {
+        gameMode = "menu";
+        const levelBtns = LEVELS.map(
+          (l, i) => `<button data-lvl="${i}">${i + 1}. ${l.name.split(":")[0]}</button>`
+        ).join("");
+
+        showOverlay(`
+          <canvas class="portrait-canvas" id="titlePortrait" width="140" height="140"></canvas>
+          <h2>🌽 THE CORN BANDIT</h2>
+          <p>Lord Kettle & the Butter Barons are hoarding the valley's harvest while the Root Villagers starve. Slip through the maizes, <b>steal from the rich, and feed the sprouts!</b></p>
+          <div class="controls-grid">
+            <div class="ctrl-item"><b>WASD / Arrows:</b> Sneak & Slide</div>
+            <div class="ctrl-item"><b>SPACE:</b> Toss Pop-Kernel (Lure!)</div>
+            <div class="ctrl-item"><b>Green Stalks:</b> Hide in plain sight</div>
+            <div class="ctrl-item"><b>Butter Pats:</b> Slide & stun guards</div>
+          </div>
+          <div class="btn-row">
+            <button class="primary" id="btnStartGame">🏹 Start Heist!</button>
+          </div>
+          <div class="level-pills" id="levelSelect">${levelBtns}</div>
+        `);
+
+        const pCanvas = document.getElementById("titlePortrait");
+        drawHeroPortrait(pCanvas);
+
+        document.getElementById("btnStartGame").onclick = () => {
+          totalDonated = 0;
+          loadLevel(0);
+        };
+        document.querySelectorAll("#levelSelect button").forEach((btn) => {
+          btn.onclick = () => {
+            totalDonated = 0;
+            loadLevel(Number(btn.dataset.lvl));
+          };
+        });
+      }
+
+      window.addEventListener("keydown", (e) => {
+        if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
+          e.preventDefault();
+        }
+        keys[e.code] = true;
+
+        if (e.code === "Space") {
+          if (gameMode === "playing") tossKernel();
+          else if (gameMode === "caught") loadLevel(currentLevelIdx);
+        } else if (e.code === "KeyR" && (gameMode === "playing" || gameMode === "caught")) {
+          loadLevel(currentLevelIdx);
+        } else if (e.code === "KeyM") {
+          toggleMute();
+        }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        keys[e.code] = false;
+      });
+
+      document.querySelectorAll(".dpad button[data-dir]").forEach((btn) => {
+        const dir = btn.dataset.dir;
+        const start = (e) => { e.preventDefault(); touchDir = dir; };
+        const end = (e) => { e.preventDefault(); if (touchDir === dir) touchDir = null; };
+        btn.addEventListener("touchstart", start, { passive: false });
+        btn.addEventListener("mousedown", start);
+        btn.addEventListener("touchend", end);
+        btn.addEventListener("mouseup", end);
+        btn.addEventListener("mouseleave", end);
+      });
+
+      document.getElementById("btnTouchPop").onclick = () => tossKernel();
+
+      function toggleMute() {
+        muted = !muted;
+        btnMute.textContent = muted ? "🔇" : "🔊";
+      }
+
+      btnRestart.onclick = () => {
+        if (gameMode !== "menu") loadLevel(currentLevelIdx);
+      };
+      btnMute.onclick = toggleMute;
+      btnMenu.onclick = showTitleScreen;
+
+      // =========================================================
+      // MAIN ANIMATION LOOP
+      // =========================================================
+      function loop(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+
+        update(dt);
+        if (gameMode !== "menu") {
+          render();
+        } else {
+          const pCanvas = document.getElementById("titlePortrait");
+          if (pCanvas) {
+            time += dt;
+            drawHeroPortrait(pCanvas);
+          }
+        }
+        requestAnimationFrame(loop);
+      }
+
+      showTitleScreen();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

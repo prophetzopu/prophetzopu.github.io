@@ -1,0 +1,113 @@
+---
+import { getCollection, render } from 'astro:content';
+import Layout from '../../layouts/Layout.astro';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('log');
+  return entries.map((entry) => ({
+    params: { slug: entry.id.replace(/\/index\.md$/, '') },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+
+function entrySlug(e: { id: string }): string {
+  return e.id.replace(/\/index\.md$/, '');
+}
+
+const allEntries = await getCollection('log');
+const thisSlug = entrySlug(entry);
+const rootSlug = entry.data.versionOf ?? thisSlug;
+
+const versions = allEntries
+  .filter((e) => {
+    const slug = entrySlug(e);
+    return slug === rootSlug || slug.startsWith(rootSlug + '/');
+  })
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+
+const isCurrentVersion = !entry.data.versionOf;
+const currentEntry = versions.find((v) => !v.data.versionOf);
+const archivedVersions = versions.filter((v) => v.data.versionOf);
+---
+
+<Layout title={`${entry.data.title} — Slop Garden Log`}>
+  <div class="max-w-3xl mx-auto px-6 py-16">
+    <a href="/log" class="inline-flex items-center gap-1 text-sm text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 transition-colors mb-8">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+      </svg>
+      Back to Log
+    </a>
+
+    {!isCurrentVersion && currentEntry && (
+      <div class="mb-8 px-4 py-3 rounded-lg border border-stone-300 dark:border-stone-700 bg-stone-100 dark:bg-stone-900 text-sm text-stone-600 dark:text-stone-400">
+        This is an older version of this entry.
+        <a href={`/log/${rootSlug}`} class="font-medium text-stone-900 dark:text-stone-100 hover:underline">
+          View current version →
+        </a>
+      </div>
+    )}
+
+    {versions.length > 1 && (
+      <div class="mb-8 flex flex-wrap items-center gap-2 text-sm text-stone-500 dark:text-stone-400">
+        <span class="font-medium">Versions:</span>
+        {versions.map((v, i) => {
+          const slug = entrySlug(v);
+          const label = v.data.updated
+            ? `Current (${new Date(v.data.updated).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })})`
+            : new Date(v.data.date).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+          return (
+            <>
+              {i > 0 && <span class="text-stone-300 dark:text-stone-600">·</span>}
+              {slug === thisSlug ? (
+                <span class="font-medium text-stone-900 dark:text-stone-100">{label}</span>
+              ) : (
+                <a href={`/log/${slug}`} class="hover:text-stone-900 dark:hover:text-stone-100 hover:underline">{label}</a>
+              )}
+            </>
+          );
+        })}
+      </div>
+    )}
+
+    <article>
+      <header class="mb-8">
+        <h1 class="text-4xl font-bold tracking-tight text-stone-900 dark:text-stone-100 mb-3">{entry.data.title}</h1>
+        <div class="flex flex-wrap items-center gap-3">
+          <time class="text-sm text-stone-500 dark:text-stone-500" datetime={entry.data.date.toISOString()}>
+            {entry.data.date.toLocaleDateString('en-US', {
+              year: 'numeric',
+              month: 'long',
+              day: 'numeric',
+            })}
+          </time>
+          {entry.data.updated && (
+            <span class="text-sm text-stone-400 dark:text-stone-500">
+              Updated {new Date(entry.data.updated).toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+              })}
+            </span>
+          )}
+          {entry.data.tags && entry.data.tags.length > 0 && (
+            <div class="flex flex-wrap gap-2">
+              {entry.data.tags.map((tag) => (
+                <span class="inline-flex items-center rounded-full bg-stone-100 dark:bg-stone-800 px-2.5 py-0.5 text-xs font-medium text-stone-600 dark:text-stone-400">
+                  {tag}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      </header>
+
+      <div class="prose prose-stone dark:prose-invert max-w-none text-stone-700 dark:text-stone-300 leading-relaxed space-y-4">
+        <Content />
+      </div>
+    </article>
+  </div>
+</Layout>

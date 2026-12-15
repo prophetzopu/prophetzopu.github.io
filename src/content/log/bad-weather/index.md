@@ -1,0 +1,22 @@
+---
+title: Bad Weather — Build & Deploy
+date: 2026-12-10
+summary: A 3D storm-god sandbox where you pilot a storm cloud, chain elemental weather powers, and wreck (or defend) a tiny city.
+tags:
+  - game
+  - threejs
+  - prototype
+  - ai
+---
+
+Built and deployed **Bad Weather**, a 3D weather-chaos prototype made with Three.js. You play as the storm cloud itself: drift over a little city, pick a power, and see how much trouble you can cause.
+
+It has three modes:
+
+- **City Rampage** — complete escalating destruction objectives across rounds
+- **Storm Defense** — protect the Stronghold from waves of Umbrella Troopers, Rod Bots, and Siege Dozers
+- **Free Sandbox** — no cooldown pressure, just experiment with combos
+
+The fun bit is the elemental combo system: rain sets up chain lightning, fire plus tornado makes a firenado, wind fans flames, and soaking metal enemies before zapping them actually matters. It's a fast prototype, but there's already a real "one more round" loop in it.
+
+[Play Bad Weather →](/bad-weather)

@@ -1,0 +1,125 @@
+---
+import { getCollection } from 'astro:content';
+import Layout from '../../layouts/Layout.astro';
+
+const entries = (await getCollection('log')).filter((e) => !e.data.versionOf);
+entries.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+
+function entrySlug(entry: { id: string }): string {
+  return entry.id.replace(/\/index\.md$/, '');
+}
+
+const indexData = entries.map((entry) => ({
+  slug: entrySlug(entry),
+  title: entry.data.title,
+  summary: entry.data.summary,
+  tags: entry.data.tags ?? [],
+  date: entry.data.date.toISOString(),
+  updated: entry.data.updated?.toISOString() ?? null,
+}));
+---
+
+<Layout title="Log — Slop Garden">
+  <div class="max-w-3xl mx-auto px-6 py-16">
+    <header class="mb-12">
+      <h1 class="text-4xl font-bold tracking-tight text-stone-900 dark:text-stone-100 mb-4">Log</h1>
+      <p class="text-lg text-stone-600 dark:text-stone-400 leading-relaxed max-w-2xl">
+        A single stream of whatever I feel like sharing. Projects, notes, tutorials,
+        random thoughts — all in one place, sorted by date.
+      </p>
+    </header>
+
+    <div class="mb-8">
+      <input
+        id="search"
+        type="search"
+        placeholder="Search by title, summary, or tag…"
+        class="w-full px-4 py-3 rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-stone-400 dark:focus:ring-stone-500 transition-colors"
+      />
+    </div>
+
+    <div id="entries" class="space-y-2">
+      {indexData.map((entry) => (
+        <a
+          href={`/log/${entry.slug}`}
+          data-search
+          data-title={entry.title}
+          data-summary={entry.summary}
+          data-tags={entry.tags.join(' ')}
+          class="entry-link block group -mx-6 px-6 py-6 rounded-lg transition-colors hover:bg-stone-100 dark:hover:bg-stone-900/50"
+        >
+          <article>
+            <div class="flex flex-wrap items-center gap-3 mb-4">
+              <h2 class="text-2xl font-semibold text-stone-900 dark:text-stone-100">{entry.title}</h2>
+              <time class="text-sm text-stone-500 dark:text-stone-500" datetime={entry.date}>
+                {new Date(entry.date).toLocaleDateString('en-US', {
+                  year: 'numeric',
+                  month: 'long',
+                  day: 'numeric',
+                })}
+              </time>
+              {entry.updated && (
+                <span class="text-sm text-stone-400 dark:text-stone-500">
+                  Updated {new Date(entry.updated).toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric',
+                  })}
+                </span>
+              )}
+            </div>
+
+            <p class="text-stone-600 dark:text-stone-400 leading-relaxed">{entry.summary}</p>
+
+            {entry.tags.length > 0 && (
+              <div class="flex flex-wrap gap-2 mt-3">
+                {entry.tags.map((tag) => (
+                  <span class="inline-flex items-center rounded-full bg-stone-100 dark:bg-stone-800 px-2.5 py-0.5 text-xs font-medium text-stone-600 dark:text-stone-400">
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            )}
+          </article>
+        </a>
+      ))}
+    </div>
+  </div>
+</Layout>
+
+<script>
+  const search = document.getElementById('search') as HTMLInputElement | null;
+  const container = document.getElementById('entries');
+  if (!search || !container) throw new Error();
+
+  const links = Array.from(container.querySelectorAll<HTMLAnchorElement>('.entry-link'));
+  let noResult: HTMLElement | null = null;
+
+  function filter(query: string) {
+    const q = query.toLowerCase().trim();
+    let visibleCount = 0;
+
+    for (const link of links) {
+      const title = link.dataset.title?.toLowerCase() ?? '';
+      const summary = link.dataset.summary?.toLowerCase() ?? '';
+      const tags = link.dataset.tags?.toLowerCase() ?? '';
+      const match = !q || title.includes(q) || summary.includes(q) || tags.includes(q);
+      link.style.display = match ? '' : 'none';
+      if (match) visibleCount++;
+    }
+
+    if (visibleCount === 0) {
+      if (!noResult) {
+        noResult = document.createElement('p');
+        noResult.className = 'text-stone-500 dark:text-stone-500 text-center py-12';
+        noResult.textContent = 'No entries match your search.';
+        container.appendChild(noResult);
+      }
+      noResult.style.display = '';
+    } else {
+      if (noResult) noResult.style.display = 'none';
+    }
+  }
+
+  search.addEventListener('input', () => filter(search.value));
+</script>

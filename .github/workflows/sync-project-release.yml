@@ -1,0 +1,125 @@
+name: Sync Project Release
+
+on:
+  repository_dispatch:
+    types: [project-release]
+  workflow_dispatch:
+    inputs:
+      repo:
+        description: "Private project repo (owner/name, e.g. prophetzopu/flyborg)"
+        required: true
+        type: string
+      tag:
+        description: "Release tag to sync (e.g. v0.2.0)"
+        required: true
+        type: string
+      major_update:
+        description: "Force Gemini API blog post refresh"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout site repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Resolve dispatch inputs
+        id: inputs
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "repository_dispatch" ]; then
+            echo "repo=${{ github.event.client_payload.repo }}" >> "$GITHUB_OUTPUT"
+            echo "tag=${{ github.event.client_payload.tag }}" >> "$GITHUB_OUTPUT"
+            echo "major_update=${{ github.event.client_payload.major_update || false }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "repo=${{ inputs.repo }}" >> "$GITHUB_OUTPUT"
+            echo "tag=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+            echo "major_update=${{ inputs.major_update }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download release artifacts from private project repo
+        env:
+          GH_TOKEN: ${{ secrets.PRIVATE_REPO_READ_TOKEN }}
+          SOURCE_REPO: ${{ steps.inputs.outputs.repo }}
+          RELEASE_TAG: ${{ steps.inputs.outputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/project-release
+          gh release download "$RELEASE_TAG" \
+            --repo "$SOURCE_REPO" \
+            --pattern "dist.tar.gz" \
+            --pattern "release-manifest.json" \
+            --dir /tmp/project-release \
+            --clobber
+
+      - name: Sync project assets, Astro page, registry, and log entry
+        id: sync
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FORCE_MAJOR_UPDATE: ${{ steps.inputs.outputs.major_update }}
+        run: |
+          set -euo pipefail
+          node scripts/sync-project-release.mjs \
+            --manifest /tmp/project-release/release-manifest.json \
+            --archive /tmp/project-release/dist.tar.gz
+
+      - name: Install dependencies & verify build
+        run: |
+          set -euo pipefail
+          npm ci
+          if [ -f .claude/skills/publish-site/scripts/preflight.mjs ]; then
+            node .claude/skills/publish-site/scripts/preflight.mjs
+          else
+            npm run build
+          fi
+
+      - name: Open Pull Request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          SLUG="$(jq -r '.slug' /tmp/project-release/release-manifest.json)"
+          TAG="$(jq -r '.tag' /tmp/project-release/release-manifest.json)"
+          REPO="$(jq -r '.repo' /tmp/project-release/release-manifest.json)"
+          BRANCH="chore/release-${SLUG}-${TAG//[^a-zA-Z0-9._-]/-}"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git checkout -B "$BRANCH"
+          git add -A
+
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+
+          git commit -m "chore(release): sync ${SLUG} ${TAG}"
+          git push -u origin "$BRANCH" --force-with-lease
+
+          if gh pr view "$BRANCH" >/dev/null 2>&1; then
+            echo "PR already exists for $BRANCH; updated branch."
+          else
+            gh pr create \
+              --head "$BRANCH" \
+              --title "Release ${SLUG} (${TAG})" \
+              --body "Automated sync from \`${REPO}@${TAG}\`.
+
+          - Updated \`public/${SLUG}/\` assets (non-project files in \`public/\` untouched)
+          - Updated \`src/pages/${SLUG}.astro\`
+          - Updated \`projects.json\`
+          - Created/updated log entry under \`src/content/log/\`"
+          fi

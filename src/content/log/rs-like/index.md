@@ -1,0 +1,19 @@
+---
+title: A RuneScape-Like Experience — Build & Deploy
+date: 2026-12-10
+summary: A tiny browser RPG prototype inspired by classic RuneScape, with point-and-click movement, skills, combat, and a small quest.
+tags:
+  - game
+  - threejs
+  - rpg
+  - prototype
+  - ai
+---
+
+Built and deployed **A RuneScape-Like Experience** (Lumbridge Vale 3D), a small browser RPG prototype inspired by old-school RuneScape.
+
+It goes for the familiar loop in miniature: point-and-click around a 3D world, train skills, fight goblins, manage inventory/equipment, and work through a little "Goblin Troubles" quest. It's rough around the edges in the best prototype way — more about testing the feel of the idea than shipping a full MMO.
+
+This one was a fun stress test for how quickly an AI-assisted workflow can stand up a "big genre" slice: movement, UI panels, combat numbers, and a world that hangs together enough to click around in.
+
+[Play A RuneScape-Like Experience →](/rs-like)

@@ -1,0 +1,41 @@
+---
+title: Flyborg — Build & Deploy
+date: 2026-06-20
+updated: 2026-06-25
+summary: A dark absurdist cyberpunk bullet-hell game about a cybernetic fly purging biological deviants (frogs) from the marsh.
+tags:
+  - game-dev
+  - phaser
+  - typescript
+---
+
+Built Flyborg — a dark absurdist cyberpunk bullet-hell game made with Phaser 3 and TypeScript.
+
+The player controls the Flyborg, a cybernetic enforcer of the "Fly Overlords," encased in a Cerebro-Robe. Your mission: purge biological deviants (frogs) from the marsh and collect biomass (flies) to upgrade your arsenal.
+
+**Core loop:** Collect flies → fill the biomass meter → spawn the Prime Deviant (boss) → defeat it → choose an upgrade → repeat with increasing difficulty.
+
+**4 weapons (Hardware):**
+- DAGGERS — rapid-fire projectile in your facing direction
+- LIGHTNING — auto-targets nearest enemies, chains between targets
+- FIRE — radial burst of particles, burns through bushes
+- POISON — cone spread of toxic particles
+
+**9 upgrades** unlockable after each boss kill (choose 1 of 3 cards): Aero Module (faster movement), Toxin Module (poison trail), Rapid Fire, Volley, Plating, Inferno, Chain Lightning, Overcharge, and Magnet Module.
+
+**Boss mechanics:** Each Prime Deviant has a random vulnerability to one power type — you must figure out which weapon works and switch to it. Bosses scale in health with each encounter.
+
+**Controls:**
+- Desktop: WASD/Arrow keys to move, SPACE/click to attack, 1-4 to switch weapons, ESC to pause
+- Mobile: Joystick (hold-drag), tap to attack, color-coded weapon buttons, pause button
+
+**Technical highlights:**
+- All textures procedurally generated via Phaser's Graphics API — zero external image assets
+- All audio synthesized in real-time via Web Audio API oscillators — no audio files
+- 8 scenes: Preloader, Loading, Story, MainMenu, Game, UI (HUD overlay), Pause, Upgrade (card selection)
+- 2000x2000 pixel world with trees, bushes, and physics collisions
+- Mobile-first design with joystick and tap controls
+
+Built with Vite + TypeScript. Version 0.1.0.
+
+[Play Flyborg →](/flyborg)
