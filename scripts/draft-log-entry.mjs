@@ -76,6 +76,7 @@ Strict rules (from .claude/skills/log-entry/SKILL.md):
 2. Voice: First person ("I built..."), direct, specific, honest. No marketing hype or filler.
 3. Structure:
    - Open with what it is and what the core loop/purpose is.
+   - Focus on the game/app itself (gameplay, features, and technical choices from readme_excerpt); ignore CI/CD, GitHub Actions, or release-workflow setup commits.
    - Use ## headings (never #) and concise bullet lists for features or notable technical choices.
    - End with a root-absolute play/launch link: [Play ${title} →](/${manifest.slug})
 
