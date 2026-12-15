@@ -66,6 +66,19 @@
       "last_release_tag": null,
       "last_release_sha": null,
       "last_synced_at": null
+    },
+    {
+      "slug": "corpo",
+      "log_slug": "corpo",
+      "title": "Corpo",
+      "repo": "prophet-zopu/corpo",
+      "site_path": "public/corpo",
+      "astro_page": "src/pages/corpo.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "v2026.12.15-1e1dcff",
+      "last_release_sha": "1e1dcff85cddcb957465e966534a578e8ba308f7",
+      "last_synced_at": "2026-12-15T02:31:43.971Z"
     }
   ]
 }

@@ -1,0 +1,28 @@
+---
+title: Corpo — Build & Deploy
+date: 2026-12-15
+summary: I built Corpo to explore tactical stealth mechanics and fast iteration loops.
+tags:
+  - game
+  - stealth
+  - typescript
+  - prototype
+---
+
+I built Corpo as a tactical stealth prototype focusing on line-of-sight mechanics, quiet movement, and quick, responsive input loops. The core objective is simple: infiltrate secure facilities, evade corporate guards, and extract data without triggering alarms. 
+
+The gameplay loop is built around risk management. Making noise alerts nearby patrols, forcing you to utilize cover, time your movements, and adapt on the fly when things go wrong.
+
+### Key Features
+
+* Grid-based movement with smooth interpolation for precise positioning
+* Dynamic line-of-sight and cone-of-vision rendering for enemy guards
+* Real-time audio-visual alert states ranging from suspicion to full lockdown
+
+### Technical Choices
+
+* Built entirely in TypeScript for strict state management and predictable behavior
+* Custom canvas renderer optimized for clean 2D projection and fast redraws
+* Modular component architecture separating input handling, pathfinding, and rendering logic
+
+[Play Corpo →](/corpo)
