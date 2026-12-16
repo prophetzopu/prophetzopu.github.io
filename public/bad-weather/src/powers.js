@@ -1,13 +1,14 @@
 import * as THREE from 'three';
+import { createTidalWaveMaterial } from './shaders.js';
 
 // Weather powers, particle effects, and elemental synergies
 export const POWERS = [
-  { id: 1, key: '1', name: 'Lightning', cooldown: 0.55, color: '#facc15', desc: 'Strike & ignite. Chains on wet targets!' },
-  { id: 2, key: '2', name: 'Rain Storm', cooldown: 0.0, color: '#38bdf8', desc: 'Soak & puddle streets. Supercharges Lightning!' },
-  { id: 3, key: '3', name: 'Tornado', cooldown: 5.5, color: '#a78bfa', desc: 'Sucks & flings all! Touch fire = FIRENADO!' },
-  { id: 4, key: '4', name: 'Earthquake', cooldown: 8.0, color: '#f97316', desc: 'Massive ground tremor & building shatter!' },
-  { id: 5, key: '5', name: 'Gale Wind', cooldown: 2.8, color: '#2dd4bf', desc: 'Sweeps foes/cars away & spreads fire!' },
-  { id: 6, key: '6', name: 'Tidal Wave', cooldown: 13.0, color: '#06b6d4', desc: 'Tsunami surges from coast, soaking all!' }
+  { id: 1, key: '1', icon: '⚡', shortName: 'Zap', name: 'Lightning', cooldown: 0.55, color: '#facc15', desc: 'Strike & ignite. Chains on wet targets!' },
+  { id: 2, key: '2', icon: '🌧️', shortName: 'Rain', name: 'Rain Storm', cooldown: 0.0, color: '#38bdf8', desc: 'Soak & puddle streets. Supercharges Lightning!' },
+  { id: 3, key: '3', icon: '🌪️', shortName: 'Twister', name: 'Tornado', cooldown: 5.5, color: '#a78bfa', desc: 'Sucks & flings all! Touch fire = FIRENADO!' },
+  { id: 4, key: '4', icon: '🌋', shortName: 'Quake', name: 'Earthquake', cooldown: 8.0, color: '#f97316', desc: 'Massive ground tremor & building shatter!' },
+  { id: 5, key: '5', icon: '💨', shortName: 'Wind', name: 'Gale Wind', cooldown: 2.8, color: '#2dd4bf', desc: 'Sweeps foes/cars away & spreads fire!' },
+  { id: 6, key: '6', icon: '🌊', shortName: 'Wave', name: 'Tidal Wave', cooldown: 13.0, color: '#06b6d4', desc: 'Tsunami surges from coast, soaking all!' }
 ];
 
 export class WeatherPowers {
@@ -435,16 +436,10 @@ export class WeatherPowers {
     this.cloud.triggerMood('zap', 0.9);
 
     const group = new THREE.Group();
-    const crestMat = new THREE.MeshStandardMaterial({
-      color: 0x06b6d4,
-      transparent: true,
-      opacity: 0.78,
-      roughness: 0.15,
-      metalness: 0.2
-    });
+    const crestMat = createTidalWaveMaterial();
     const foamMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.9 });
 
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(5.5, 6.2, 68), crestMat);
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(5.5, 6.2, 68, 4, 8, 20), crestMat);
     wall.position.y = 3.1;
     group.add(wall);
 
@@ -455,7 +450,7 @@ export class WeatherPowers {
 
     group.position.set(46, 0, 0);
     this.root.add(group);
-    this.waves.push({ group, x: 46, speed: 24, hitSet: new Set() });
+    this.waves.push({ group, crestMat, x: 46, speed: 24, hitSet: new Set() });
     this.entities.spawnPopup(new THREE.Vector3(24, 3, 0), 'TIDAL WAVE!!', '#06b6d4', true);
   }
 
@@ -735,6 +730,7 @@ export class WeatherPowers {
       const w = this.waves[i];
       w.x -= w.speed * dt;
       w.group.position.x = w.x;
+      if (w.crestMat) w.crestMat.uniforms.uTime.value = elapsed;
 
       if (Math.random() < dt * 18) {
         this.world.addPuddle(w.x, (Math.random() - 0.5) * 48, 3.6);
