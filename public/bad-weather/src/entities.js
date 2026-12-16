@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { buildActorModel } from './characterModels.js';
 
 const CIV_QUIPS_IDLE = [
   'What a lovely day!',
@@ -91,107 +92,41 @@ export class EntityManager {
   }
 
   _createActor(type, x, z, customColor = null) {
-    const group = new THREE.Group();
-    group.position.set(x, 0, z);
-
     let speed = 3.2;
     let hp = 20;
     let points = 50;
     let scale = 1;
-    let bodyColor = customColor || 0x3b82f6;
-    let umbrellaMesh = null;
 
     if (type === 'civilian') {
       speed = 2.6 + Math.random() * 1.3;
       hp = 18;
       points = 40;
     } else if (type === 'marcher') {
-      bodyColor = 0xef4444;
       speed = 3.5 + Math.random() * 0.7;
       hp = 22;
       points = 75;
     } else if (type === 'umbrella') {
-      bodyColor = 0x8b5cf6;
       speed = 3.2;
       hp = 35;
       points = 100;
     } else if (type === 'rodbot') {
-      bodyColor = 0x94a3b8;
       speed = 2.7;
       hp = 55;
       points = 150;
       scale = 1.15;
     } else if (type === 'buggy') {
-      bodyColor = 0xf59e0b;
       speed = 6.8;
       hp = 32;
       points = 120;
     } else if (type === 'dozer') {
-      bodyColor = 0x475569;
       speed = 1.9;
       hp = 150;
       points = 300;
       scale = 1.55;
     }
 
-    if (type === 'buggy' || type === 'dozer') {
-      const hull = new THREE.Mesh(
-        new THREE.BoxGeometry(1.3 * scale, 0.75 * scale, 2.0 * scale),
-        new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.45, metalness: 0.3 })
-      );
-      hull.position.y = 0.45 * scale;
-      hull.rotation.y = -Math.PI / 2;
-      hull.castShadow = true;
-      group.add(hull);
-
-      const cab = new THREE.Mesh(
-        new THREE.BoxGeometry(0.95 * scale, 0.45 * scale, 0.95 * scale),
-        new THREE.MeshStandardMaterial({ color: type === 'dozer' ? 0xfacc15 : 0x1e293b })
-      );
-      cab.position.set(0.15 * scale, 0.95 * scale, 0);
-      group.add(cab);
-    } else {
-      // Stylized character capsule/box figure
-      const torsoMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.7 });
-      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.28 * scale, 0.34 * scale, 0.85 * scale, 8), torsoMat);
-      torso.position.y = 0.6 * scale;
-      torso.castShadow = true;
-      group.add(torso);
-
-      const headColor = type === 'rodbot' ? 0x38bdf8 : 0xfde68a;
-      const head = new THREE.Mesh(
-        new THREE.SphereGeometry(0.27 * scale, 10, 10),
-        new THREE.MeshStandardMaterial({ color: headColor, roughness: 0.6 })
-      );
-      head.position.y = 1.22 * scale;
-      head.castShadow = true;
-      group.add(head);
-
-      if (type === 'rodbot') {
-        const rod = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.05, 0.08, 0.75, 6),
-          new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.8, emissive: 0xf59e0b, emissiveIntensity: 0.4 })
-        );
-        rod.position.y = 1.72;
-        group.add(rod);
-      }
-
-      if (type === 'umbrella' || type === 'civilian') {
-        const uGroup = new THREE.Group();
-        uGroup.position.set(0, 1.55 * scale, 0);
-        const canopy = new THREE.Mesh(
-          new THREE.ConeGeometry(0.68, 0.32, 8),
-          new THREE.MeshStandardMaterial({
-            color: type === 'umbrella' ? 0xa855f7 : (Math.random() < 0.5 ? 0xf43f5e : 0x38bdf8),
-            roughness: 0.5
-          })
-        );
-        uGroup.add(canopy);
-        uGroup.visible = type === 'umbrella';
-        group.add(uGroup);
-        umbrellaMesh = uGroup;
-      }
-    }
+    const { group, umbrellaMesh, animParts } = buildActorModel(type, scale, customColor);
+    group.position.set(x, 0, z);
 
     this.root.add(group);
     const actor = {
@@ -200,6 +135,7 @@ export class EntityManager {
       isEnemy: type !== 'civilian',
       group,
       umbrellaMesh,
+      animParts,
       pos: new THREE.Vector3(x, 0, z),
       vel: new THREE.Vector3(),
       wanderTarget: new THREE.Vector3(x + (Math.random() - 0.5) * 16, 0, z + (Math.random() - 0.5) * 16),
@@ -432,10 +368,62 @@ export class EntityManager {
         }
       }
 
-      // Walk bounce
+      // Walk bounce & part animations
       a.walkPhase += dt * (a.panicTimer > 0 ? 15 : 9);
       const bounce = a.type === 'buggy' || a.type === 'dozer' ? 0 : Math.abs(Math.sin(a.walkPhase)) * 0.16;
       a.group.position.set(a.pos.x, bounce, a.pos.z);
+
+      const parts = a.animParts;
+      if (parts) {
+        const panicking = a.panicTimer > 0;
+        const legSwing = Math.sin(a.walkPhase) * (panicking ? 0.9 : 0.62);
+        if (parts.leftLeg) parts.leftLeg.rotation.x = legSwing;
+        if (parts.rightLeg) parts.rightLeg.rotation.x = -legSwing;
+
+        if (parts.leftArm || parts.rightArm) {
+          if (panicking) {
+            if (parts.leftArm) {
+              parts.leftArm.rotation.x = -2.45 + Math.sin(a.walkPhase * 1.4) * 0.35;
+              parts.leftArm.rotation.z = 0.38 + Math.sin(a.walkPhase * 1.1) * 0.28;
+            }
+            if (parts.rightArm) {
+              parts.rightArm.rotation.x = -2.45 + Math.cos(a.walkPhase * 1.4) * 0.35;
+              parts.rightArm.rotation.z = -0.38 - Math.cos(a.walkPhase * 1.1) * 0.28;
+            }
+          } else {
+            const leftBase = parts.leftArmRestX || 0;
+            const rightBase = parts.rightArmRestX || 0;
+            if (parts.leftArm) {
+              parts.leftArm.rotation.x = leftBase - legSwing * 0.8;
+              parts.leftArm.rotation.z = 0;
+            }
+            if (parts.rightArm) {
+              parts.rightArm.rotation.x = rightBase + legSwing * (parts.rightArmRestX ? 0.3 : 0.8);
+              parts.rightArm.rotation.z = 0;
+            }
+          }
+        }
+
+        if (parts.wheels) {
+          const wetSlow = a.wet > 0 ? 0.68 : 1.0;
+          const wheelSpin = dt * a.speed * wetSlow * 2.4;
+          for (const w of parts.wheels) {
+            w.rotation.x += wheelSpin;
+          }
+        }
+
+        if (parts.rodOrb) {
+          parts.rodOrb.rotation.y += dt * 3.2;
+          const orbPulse = 1 + Math.sin(elapsed * 7 + a.walkPhase) * 0.18;
+          parts.rodOrb.scale.setScalar(orbPulse);
+        }
+
+        if (parts.beacon) {
+          parts.beacon.rotation.y += dt * 7.5;
+          const beaconPulse = 0.9 + Math.abs(Math.sin(elapsed * 8)) * 0.32;
+          parts.beacon.scale.setScalar(beaconPulse);
+        }
+      }
 
       // Ambient speech bubbles
       a.quipCooldown -= dt;

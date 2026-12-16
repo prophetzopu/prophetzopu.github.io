@@ -1,4 +1,12 @@
 import * as THREE from 'three';
+import { createOceanMaterial, createPuddleMaterial } from './shaders.js';
+import {
+  buildBuildingModel,
+  buildFuelDepotModel,
+  buildStrongholdModel,
+  buildTreeModel,
+  buildCarModel
+} from './worldModels.js';
 
 // Builds and manages the 3D coastal city diorama, ocean waves, destructible buildings, trees, cars, and Stronghold
 export class CityWorld {
@@ -21,19 +29,12 @@ export class CityWorld {
   }
 
   _buildTerrainAndOcean() {
-    // Ocean base plane
-    const oceanGeo = new THREE.PlaneGeometry(240, 200, 48, 40);
+    // Ocean base plane with custom GLSL wave + foam + Fresnel shader
+    const oceanGeo = new THREE.PlaneGeometry(240, 200, 56, 48);
     oceanGeo.rotateX(-Math.PI / 2);
-    this.oceanBasePositions = oceanGeo.attributes.position.array.slice();
-    const oceanMat = new THREE.MeshStandardMaterial({
-      color: 0x0284c7,
-      roughness: 0.25,
-      metalness: 0.15,
-      flatShading: true
-    });
-    this.oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
+    this.oceanMat = createOceanMaterial();
+    this.oceanMesh = new THREE.Mesh(oceanGeo, this.oceanMat);
     this.oceanMesh.position.set(15, -1.1, 0);
-    this.oceanMesh.receiveShadow = true;
     this.root.add(this.oceanMesh);
 
     // Sandy coastal rim
@@ -121,17 +122,19 @@ export class CityWorld {
     const zRows = [-25.5, -9, 9, 25.5];
 
     const palette = [0xf87171, 0xfb923c, 0xfacc15, 0x60a5fa, 0xa78bfa, 0xf472b6, 0xe2e8f0];
+    const brickPalette = [0xc2410c, 0xb45309, 0xd97706, 0xb91c1c, 0x9a3412];
+    const modernPalette = [0x64748b, 0x475569, 0x94a3b8, 0x334155];
+    const decoPalette = [0xd6d3d1, 0xe2e8f0, 0xfde68a, 0xcbd5e1];
 
     for (let xi = 0; xi < xCols.length; xi++) {
       for (let zi = 0; zi < zRows.length; zi++) {
         const bx = xCols[xi];
         const bz = zRows[zi];
 
-        // In Storm Defense mode, reserve (-32, -9/+9? No, Stronghold sits at (-33, 0) on the west road end)
-        // Wait: Stronghold is at (-34, 0), which is on the center-west block edge. Keep (-32, -9) and (-32, 9) lighter.
+        // In Storm Defense mode, keep the blocks adjacent to the Stronghold (-34.5, 0) lightly wooded
         if (mode === 'defense' && xi === 0 && (zi === 1 || zi === 2)) {
-          this._spawnTree(bx + 2, bz);
-          this._spawnTree(bx - 3, bz + 2);
+          this._spawnTree(bx + 2, bz, 'pine');
+          this._spawnTree(bx - 3, bz + 2, 'oak');
           continue;
         }
 
@@ -145,9 +148,13 @@ export class CityWorld {
         // Explosive Fuel / Power Station on two blocks for chain-reaction fun!
         if ((xi === 2 && zi === 2) || (xi === 0 && zi === 3)) {
           this._spawnFuelDepot(bx, bz);
-          this._spawnTree(bx - 5.5, bz - 4);
+          this._spawnTree(bx - 5.5, bz - 4, 'pine');
           continue;
         }
+
+        const isDowntownCore = (xi === 1 || xi === 2) && (zi === 1 || zi === 2);
+        const isInnerColumn = xi === 1 || xi === 2;
+        const isLighthouseBlock = xi === 3 && zi === 1;
 
         // Spawn 2-3 varied buildings per block
         const offsets = [
@@ -156,25 +163,108 @@ export class CityWorld {
           [0.2, 2.8]
         ];
         for (let k = 0; k < offsets.length; k++) {
+          // Reserve east-facing slot in block (3, 1) for the coastal lighthouse
+          if (isLighthouseBlock && k === 1) continue;
+
           if (Math.random() < 0.22) {
-            this._spawnTree(bx + offsets[k][0], bz + offsets[k][1]);
+            const treeVar = isDowntownCore
+              ? 'oak'
+              : (Math.random() < 0.35 ? 'blossom' : (Math.random() < 0.5 ? 'pine' : 'oak'));
+            this._spawnTree(bx + offsets[k][0], bz + offsets[k][1], treeVar);
             continue;
           }
+
           const px = bx + offsets[k][0] + (Math.random() - 0.5) * 0.8;
           const pz = bz + offsets[k][1] + (Math.random() - 0.5) * 0.8;
-          const isTower = (xi === 1 || xi === 2) && Math.random() < 0.45;
-          const w = isTower ? 3.2 + Math.random() * 1.3 : 2.8 + Math.random() * 1.4;
-          const d = isTower ? 3.2 + Math.random() * 1.3 : 2.8 + Math.random() * 1.4;
-          const h = isTower ? 6.5 + Math.random() * 5.5 : 2.6 + Math.random() * 2.6;
-          const color = palette[(xi * 3 + zi + k) % palette.length];
-          this._spawnBuilding(px, pz, w, h, d, color, isTower ? 'tower' : 'house');
+
+          let style;
+          let kind;
+          if (isDowntownCore) {
+            const roll = Math.random();
+            if (roll < 0.38) {
+              style = 'artdeco';
+              kind = 'tower';
+            } else if (roll < 0.78) {
+              style = 'modern';
+              kind = 'tower';
+            } else {
+              style = 'apartment';
+              kind = 'tower';
+            }
+          } else if (isInnerColumn) {
+            const roll = Math.random();
+            if (roll < 0.26) {
+              style = 'artdeco';
+              kind = 'tower';
+            } else if (roll < 0.52) {
+              style = 'modern';
+              kind = 'tower';
+            } else if (roll < 0.78) {
+              style = 'apartment';
+              kind = 'house';
+            } else {
+              style = 'shop';
+              kind = 'house';
+            }
+          } else {
+            const roll = Math.random();
+            if (roll < 0.48) {
+              style = 'cottage';
+              kind = 'house';
+            } else if (roll < 0.78) {
+              style = 'shop';
+              kind = 'house';
+            } else {
+              style = 'apartment';
+              kind = 'house';
+            }
+          }
+
+          let w, d, h, color;
+          const colorIdx = (xi * 3 + zi + k) % palette.length;
+          if (style === 'artdeco') {
+            w = 3.3 + Math.random() * 1.0;
+            d = 3.3 + Math.random() * 1.0;
+            h = 8.0 + Math.random() * 4.2;
+            color = decoPalette[(xi + zi + k) % decoPalette.length];
+          } else if (style === 'modern') {
+            w = 3.4 + Math.random() * 1.1;
+            d = 3.4 + Math.random() * 1.1;
+            h = 7.5 + Math.random() * 4.2;
+            color = modernPalette[(xi + zi + k) % modernPalette.length];
+          } else if (style === 'apartment') {
+            w = 3.1 + Math.random() * 1.0;
+            d = 3.1 + Math.random() * 1.0;
+            h = kind === 'tower' ? 5.8 + Math.random() * 2.4 : 4.0 + Math.random() * 1.3;
+            color = brickPalette[(xi + zi + k) % brickPalette.length];
+          } else if (style === 'shop') {
+            w = 3.1 + Math.random() * 0.9;
+            d = 2.9 + Math.random() * 0.8;
+            h = 3.3 + Math.random() * 1.1;
+            color = palette[colorIdx];
+          } else {
+            // 'cottage'
+            w = 2.8 + Math.random() * 0.9;
+            d = 2.8 + Math.random() * 0.8;
+            h = 2.4 + Math.random() * 0.8;
+            color = palette[colorIdx];
+          }
+
+          const b = this._spawnBuilding(px, pz, w, h, d, color, kind, style);
+          // Orient storefronts and cottage doors toward the nearest horizontal avenue
+          if (offsets[k][1] < 0 && style !== 'artdeco' && style !== 'modern') {
+            b.group.rotation.y = Math.PI;
+          }
         }
       }
     }
 
-    // Coastal palm/pine trees along the east beach edge
+    // Coastal lighthouse landmark overlooking the east beach & pier
+    this._spawnBuilding(35.5, -10.5, 3.2, 10.5, 3.2, 0xf8fafc, 'tower', 'lighthouse');
+
+    // Coastal palm trees along the east beach edge
     for (let z = -26; z <= 26; z += 6.5) {
-      if (Math.abs(z) > 4) this._spawnTree(38.5, z + (Math.random() - 0.5) * 2);
+      if (Math.abs(z) > 4) this._spawnTree(38.5, z + (Math.random() - 0.5) * 2, 'palm');
     }
 
     // Spawn Stronghold HQ in Storm Defense mode
@@ -182,8 +272,9 @@ export class CityWorld {
       this._spawnStronghold(-34.5, 0);
     }
 
-    // Spawn driving cars on roads
+    // Spawn varied driving vehicles on roads
     const carColors = [0xef4444, 0x3b82f6, 0xf59e0b, 0x10b981, 0xec4899, 0xf8fafc];
+    const carVariants = ['sedan', 'pickup', 'sports', 'sedan', 'bus', 'pickup'];
     for (let i = 0; i < 12; i++) {
       const horiz = i % 2 === 0;
       const roadCoord = horiz ? this.hRoads[i % this.hRoads.length] : this.vRoads[i % this.vRoads.length];
@@ -192,7 +283,9 @@ export class CityWorld {
       const posAlong = (Math.random() - 0.5) * 56;
       const x = horiz ? posAlong : roadCoord + laneOffset;
       const z = horiz ? roadCoord - laneOffset : posAlong;
-      this._spawnCar(x, z, horiz, dir, carColors[i % carColors.length]);
+      const variant = carVariants[i % carVariants.length];
+      const color = variant === 'bus' ? 0xfacc15 : carColors[i % carColors.length];
+      this._spawnCar(x, z, horiz, dir, color, variant);
     }
   }
 
@@ -211,40 +304,20 @@ export class CityWorld {
 
     for (let a = 0; a < 6; a++) {
       const ang = (a / 6) * Math.PI * 2;
-      this._spawnTree(cx + Math.cos(ang) * 5.2, cz + Math.sin(ang) * 4.6);
+      this._spawnTree(cx + Math.cos(ang) * 5.2, cz + Math.sin(ang) * 4.6, a % 2 === 0 ? 'blossom' : 'oak');
     }
   }
 
   _spawnFuelDepot(cx, cz) {
-    const group = new THREE.Group();
+    const { group, bodyMat } = buildFuelDepotModel();
     group.position.set(cx, 0, cz);
-
-    const base = new THREE.Mesh(
-      new THREE.BoxGeometry(5.5, 0.3, 4.5),
-      new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9 })
-    );
-    base.position.y = 0.15;
-    group.add(base);
-
-    const tankMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4, metalness: 0.3 });
-    const capMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xb45309, emissiveIntensity: 0.35 });
-
-    for (const tx of [-1.4, 1.4]) {
-      const tank = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 3.0, 14), tankMat);
-      tank.position.set(tx, 1.65, 0);
-      tank.castShadow = true;
-      group.add(tank);
-
-      const stripe = new THREE.Mesh(new THREE.CylinderGeometry(1.14, 1.14, 0.45, 14), capMat);
-      stripe.position.set(tx, 2.2, 0);
-      group.add(stripe);
-    }
 
     this.root.add(group);
     this.buildings.push({
       id: Math.random().toString(36).slice(2),
       kind: 'fuel',
       group,
+      bodyMat,
       pos: new THREE.Vector3(cx, 0, cz),
       w: 5.5,
       h: 3.2,
@@ -259,57 +332,16 @@ export class CityWorld {
     });
   }
 
-  _spawnBuilding(x, z, w, h, d, color, kind) {
-    const group = new THREE.Group();
+  _spawnBuilding(x, z, w, h, d, color, kind, style = 'cottage') {
+    const { group, bodyMat } = buildBuildingModel(w, h, d, color, style);
     group.position.set(x, 0, z);
-
-    const bodyMat = new THREE.MeshStandardMaterial({ color, roughness: 0.72 });
-    const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), bodyMat);
-    body.position.y = h / 2;
-    body.castShadow = true;
-    body.receiveShadow = true;
-    group.add(body);
-
-    // Windows / Roof details
-    const winMat = new THREE.MeshStandardMaterial({
-      color: 0xbae6fd,
-      emissive: 0xfef08a,
-      emissiveIntensity: 0.25,
-      roughness: 0.2
-    });
-
-    const floors = Math.max(1, Math.floor(h / 1.8));
-    for (let f = 0; f < floors; f++) {
-      const wy = 1.0 + f * 1.65;
-      if (wy > h - 0.6) break;
-      const band = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, 0.55, d + 0.08), winMat);
-      band.position.y = wy;
-      group.add(band);
-    }
-
-    if (kind === 'house') {
-      const roofGeo = new THREE.ConeGeometry(Math.max(w, d) * 0.78, 1.6, 4);
-      roofGeo.rotateY(Math.PI / 4);
-      const roofMat = new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.85 });
-      const roof = new THREE.Mesh(roofGeo, roofMat);
-      roof.position.y = h + 0.8;
-      roof.castShadow = true;
-      group.add(roof);
-    } else {
-      // Skyscraper rooftop AC / antenna
-      const top = new THREE.Mesh(
-        new THREE.BoxGeometry(w * 0.6, 0.6, d * 0.6),
-        new THREE.MeshStandardMaterial({ color: 0x334155 })
-      );
-      top.position.y = h + 0.3;
-      group.add(top);
-    }
 
     this.root.add(group);
     const maxHp = Math.round(40 + h * 8);
-    this.buildings.push({
+    const building = {
       id: Math.random().toString(36).slice(2),
       kind,
+      style,
       group,
       bodyMat,
       pos: new THREE.Vector3(x, 0, z),
@@ -323,43 +355,14 @@ export class CityWorld {
       destroyed: false,
       baseY: 0,
       shake: 0
-    });
+    };
+    this.buildings.push(building);
+    return building;
   }
 
   _spawnStronghold(x, z) {
-    const group = new THREE.Group();
+    const { group, beacon, ring } = buildStrongholdModel();
     group.position.set(x, 0, z);
-
-    const towerMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.45, metalness: 0.35 });
-    const trimMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.6 });
-
-    const base = new THREE.Mesh(new THREE.BoxGeometry(6.8, 2.2, 7.6), towerMat);
-    base.position.y = 1.1;
-    base.castShadow = true;
-    group.add(base);
-
-    const mid = new THREE.Mesh(new THREE.BoxGeometry(5.0, 5.5, 5.4), towerMat);
-    mid.position.y = 4.95;
-    mid.castShadow = true;
-    group.add(mid);
-
-    const core = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.4, 2.4, 12), trimMat);
-    core.position.y = 8.9;
-    group.add(core);
-
-    const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.85, 14, 14), trimMat);
-    beacon.position.y = 10.6;
-    group.add(beacon);
-
-    // Defensive ring on ground
-    const ringGeo = new THREE.RingGeometry(5.6, 6.1, 32);
-    ringGeo.rotateX(-Math.PI / 2);
-    const ring = new THREE.Mesh(
-      ringGeo,
-      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55 })
-    );
-    ring.position.y = 0.14;
-    group.add(ring);
 
     this.root.add(group);
     this.stronghold = {
@@ -373,29 +376,9 @@ export class CityWorld {
     };
   }
 
-  _spawnTree(x, z) {
-    const group = new THREE.Group();
+  _spawnTree(x, z, variant = 'oak') {
+    const { group, foliagePivot, crownMat } = buildTreeModel(variant);
     group.position.set(x, 0, z);
-
-    const trunk = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.22, 0.34, 1.4, 7),
-      new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 })
-    );
-    trunk.position.y = 0.7;
-    trunk.castShadow = true;
-    group.add(trunk);
-
-    const foliagePivot = new THREE.Group();
-    foliagePivot.position.y = 1.2;
-    const crownMat = new THREE.MeshStandardMaterial({
-      color: Math.random() < 0.5 ? 0x16a34a : 0x22c55e,
-      roughness: 0.85
-    });
-    const crown = new THREE.Mesh(new THREE.ConeGeometry(1.15, 2.6, 7), crownMat);
-    crown.position.y = 1.2;
-    crown.castShadow = true;
-    foliagePivot.add(crown);
-    group.add(foliagePivot);
 
     this.root.add(group);
     this.trees.push({
@@ -410,24 +393,17 @@ export class CityWorld {
     });
   }
 
-  _spawnCar(x, z, horiz, dir, color) {
-    const group = new THREE.Group();
+  _spawnCar(x, z, horiz, dir, color, variant = 'sedan') {
+    const { group } = buildCarModel(variant, color);
     group.position.set(x, 0.42, z);
     group.rotation.y = horiz ? (dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (dir > 0 ? 0 : Math.PI);
 
-    const chassis = new THREE.Mesh(
-      new THREE.BoxGeometry(1.15, 0.52, 2.1),
-      new THREE.MeshStandardMaterial({ color, roughness: 0.45 })
-    );
-    chassis.castShadow = true;
-    group.add(chassis);
-
-    const cabin = new THREE.Mesh(
-      new THREE.BoxGeometry(0.95, 0.42, 1.1),
-      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.25 })
-    );
-    cabin.position.set(0, 0.42, -0.1);
-    group.add(cabin);
+    const speed =
+      variant === 'bus'
+        ? 4.6 + Math.random() * 1.4
+        : variant === 'sports'
+          ? 7.8 + Math.random() * 2.2
+          : 5.5 + Math.random() * 3.0;
 
     this.root.add(group);
     this.cars.push({
@@ -436,7 +412,7 @@ export class CityWorld {
       vel: new THREE.Vector3(),
       horiz,
       dir,
-      speed: 5.5 + Math.random() * 3.5,
+      speed,
       airborne: false,
       tornadoCaptured: null,
       burning: 0,
@@ -461,14 +437,9 @@ export class CityWorld {
         this.puddles.splice(idx, 1);
       }
     }
-    const geo = new THREE.CircleGeometry(radius, 18);
+    const geo = new THREE.PlaneGeometry(radius * 2, radius * 2);
     geo.rotateX(-Math.PI / 2);
-    const mat = new THREE.MeshBasicMaterial({
-      color: 0x38bdf8,
-      transparent: true,
-      opacity: 0.52,
-      depthWrite: false
-    });
+    const mat = createPuddleMaterial();
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(x, 0.11, z);
     this.root.add(mesh);
@@ -499,16 +470,15 @@ export class CityWorld {
     this.windTimer = 2.4;
   }
 
-  update(dt, elapsed) {
-    // Animate ocean waves
-    const posAttr = this.oceanMesh.geometry.attributes.position;
-    const arr = posAttr.array;
-    for (let i = 0; i < arr.length; i += 3) {
-      const bx = this.oceanBasePositions[i];
-      const bz = this.oceanBasePositions[i + 2];
-      arr[i + 1] = Math.sin(bx * 0.18 + elapsed * 2.2) * 0.25 + Math.cos(bz * 0.22 + elapsed * 1.7) * 0.2;
-    }
-    posAttr.needsUpdate = true;
+  update(dt, elapsed, isRaining = false) {
+    // Update ocean shader uniforms
+    this.oceanMat.uniforms.uTime.value = elapsed;
+    const targetStorm = isRaining ? 1.0 : 0.0;
+    this.oceanMat.uniforms.uStorminess.value = THREE.MathUtils.lerp(
+      this.oceanMat.uniforms.uStorminess.value,
+      targetStorm,
+      Math.min(1, dt * 3)
+    );
 
     // Wind decay
     if (this.windTimer > 0) {
@@ -543,6 +513,7 @@ export class CityWorld {
     // Stronghold beacon animation
     if (this.stronghold) {
       this.stronghold.beacon.position.y = 10.6 + Math.sin(elapsed * 3.5) * 0.25;
+      this.stronghold.beacon.rotation.y = elapsed * 1.1;
       this.stronghold.ring.rotation.z = elapsed * 0.6;
       if (this.stronghold.flashTimer > 0) {
         this.stronghold.flashTimer -= dt;
@@ -595,12 +566,13 @@ export class CityWorld {
       c.group.position.copy(c.pos);
     }
 
-    // Puddles fade
+    // Puddles ripple & fade
     for (let i = this.puddles.length - 1; i >= 0; i--) {
       const p = this.puddles[i];
       if (p.permanent) continue;
       p.life -= dt;
-      p.mat.opacity = Math.min(0.52, p.life * 0.12);
+      p.mat.uniforms.uTime.value = elapsed;
+      p.mat.uniforms.uOpacity.value = Math.min(0.65, p.life * 0.14);
       if (p.life <= 0) {
         this.root.remove(p.mesh);
         this.puddles.splice(i, 1);

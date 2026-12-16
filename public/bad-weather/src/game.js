@@ -4,6 +4,7 @@ import { CityWorld } from './world.js';
 import { StormCloud } from './cloud.js';
 import { EntityManager } from './entities.js';
 import { WeatherPowers, POWERS } from './powers.js';
+import { createSkyDomeMaterial } from './shaders.js';
 
 const UPGRADE_POOL = [
   {
@@ -92,6 +93,22 @@ class BadWeatherGame {
     this.leftMouseDown = false;
     this.mouseFollowActive = true;
     this.camZoom = 1.0;
+    this.portraitZoomBoost = 1.0;
+
+    // Touch gesture state
+    this.activeTouches = new Map();
+    this.touchPrimaryId = null;
+    this.touchStartX = 0;
+    this.touchStartY = 0;
+    this.touchMoved = false;
+    this.isPinching = false;
+    this.pinchStartDist = 0;
+    this.pinchStartZoom = 1.0;
+    this.rainHoldBtnDown = false;
+
+    if (window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) {
+      document.body.classList.add('touch-ui');
+    }
 
     this._bindEvents();
     this._buildPowerDock();
@@ -106,8 +123,9 @@ class BadWeatherGame {
   }
 
   _initThree() {
+    const isMobile = window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 768;
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -116,11 +134,17 @@ class BadWeatherGame {
     this.baseSkyColor = new THREE.Color(0x7dd3fc);
     this.darkSkyColor = new THREE.Color(0x0f172a);
     this.scene.background = this.baseSkyColor.clone();
-    this.scene.fog = new THREE.FogExp2(0x7dd3fc, 0.0055);
+    this.scene.fog = new THREE.FogExp2(0x7dd3fc, 0.0042);
+
+    // Procedural Sky Dome Shader
+    this.skyMat = createSkyDomeMaterial();
+    this.skyDome = new THREE.Mesh(new THREE.SphereGeometry(185, 24, 16), this.skyMat);
+    this.scene.add(this.skyDome);
 
     this.camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.5, 320);
     this.camera.position.set(0, 42, 48);
     this.camera.lookAt(0, 0, 0);
+    this._updateCameraProjection();
 
     // Lighting
     this.hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x334155, 0.9);
@@ -129,7 +153,8 @@ class BadWeatherGame {
     this.sunLight = new THREE.DirectionalLight(0xfffbeb, 1.35);
     this.sunLight.position.set(28, 48, 24);
     this.sunLight.castShadow = true;
-    this.sunLight.shadow.mapSize.set(2048, 2048);
+    const shadowSize = isMobile ? 1024 : 2048;
+    this.sunLight.shadow.mapSize.set(shadowSize, shadowSize);
     this.sunLight.shadow.camera.left = -52;
     this.sunLight.shadow.camera.right = 52;
     this.sunLight.shadow.camera.top = 42;
@@ -138,14 +163,65 @@ class BadWeatherGame {
     this.scene.add(this.sunLight);
   }
 
+  _updateCameraProjection() {
+    const w = window.innerWidth;
+    const h = Math.max(1, window.innerHeight);
+    const aspect = w / h;
+    this.camera.aspect = aspect;
+    if (aspect < 1) {
+      this.camera.fov = Math.min(58, 46 / Math.pow(aspect, 0.25));
+      this.portraitZoomBoost = THREE.MathUtils.clamp(1 / Math.sqrt(aspect), 1.0, 1.45);
+    } else {
+      this.camera.fov = 46;
+      this.portraitZoomBoost = 1.0;
+    }
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(w, h);
+  }
+
+  _updateTargetGroundFromClient(clientX, clientY) {
+    const rect = this.canvas.getBoundingClientRect();
+    this.mouseNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    this.mouseNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    this.raycaster.setFromCamera(this.mouseNdc, this.camera);
+    const hit = new THREE.Vector3();
+    if (this.raycaster.ray.intersectPlane(this.groundPlane, hit)) {
+      this.targetGround.copy(hit);
+    }
+  }
+
   _bindEvents() {
-    window.addEventListener('resize', () => {
-      this.camera.aspect = window.innerWidth / window.innerHeight;
-      this.camera.updateProjectionMatrix();
-      this.renderer.setSize(window.innerWidth, window.innerHeight);
+    window.addEventListener('resize', () => this._updateCameraProjection());
+    window.addEventListener('orientationchange', () => {
+      setTimeout(() => this._updateCameraProjection(), 80);
     });
 
     this.canvas.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') {
+        if (!this.activeTouches.has(e.pointerId)) return;
+        this.activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (this.isPinching && this.activeTouches.size >= 2) {
+          const pts = Array.from(this.activeTouches.values());
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          this.camZoom = THREE.MathUtils.clamp(
+            this.pinchStartZoom * (this.pinchStartDist / Math.max(20, dist)),
+            0.65,
+            1.65
+          );
+          return;
+        }
+
+        if (e.pointerId === this.touchPrimaryId) {
+          if (Math.hypot(e.clientX - this.touchStartX, e.clientY - this.touchStartY) > 14) {
+            this.touchMoved = true;
+          }
+          this._updateTargetGroundFromClient(e.clientX, e.clientY);
+          this.mouseFollowActive = true;
+        }
+        return;
+      }
+
       const rect = this.canvas.getBoundingClientRect();
       this.mouseNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       this.mouseNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -153,8 +229,43 @@ class BadWeatherGame {
     });
 
     this.canvas.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch') {
+        document.body.classList.add('touch-ui');
+        e.preventDefault();
+        try {
+          this.canvas.setPointerCapture(e.pointerId);
+        } catch {}
+        this.activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (this.mode === 'title' || this.paused) return;
+        this.audio.ensureContext();
+
+        if (this.activeTouches.size === 1) {
+          this.touchPrimaryId = e.pointerId;
+          this.touchStartX = e.clientX;
+          this.touchStartY = e.clientY;
+          this.touchMoved = false;
+          this.isPinching = false;
+          this._updateTargetGroundFromClient(e.clientX, e.clientY);
+          this.mouseFollowActive = true;
+          if (this.selectedPower === 2) {
+            this.powers.setRaining(true);
+          }
+        } else if (this.activeTouches.size === 2) {
+          this.isPinching = true;
+          this.touchMoved = true;
+          if (!this.rainHoldBtnDown) {
+            this.powers.setRaining(false);
+          }
+          const pts = Array.from(this.activeTouches.values());
+          this.pinchStartDist = Math.max(20, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y));
+          this.pinchStartZoom = this.camZoom;
+        }
+        return;
+      }
+
       if (this.mode === 'title' || this.paused) return;
       this.audio.ensureContext();
+      this._updateTargetGroundFromClient(e.clientX, e.clientY);
       this.mouseFollowActive = true;
       if (e.button === 2) {
         this.rightMouseDown = true;
@@ -169,19 +280,57 @@ class BadWeatherGame {
       }
     });
 
-    window.addEventListener('pointerup', (e) => {
+    const handlePointerEnd = (e) => {
+      if (e.pointerType === 'touch') {
+        const wasPrimary = e.pointerId === this.touchPrimaryId;
+        this.activeTouches.delete(e.pointerId);
+
+        if (
+          wasPrimary &&
+          !this.isPinching &&
+          !this.touchMoved &&
+          e.type === 'pointerup' &&
+          this.mode !== 'title' &&
+          !this.paused
+        ) {
+          this._updateTargetGroundFromClient(e.clientX, e.clientY);
+          const toTap = new THREE.Vector3(
+            this.targetGround.x - this.cloud.position.x,
+            0,
+            this.targetGround.z - this.cloud.position.z
+          );
+          if (toTap.length() > 1.0) {
+            this.cloud.aimDir.copy(toTap).normalize();
+          }
+          this.cloud.targetPos.copy(this.targetGround);
+          this._castSelectedOrQuick(this.selectedPower, this.targetGround);
+        }
+
+        if (this.activeTouches.size === 0) {
+          this.isPinching = false;
+          this.touchPrimaryId = null;
+          if (!this.rainHoldBtnDown && !this.rightMouseDown && !this.keys.has('Digit2')) {
+            this.powers.setRaining(false);
+          }
+        }
+        return;
+      }
+
       if (e.button === 2) {
         this.rightMouseDown = false;
-        if (!this.keys.has('Digit2') && !(this.leftMouseDown && this.selectedPower === 2)) {
+        if (!this.rainHoldBtnDown && !this.keys.has('Digit2') && !(this.leftMouseDown && this.selectedPower === 2)) {
           this.powers.setRaining(false);
         }
       } else if (e.button === 0) {
         this.leftMouseDown = false;
-        if (!this.rightMouseDown && !this.keys.has('Digit2')) {
+        if (!this.rainHoldBtnDown && !this.rightMouseDown && !this.keys.has('Digit2')) {
           this.powers.setRaining(false);
         }
       }
-    });
+    };
+
+    window.addEventListener('pointerup', handlePointerEnd);
+    window.addEventListener('pointercancel', handlePointerEnd);
 
     this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
@@ -296,6 +445,48 @@ class BadWeatherGame {
       this.paused = false;
       document.getElementById('combos-modal').classList.add('hidden');
     });
+
+    // Touch Hold-to-Rain button
+    const touchRainBtn = document.getElementById('btn-touch-rain');
+    if (touchRainBtn) {
+      const startHoldRain = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (this.mode === 'title' || this.paused) return;
+        this.audio.ensureContext();
+        this.rainHoldBtnDown = true;
+        touchRainBtn.classList.add('active');
+        this.powers.setRaining(true);
+      };
+      const stopHoldRain = (e) => {
+        e.preventDefault();
+        this.rainHoldBtnDown = false;
+        touchRainBtn.classList.remove('active');
+        if (!this.rightMouseDown && !this.keys.has('Digit2')) {
+          this.powers.setRaining(false);
+        }
+      };
+      touchRainBtn.addEventListener('pointerdown', startHoldRain);
+      touchRainBtn.addEventListener('pointerup', stopHoldRain);
+      touchRainBtn.addEventListener('pointercancel', stopHoldRain);
+      touchRainBtn.addEventListener('lostpointercapture', stopHoldRain);
+    }
+
+    const resetActiveInputs = () => {
+      this.activeTouches.clear();
+      this.keys.clear();
+      this.isPinching = false;
+      this.touchPrimaryId = null;
+      this.rainHoldBtnDown = false;
+      this.rightMouseDown = false;
+      this.leftMouseDown = false;
+      document.getElementById('btn-touch-rain')?.classList.remove('active');
+      this.powers.setRaining(false);
+    };
+    window.addEventListener('blur', resetActiveInputs);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) resetActiveInputs();
+    });
   }
 
   _buildPowerDock() {
@@ -309,13 +500,24 @@ class BadWeatherGame {
       btn.style.setProperty('--pcolor', p.color);
       btn.title = p.desc;
       btn.innerHTML = `
-        <div class="pkey">[${p.key}]</div>
+        <span class="picon">${p.icon}</span>
+        <span class="pkey">[${p.key}]</span>
         <div class="pname">${p.name}</div>
+        <div class="pshort">${p.shortName}</div>
         <div class="pcd hidden"></div>
       `;
       btn.addEventListener('click', () => {
-        this._selectPower(p.id);
-        this._castSelectedOrQuick(p.id);
+        this.audio.ensureContext();
+        if (document.body.classList.contains('touch-ui')) {
+          const shouldCastNow = p.id === 6 || this.selectedPower === p.id;
+          this._selectPower(p.id);
+          if (shouldCastNow) {
+            this._castSelectedOrQuick(p.id);
+          }
+        } else {
+          this._selectPower(p.id);
+          this._castSelectedOrQuick(p.id);
+        }
       });
       row.appendChild(btn);
       this.powerEls[p.id] = { btn, cd: btn.querySelector('.pcd') };
@@ -330,9 +532,9 @@ class BadWeatherGame {
     }
   }
 
-  _castSelectedOrQuick(id) {
+  _castSelectedOrQuick(id, explicitTarget = null) {
     const sandboxFree = this.mode === 'sandbox';
-    const castPos = this.cloud.position.clone().setY(0);
+    const castPos = explicitTarget ? explicitTarget.clone().setY(0) : this.cloud.position.clone().setY(0);
     this.powers.cast(id, castPos, sandboxFree);
   }
 
@@ -372,6 +574,7 @@ class BadWeatherGame {
     document.getElementById('upgrade-modal').classList.add('hidden');
     document.getElementById('hud-top').classList.remove('hidden');
     document.getElementById('power-dock').classList.remove('hidden');
+    document.getElementById('btn-touch-rain')?.classList.remove('hidden');
 
     const shWrap = document.getElementById('stronghold-bar-wrap');
     const rebuildBtn = document.getElementById('btn-rebuild');
@@ -412,6 +615,12 @@ class BadWeatherGame {
 
     document.getElementById('hud-top').classList.add('hidden');
     document.getElementById('power-dock').classList.add('hidden');
+    const touchRainBtn = document.getElementById('btn-touch-rain');
+    if (touchRainBtn) {
+      touchRainBtn.classList.add('hidden');
+      touchRainBtn.classList.remove('active');
+    }
+    this.rainHoldBtnDown = false;
     document.getElementById('gameover-modal').classList.add('hidden');
     document.getElementById('upgrade-modal').classList.add('hidden');
     document.getElementById('title-screen').classList.remove('hidden');
@@ -563,7 +772,7 @@ class BadWeatherGame {
         this.cloud.update(dt, elapsed, this.mouseFollowActive ? this.targetGround : null, this.powers.isRaining, moveInput);
       }
 
-      this.world.update(dt, elapsed);
+      this.world.update(dt, elapsed, this.powers.isRaining);
       this.entities.update(dt, elapsed, this.mode);
       this.powers.update(dt, elapsed, this.targetGround);
 
@@ -610,16 +819,23 @@ class BadWeatherGame {
       this._updateCooldownUI();
     }
 
-    // Sky flash lighting (darken then flash on lightning!)
+    // Sky dome + flash lighting (darken then flash on lightning!)
+    this.skyMat.uniforms.uTime.value = elapsed;
+    this.skyMat.uniforms.uFlash.value = this.powers.skyFlash;
+    const targetStorm = this.powers.isRaining ? 1.0 : 0.0;
+    this.skyMat.uniforms.uStorminess.value = THREE.MathUtils.lerp(
+      this.skyMat.uniforms.uStorminess.value,
+      targetStorm,
+      Math.min(1, dt * 3)
+    );
+
     if (this.powers.skyFlash > 0) {
       const f = this.powers.skyFlash;
       const flashBg = f > 0.72 ? new THREE.Color(0xffffff) : this.darkSkyColor;
-      this.scene.background.copy(flashBg);
       this.scene.fog.color.copy(flashBg);
     } else {
       const rainDim = this.powers.isRaining ? 0.45 : 0;
-      this.scene.background.copy(this.baseSkyColor).lerp(this.darkSkyColor, rainDim);
-      this.scene.fog.color.copy(this.scene.background);
+      this.scene.fog.color.copy(this.baseSkyColor).lerp(this.darkSkyColor, rainDim);
     }
 
     // Camera positioning + shake
@@ -632,10 +848,11 @@ class BadWeatherGame {
     } else {
       const followX = this.cloud.position.x * 0.42;
       const followZ = this.cloud.position.z * 0.42;
+      const zoom = this.camZoom * this.portraitZoomBoost;
       const desiredCam = new THREE.Vector3(
         followX + shakeX,
-        40 * this.camZoom + shakeY,
-        followZ + 44 * this.camZoom
+        40 * zoom + shakeY,
+        followZ + 44 * zoom
       );
       this.camera.position.lerp(desiredCam, Math.min(1, dt * 6));
       this.camera.lookAt(followX, 0, followZ - 2);

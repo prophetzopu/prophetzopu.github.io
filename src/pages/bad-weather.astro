@@ -5,13 +5,15 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>BAD WEATHER — 3D Storm Rampage & Defense</title>
   <link rel="stylesheet" href="/bad-weather/styles.css" />
   <script type="importmap">
     {
       "imports": {
-        "three": "/bad-weather/vendor/three.module.js"
+        "three": "./vendor/three.module.js"
       }
     }
   </script>
@@ -53,6 +55,12 @@
   <!-- Synergy Toast -->
   <div id="synergy-toast" class="hidden"></div>
 
+  <!-- Floating Touch Hold-to-Rain Button -->
+  <button id="btn-touch-rain" class="touch-rain-btn hidden" type="button" aria-label="Hold to Rain">
+    <span class="rain-icon">🌧️</span>
+    <span class="rain-label">RAIN</span>
+  </button>
+
   <!-- Bottom Weather Power Dock -->
   <footer id="power-dock" class="hidden">
     <div class="dock-hint">
@@ -61,6 +69,11 @@
       <span>Rain: <b>Hold Right-Click</b></span>
       <span>Quick Cast: <b>1-6</b> or <b>E/R/F/T</b></span>
       <span>Zoom: <b>Scroll</b></span>
+    </div>
+    <div class="dock-hint-touch">
+      <span><b>Tap</b> to Cast</span>
+      <span><b>Drag</b> to Move</span>
+      <span><b>Pinch</b> to Zoom</span>
     </div>
     <div id="power-buttons" class="power-row"></div>
   </footer>
@@ -127,6 +140,7 @@
         <li><b>Fire + Gale Wind:</b> Gusts fan flames to ignite neighboring buildings downwind!</li>
         <li><b>Rod Bots (Defense):</b> Metallic bots absorb dry lightning — <b>soak them with Rain or Tidal Wave</b> first!</li>
         <li><b>Fuel Depots:</b> Orange tanks explode in a huge chain-reaction blast when zapped or burned!</li>
+        <li><b>Touch Controls:</b> <b>Tap</b> anywhere on the map to cast, <b>drag</b> to steer the storm cloud, <b>pinch</b> to zoom, and hold the <b>RAIN</b> button to soak targets while keeping another power armed!</li>
       </ul>
       <button id="btn-close-combos" class="primary-btn">Back to Storm</button>
     </div>
