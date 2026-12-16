@@ -1,6 +1,7 @@
 ---
 title: Corpo — Build & Deploy
 date: 2026-12-15
+updated: 2026-12-16
 summary: I built Corpo to explore tactical stealth mechanics and fast iteration loops.
 tags:
   - game
@@ -26,3 +27,9 @@ The gameplay loop is built around risk management. Making noise alerts nearby pa
 * Modular component architecture separating input handling, pathfinding, and rendering logic
 
 [Play Corpo →](/corpo)
+
+## Changelog
+
+<!-- release-note:v2026.12.16-1e1dcff -->
+### v2026.12.16-1e1dcff (2026-12-16)
+- 1e1dcff ci: grant contents:write permission to release workflow
