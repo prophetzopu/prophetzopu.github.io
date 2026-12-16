@@ -102,9 +102,9 @@
       "astro_page": "src/pages/shooty-shoot.astro",
       "build_command": "npm run build",
       "dist_dir": "dist",
-      "last_release_tag": null,
-      "last_release_sha": null,
-      "last_synced_at": null
+      "last_release_tag": "v0.1.1",
+      "last_release_sha": "22fdf598a22de8a318248561133df4b108cf794a",
+      "last_synced_at": "2026-12-16T05:07:24.589Z"
     },
     {
       "slug": "robot-butcher",

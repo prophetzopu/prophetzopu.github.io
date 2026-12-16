@@ -1,0 +1,233 @@
+---
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#0a0c10" />
+    <title>IRON ARENA // Boomer Shooter Prototype</title>
+    <script type="module" crossorigin src="/shooty-shoot/assets/index-HvkFarRO.js"></script>
+    <link rel="stylesheet" crossorigin href="/shooty-shoot/assets/index-D3VypTyJ.css">
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- Vignettes -->
+      <div id="damage-vignette" class="vignette"></div>
+      <div id="dash-vignette" class="vignette"></div>
+
+      <!-- In-Game HUD -->
+      <div id="hud" class="hidden">
+        <!-- Top-Left: Live Engine Telemetry -->
+        <div id="telemetry">
+          <div class="tele-row"><span class="tele-label">FPS</span><span id="tele-fps">60</span></div>
+          <div class="tele-row"><span class="tele-label">SPD</span><span id="tele-spd">0.0 u/s</span></div>
+          <div class="tele-row"><span class="tele-label">BODIES</span><span id="tele-bodies">0</span></div>
+          <div class="tele-row"><span class="tele-label">DRAWS</span><span id="tele-draws">0</span></div>
+        </div>
+
+        <!-- Top-Center: Wave, Score & Combo -->
+        <div id="wave-info">
+          <div class="wave-stat">
+            <span class="stat-k">WAVE</span>
+            <span id="hud-wave" class="stat-v">1</span>
+          </div>
+          <div class="wave-divider"></div>
+          <div class="wave-stat">
+            <span class="stat-k">HOSTILES</span>
+            <span id="hud-enemies" class="stat-v">0</span>
+          </div>
+          <div class="wave-divider"></div>
+          <div class="wave-stat">
+            <span class="stat-k">SCORE</span>
+            <span id="hud-score" class="stat-v">0</span>
+          </div>
+          <div id="combo-badge" class="hidden">
+            <span id="hud-combo">x1</span>
+            <div id="combo-bar-wrap"><div id="combo-bar"></div></div>
+          </div>
+        </div>
+
+        <!-- Wave Announcement Banner -->
+        <div id="wave-banner" class="hidden">
+          <div id="wave-banner-title">WAVE 1</div>
+          <div id="wave-banner-sub">HOSTILES INBOUND</div>
+        </div>
+
+        <!-- Center Reticle, Hitmarker & Style Feed -->
+        <div id="crosshair">
+          <div class="ch-tick ch-top"></div>
+          <div class="ch-tick ch-right"></div>
+          <div class="ch-tick ch-bottom"></div>
+          <div class="ch-tick ch-left"></div>
+          <div class="ch-dot"></div>
+        </div>
+
+        <div id="hitmarker">
+          <span class="hm-line hm-1"></span>
+          <span class="hm-line hm-2"></span>
+          <span class="hm-line hm-3"></span>
+          <span class="hm-line hm-4"></span>
+        </div>
+
+        <div id="style-feed"></div>
+
+        <!-- Bottom-Left: Vitals & Movement Abilities -->
+        <div id="vitals-panel">
+          <div class="vital-row">
+            <span class="vital-tag hp-tag">HP</span>
+            <div class="bar-track">
+              <div id="hp-bar" class="bar-fill hp-fill" style="width: 100%"></div>
+            </div>
+            <span id="hp-val" class="vital-num">100</span>
+          </div>
+          <div class="vital-row">
+            <span class="vital-tag armor-tag">AR</span>
+            <div class="bar-track">
+              <div id="armor-bar" class="bar-fill armor-fill" style="width: 50%"></div>
+            </div>
+            <span id="armor-val" class="vital-num">50</span>
+          </div>
+          <div class="ability-row">
+            <div class="ability-group">
+              <span class="ability-label">DASH [SHIFT]</span>
+              <div id="dash-pips">
+                <div class="dash-pip"><div class="dash-pip-fill"></div></div>
+                <div class="dash-pip"><div class="dash-pip-fill"></div></div>
+              </div>
+            </div>
+            <div class="ability-group">
+              <span class="ability-label">SHOCKWAVE [RMB]</span>
+              <div class="shock-track"><div id="shock-bar" class="shock-fill"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom-Right: Weapons & Charge/Cooldown -->
+        <div id="weapon-panel">
+          <div id="weapon-active-name">TWIN SHOTGUN</div>
+          <div id="weapon-cooldown-track"><div id="weapon-cooldown-bar"></div></div>
+          <div id="weapon-slots">
+            <div class="weapon-slot active" data-slot="0">
+              <span class="slot-key">1</span>
+              <span class="slot-name">SHOTGUN</span>
+            </div>
+            <div class="weapon-slot" data-slot="1">
+              <span class="slot-key">2</span>
+              <span class="slot-name">PULSE RIFLE</span>
+            </div>
+            <div class="weapon-slot" data-slot="2">
+              <span class="slot-key">3</span>
+              <span class="slot-name">RAILGUN</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Top-Right: Mobile Pause Button -->
+        <button id="btn-touch-pause" type="button" aria-label="Pause">❚❚</button>
+
+        <!-- Mobile Touch Controls -->
+        <div id="touch-controls">
+          <div id="touch-move-zone">
+            <div id="touch-joystick-base">
+              <div id="touch-joystick-nub"></div>
+            </div>
+          </div>
+          <div id="touch-look-zone"></div>
+          <div id="touch-actions">
+            <button id="btn-touch-fire" class="touch-btn touch-fire" type="button">FIRE</button>
+            <button id="btn-touch-jump" class="touch-btn touch-jump" type="button">JUMP</button>
+            <button id="btn-touch-dash" class="touch-btn touch-dash" type="button">
+              <span>DASH</span>
+              <span id="touch-dash-count" class="touch-badge">2</span>
+            </button>
+            <button id="btn-touch-shock" class="touch-btn touch-shock" type="button">
+              <span>SHOCK</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Menu / Pause / Game Over Overlay -->
+      <div id="overlay">
+        <div class="modal-card">
+          <div class="modal-header">
+            <div class="tech-pill">TypeScript · Three.js · Rapier3D · Web Audio · Pointer Lock</div>
+            <h1 id="overlay-title">IRON ARENA</h1>
+            <p id="overlay-subtitle">High-velocity desktop boomer shooter prototype</p>
+          </div>
+
+          <!-- Game Over Stats -->
+          <div id="gameover-stats" class="hidden">
+            <div class="go-stat">
+              <span class="go-k">WAVE REACHED</span>
+              <span id="go-wave" class="go-v">1</span>
+            </div>
+            <div class="go-stat">
+              <span class="go-k">FINAL SCORE</span>
+              <span id="go-score" class="go-v">0</span>
+            </div>
+            <div class="go-stat">
+              <span class="go-k">KILLS</span>
+              <span id="go-kills" class="go-v">0</span>
+            </div>
+            <div class="go-stat">
+              <span class="go-k">ACCURACY</span>
+              <span id="go-acc" class="go-v">0%</span>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button id="btn-play" class="primary-btn">ENTER ARENA</button>
+            <button id="btn-restart" class="secondary-btn hidden">RESTART RUN</button>
+          </div>
+
+          <div class="settings-grid">
+            <label class="setting-item">
+              <div class="setting-head">
+                <span id="sens-label">MOUSE SENSITIVITY</span>
+                <span id="sens-val" class="setting-num">1.00</span>
+              </div>
+              <input id="sens-slider" type="range" min="0.2" max="3.0" step="0.05" value="1.0" />
+            </label>
+            <label class="setting-item">
+              <div class="setting-head">
+                <span>FIELD OF VIEW</span>
+                <span id="fov-val" class="setting-num">95°</span>
+              </div>
+              <input id="fov-slider" type="range" min="75" max="115" step="1" value="95" />
+            </label>
+          </div>
+
+          <div class="keybinds">
+            <div class="kb"><kbd>WASD</kbd><span>Move / Air-Strafe</span></div>
+            <div class="kb"><kbd>SPACE</kbd><span>Jump / B-Hop</span></div>
+            <div class="kb"><kbd>SHIFT</kbd><span>Dash (2x)</span></div>
+            <div class="kb"><kbd>LMB</kbd><span>Fire Weapon</span></div>
+            <div class="kb"><kbd>RMB</kbd><span>Kinetic Shockwave</span></div>
+            <div class="kb"><kbd>1 2 3 / WHEEL</kbd><span>Switch Weapon</span></div>
+            <div class="kb"><kbd>Q</kbd><span>Quick Swap</span></div>
+            <div class="kb"><kbd>ESC</kbd><span>Pause</span></div>
+          </div>
+          <div class="touch-binds">
+            <div class="kb"><kbd>LEFT THUMB</kbd><span>Move / Air-Strafe</span></div>
+            <div class="kb"><kbd>RIGHT SIDE</kbd><span>Drag to Aim</span></div>
+            <div class="kb"><kbd>FIRE BTN</kbd><span>Tap or Hold + Drag</span></div>
+            <div class="kb"><kbd>JUMP / DASH</kbd><span>Action Buttons</span></div>
+            <div class="kb"><kbd>SHOCK</kbd><span>Kinetic Shockwave</span></div>
+            <div class="kb"><kbd>WEAPON BAR</kbd><span>Tap to Switch</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </body>
+</html>
