@@ -154,9 +154,9 @@
       "astro_page": "src/pages/bizcorp.astro",
       "build_command": "npm run build",
       "dist_dir": "dist",
-      "last_release_tag": null,
-      "last_release_sha": null,
-      "last_synced_at": null
+      "last_release_tag": "v1.0.1",
+      "last_release_sha": "5260b47ce3be9240dd903501fcade37e56530b64",
+      "last_synced_at": "2026-12-16T04:57:15.648Z"
     }
   ]
 }

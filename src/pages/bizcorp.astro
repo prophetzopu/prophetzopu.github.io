@@ -1,0 +1,118 @@
+---
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>BIZCORP: ROULAYOFF — Corporate Survival RPG</title>
+  <link rel="stylesheet" href="/bizcorp/styles/main.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- TOP HUD -->
+    <header id="hud-top" class="hud-panel hidden">
+      <div class="hud-brand">
+        <span class="badge-day" id="hud-day">DAY 1 / 5</span>
+        <span class="hud-clock" id="hud-clock">9:00 AM</span>
+        <span class="hud-room" id="hud-room">CUBICLE FARM</span>
+        <span class="hud-buff hidden" id="hud-buff"></span>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat-pill" title="Bandwidth (Energy)">
+          <span class="stat-label"><span class="lbl-full">BANDWIDTH</span><span class="lbl-short">BW</span></span>
+          <div class="bar-track"><div class="bar-fill bar-energy" id="bar-bandwidth"></div></div>
+          <span class="stat-val" id="val-bandwidth">100</span>
+        </div>
+        <div class="stat-pill" title="Morale">
+          <span class="stat-label"><span class="lbl-full">MORALE</span><span class="lbl-short">MOR</span></span>
+          <div class="bar-track"><div class="bar-fill bar-morale" id="bar-morale"></div></div>
+          <span class="stat-val" id="val-morale">85</span>
+        </div>
+        <div class="stat-pill" title="Stress (Lower is better)">
+          <span class="stat-label"><span class="lbl-full">STRESS</span><span class="lbl-short">STR</span></span>
+          <div class="bar-track"><div class="bar-fill bar-stress" id="bar-stress"></div></div>
+          <span class="stat-val" id="val-stress">10</span>
+        </div>
+        <div class="stat-pill" title="Comfort / Bladder">
+          <span class="stat-label"><span class="lbl-full">COMFORT</span><span class="lbl-short">CMF</span></span>
+          <div class="bar-track"><div class="bar-fill bar-comfort" id="bar-comfort"></div></div>
+          <span class="stat-val" id="val-comfort">95</span>
+        </div>
+        <div class="stat-pill kpi-pill" title="Daily KPI Deliverables">
+          <span class="stat-label"><span class="lbl-full">KPIs</span><span class="lbl-short">KPI</span></span>
+          <div class="bar-track"><div class="bar-fill bar-kpi" id="bar-kpi"></div></div>
+          <span class="stat-val" id="val-kpi">0/60</span>
+        </div>
+      </div>
+
+      <div class="hud-meta">
+        <span class="meta-chip" id="hud-title" title="Career Title">Associate</span>
+        <span class="meta-chip rep-chip" id="hud-rep" title="Management Reputation">REP: 0</span>
+        <span class="meta-chip cash-chip" id="hud-cash" title="Corporate Stipend">$25</span>
+        <span class="meta-chip headcount-chip" id="hud-headcount" title="Surviving Staff">STAFF: 18/18</span>
+      </div>
+    </header>
+
+    <!-- QUEST & ACTION BAR -->
+    <aside id="hud-quest" class="hud-quest hidden">
+      <div class="quest-eyebrow">ACTIVE OBJECTIVE <span class="quest-toggle-hint" aria-hidden="true">▾</span></div>
+      <div class="quest-title" id="quest-title">Find Brenda &amp; Claim Your Cube</div>
+      <div class="quest-desc" id="quest-desc">Press WASD/Arrows or click to move. Press [E] or [Space] to interact.</div>
+    </aside>
+
+    <!-- TOUCH CONTROLS (MOBILE / COARSE POINTER) -->
+    <div id="touch-joystick" class="touch-joystick hidden" aria-label="Movement joystick">
+      <div class="joystick-base">
+        <div class="joystick-knob" id="joystick-knob"></div>
+      </div>
+    </div>
+
+    <button id="btn-interact" class="btn-interact hidden" type="button">👆 Interact</button>
+
+    <div id="mobile-zoom" class="mobile-zoom hidden">
+      <button class="btn-zoom" id="btn-zoom-in" type="button" aria-label="Zoom in">+</button>
+      <button class="btn-zoom" id="btn-zoom-out" type="button" aria-label="Zoom out">−</button>
+    </div>
+
+    <!-- NIGHTMARE HUD -->
+    <div id="nightmare-hud" class="nightmare-hud hidden">
+      <div class="nm-title" id="nm-title">REM CYCLE: THE REPLY-ALL VOID</div>
+      <div class="nm-sub" id="nm-sub">Collect Zzz Orbs, dodge corporate horrors, reach the Alarm Clock!</div>
+      <div class="nm-bars">
+        <span>SANITY: <strong id="nm-hp">100</strong></span>
+        <span>ORBS: <strong id="nm-orbs">0 / 5</strong></span>
+        <span>TIME: <strong id="nm-time">30s</strong></span>
+      </div>
+    </div>
+
+    <!-- BOTTOM CONTROLS BAR -->
+    <footer id="hud-bottom" class="hud-bottom hidden">
+      <div class="controls-hint">
+        <kbd>WASD</kbd>/<kbd>Arrows</kbd> or Click: Move &bull;
+        <kbd>E</kbd>/<kbd>Space</kbd>: Interact &bull;
+        <kbd>Scroll</kbd>: Zoom &bull;
+        <kbd>Tab</kbd>: Handbook
+      </div>
+      <div class="hud-buttons">
+        <button class="btn-hud" id="btn-handbook" title="Employee Handbook, Org Chart, Ties &amp; Glossary">📋 <span class="btn-label">Handbook</span></button>
+        <button class="btn-hud" id="btn-use-item" title="Quick-use item from briefcase">🎒 <span class="btn-label">Briefcase</span></button>
+        <button class="btn-hud btn-end-day" id="btn-end-day" title="Clock out at the Elevator or early">🚪 <span class="btn-label">Clock Out</span></button>
+        <button class="btn-hud" id="btn-mute" title="Toggle Synth Muzak &amp; SFX">🔊 <span class="btn-label">Audio</span></button>
+      </div>
+    </footer>
+
+    <!-- TOAST NOTIFICATIONS -->
+    <div id="toast-container"></div>
+
+    <!-- MODAL ROOT -->
+    <div id="modal-root" class="modal-root hidden"></div>
+  </div>
+
+  <script type="module" src="/bizcorp/src/main.js"></script>
+</body>
+</html>
