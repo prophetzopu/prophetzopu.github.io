@@ -89,9 +89,9 @@
       "astro_page": "src/pages/hearthcraft.astro",
       "build_command": "npm run build",
       "dist_dir": "dist",
-      "last_release_tag": "v2026.12.15-be5694b",
-      "last_release_sha": "be5694bfcf3ea8efbbda86256def1243be40f60e",
-      "last_synced_at": "2026-12-15T03:16:00.988Z"
+      "last_release_tag": "v0.2.0",
+      "last_release_sha": "d180dbfc5e99b96a17a0982dad132a3ba4414135",
+      "last_synced_at": "2026-12-16T03:02:45.431Z"
     }
   ]
 }
