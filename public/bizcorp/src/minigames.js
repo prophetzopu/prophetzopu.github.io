@@ -26,6 +26,7 @@ export function openWorkstationModal({ onShiftComplete, notify }) {
 
   function renderDesktop() {
     clearAllTimers();
+    const slackCd = gameState.formatCooldown('workstation_slack');
     root.innerHTML = `
       <div class="modal-card os-desktop">
         <div class="modal-header">
@@ -60,7 +61,7 @@ export function openWorkstationModal({ onShiftComplete, notify }) {
         </div>
 
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.18);">
-          <button class="btn btn-gold" id="btn-slack-break">🛋️ Pretend to Work (Slack Off: +12 Morale, -12 Stress)</button>
+          <button class="btn btn-gold" id="btn-slack-break" ${slackCd ? 'disabled' : ''}>🛋️ Pretend to Work (${slackCd ? `Cooldown: ${slackCd === 'tomorrow' ? 'Next Shift' : slackCd}` : 'Slack Off: +12 Morale, -12 Stress'})</button>
         </div>
       </div>
     `;
@@ -70,6 +71,8 @@ export function openWorkstationModal({ onShiftComplete, notify }) {
     document.getElementById('app-squash-bugs').onclick = startSquashBugs;
     document.getElementById('app-email-triage').onclick = startEmailTriage;
     document.getElementById('btn-slack-break').onclick = () => {
+      if (gameState.isOnCooldown('workstation_slack')) return;
+      gameState.setCooldown('workstation_slack', 120);
       audio.playSfx('click');
       gameState.adjustStats({ morale: 12, stress: -12, bandwidth: 8 }, 'Coffee Badging...');
       gameState.addPathScore('chaos', 1);

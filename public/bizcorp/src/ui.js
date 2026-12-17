@@ -2,6 +2,7 @@ import { GAME_CONFIG } from './config.js';
 import { gameState } from './state.js';
 import { audio } from './audio.js';
 import { drawPortrait } from './world/renderer.js';
+import { getHandedness, setHandedness } from './ui/uiTheme.js';
 
 export function showToast(message, type = 'info') {
   const container = document.getElementById('toast-container');
@@ -132,8 +133,8 @@ export function showIntroModal({ onStart, onContinue, onQuitImmediately }) {
           </div>
         </div>
 
-        <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:16px;padding-top:12px;border-top:2px solid #cbbba0;">
-          <button class="btn btn-danger" id="btn-quit-now">🚪 Reject Offer &amp; Quit Immediately</button>
+        <div class="modal-footer-actions">
+          <button class="btn btn-danger" id="btn-quit-now">⚠️ Reject Offer &amp; Quit Immediately</button>
           <button class="btn btn-success" id="btn-accept-offer">✍️ Sign NDA &amp; Start Day 1</button>
         </div>
       </div>
@@ -222,11 +223,12 @@ export function showBriefcaseModal(npcManager) {
         ${owned.length === 0 ? '<div class="info-card">Empty! Visit the Breakroom, Supply Cabinet, or Shady Greg.</div>' : owned.map(([id, qty]) => {
           const item = GAME_CONFIG.ITEMS[id];
           const usable = ['coffee', 'pizza', 'donuts', 'headphones'].includes(id);
+          const donutActive = id === 'donuts' && Boolean(s.donutDrop);
           return `
             <div class="info-card">
               <div style="font-weight:900;">${item.icon} ${item.name} &times;${qty}</div>
               <div style="font-size:0.78rem;color:#94a3b8;margin:6px 0;">${item.desc}</div>
-              ${usable ? `<button class="btn btn-primary use-item-btn" data-id="${id}" style="width:100%;padding:6px;">Use Now</button>` : '<div style="font-size:0.72rem;color:#fde047;">Auto-available in Combat / C-Suite</div>'}
+              ${usable ? `<button class="btn btn-primary use-item-btn" data-id="${id}" ${donutActive ? 'disabled' : ''} style="width:100%;padding:6px;">${donutActive ? 'Swarm Active' : 'Use Now'}</button>` : '<div style="font-size:0.72rem;color:#fde047;">Auto-available in Combat / C-Suite</div>'}
             </div>
           `;
         }).join('')}
@@ -239,6 +241,7 @@ export function showBriefcaseModal(npcManager) {
     btn.onclick = () => {
       const id = btn.dataset.id;
       if (s.inventory[id] <= 0) return;
+      if (id === 'donuts' && s.donutDrop) return;
       s.inventory[id]--;
       if (id === 'coffee') {
         audio.playSfx('coffee');
@@ -294,10 +297,19 @@ export function showHandbookModal(initialTab = 'quests') {
           <div style="font-size:1.05rem;font-weight:900;margin:4px 0;">${s.activeQuest.title}</div>
           <div style="color:#cbd5e1;">${s.activeQuest.desc}</div>
         </div>
-        <div class="info-card">
+        <div class="info-card" style="margin-bottom:12px;">
           <div style="font-weight:900;margin-bottom:6px;">Path Affinities (Crystallizes on Day 3)</div>
           <div>💼 Corporate Climber: <strong>${s.paths.climber}</strong> &bull; ✊ Union Rebel: <strong>${s.paths.rebel}</strong> &bull; 🤪 Chaos Gremlin: <strong>${s.paths.chaos}</strong></div>
           <div style="margin-top:6px;color:#38bdf8;">Trait: ${GAME_CONFIG.TRAITS.find((t) => t.id === s.traitId).name}</div>
+        </div>
+        <div class="info-card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+          <div>
+            <div style="font-weight:800;">📱 Thumb Controls Layout</div>
+            <div style="font-size:0.78rem;color:var(--ui-text-muted);">Mirrors virtual stick &amp; primary interact button</div>
+          </div>
+          <button class="btn btn-ghost" id="btn-toggle-handedness">
+            ${getHandedness() === 'left' ? '🤚 Left-Handed' : '✋ Right-Handed'}
+          </button>
         </div>
       `;
     } else if (tab === 'ties') {
@@ -390,6 +402,15 @@ export function showHandbookModal(initialTab = 'quests') {
       audio.playSfx('ding');
       showToast('Career saved to local storage!', 'info');
     };
+    const handBtn = document.getElementById('btn-toggle-handedness');
+    if (handBtn) {
+      handBtn.onclick = () => {
+        const next = getHandedness() === 'left' ? 'right' : 'left';
+        setHandedness(next);
+        audio.playSfx('click');
+        render();
+      };
+    }
     root.querySelectorAll('.tab-btn').forEach((b) => {
       b.onclick = () => {
         audio.playSfx('click');

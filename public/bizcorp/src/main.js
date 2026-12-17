@@ -6,6 +6,9 @@ import { NPCManager } from './world/npcs.js';
 import { WorldRenderer } from './world/renderer.js';
 import { interactWithProp, interactWithNPC, setQuest, triggerRandomCorporateEvent, showDialogueModal } from './quests.js';
 import { NightmareRunner } from './nightmare.js';
+import { applyUiTheme } from './ui/uiTheme.js';
+import { initTactileUI } from './ui/uiTactile.js';
+import { initUiDebug } from './ui/uiDebug.js';
 import {
   showToast,
   updateHUD,
@@ -102,6 +105,7 @@ function startNextMorning(buffId) {
   s.kpiToday = 0;
   s.kpiGoal = 55 + (s.day - 1) * 15;
   s.morningBuff = buffId;
+  s.cooldowns = {};
 
   const buff = GAME_CONFIG.MORNING_BUFFS[buffId];
   s.stats.bandwidth = Math.max(40, Math.min(120, 90 + (buff ? buff.bwDelta : 0)));
@@ -623,5 +627,8 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 
+applyUiTheme();
+initTactileUI();
+initUiDebug();
 launchIntro();
 requestAnimationFrame(tick);

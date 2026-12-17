@@ -166,6 +166,7 @@ class GameStateStore {
         randomEventDay: 0,
         allHandsDay3Done: false
       },
+      cooldowns: {},
       floatingTexts: [], // { x, y, text, color, life }
       donutDrop: null    // { x, y, timer }
     };
@@ -192,6 +193,9 @@ class GameStateStore {
       if (!parsed || !parsed.player || !parsed.roster) return false;
       parsed.activeModal = null;
       parsed.mode = 'overworld';
+      if (!parsed.cooldowns || typeof parsed.cooldowns !== 'object') {
+        parsed.cooldowns = {};
+      }
       this.data = parsed;
       this.emit();
       return true;
@@ -298,6 +302,44 @@ class GameStateStore {
       this.data.paths[path] += amount;
       this.emit();
     }
+  }
+
+  getCooldownRemaining(key) {
+    const map = this.data.cooldowns;
+    if (!map) return 0;
+    const entry = map[key];
+    if (!entry || entry.day !== this.data.day) return 0;
+    if (entry.untilMin === Infinity || entry.untilMin === null) return Infinity;
+    const remaining = entry.untilMin - this.data.timeMinutes;
+    return remaining > 0 ? remaining : 0;
+  }
+
+  isOnCooldown(key) {
+    return this.getCooldownRemaining(key) > 0;
+  }
+
+  setCooldown(key, durationMinutes) {
+    if (!this.data.cooldowns) this.data.cooldowns = {};
+    this.data.cooldowns[key] = {
+      day: this.data.day,
+      untilMin: durationMinutes === Infinity
+        ? GAME_CONFIG.WORKDAY_END_MIN + 1
+        : this.data.timeMinutes + durationMinutes
+    };
+  }
+
+  formatCooldown(key) {
+    const rem = this.getCooldownRemaining(key);
+    if (rem <= 0) return '';
+    if (!Number.isFinite(rem) || this.data.timeMinutes + rem >= GAME_CONFIG.WORKDAY_END_MIN) {
+      return 'tomorrow';
+    }
+    const minsTotal = Math.ceil(rem);
+    const hrs = Math.floor(minsTotal / 60);
+    const mins = minsTotal % 60;
+    if (hrs > 0 && mins > 0) return `${hrs}h ${mins}m`;
+    if (hrs > 0) return `${hrs}h`;
+    return `${mins}m`;
   }
 }
 

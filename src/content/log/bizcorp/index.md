@@ -1,6 +1,7 @@
 ---
 title: Bizcorp
 date: 2026-12-16
+updated: 2026-12-17
 summary: I built Bizcorp, a corporate survival RPG where you navigate the brutal landscape of layoffs and office politics.
 tags:
   - game
@@ -24,3 +25,9 @@ Here is what I put together for this release:
 * Structured data models to easily scale upcoming event chains and corporate penalty systems.
 
 [Play Bizcorp →](/bizcorp)
+
+## Changelog
+
+<!-- release-note:v1.0.2 -->
+### v1.0.2 (2026-12-17)
+- 79eeefa chore: bump version to 1.0.2
