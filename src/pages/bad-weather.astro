@@ -2,13 +2,13 @@
 ---
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-handedness="right">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>BAD WEATHER — 3D Storm Rampage & Defense</title>
+  <title>BAD WEATHER — 3D Storm Rampage &amp; Defense</title>
   <link rel="stylesheet" href="/bad-weather/styles.css" />
   <script type="importmap">
     {
@@ -24,44 +24,53 @@
   <!-- Projected 3D Speech Bubbles & Score Popups -->
   <div id="bubble-layer"></div>
 
-  <!-- Top HUD -->
+  <!-- Top HUD (Red Zone: Read-Only Telemetry + Rare Menu Trigger) -->
   <header id="hud-top" class="hidden">
     <div class="hud-card score-card">
       <div class="label">SCORE</div>
       <div class="value-row">
-        <span id="hud-score">0</span>
-        <span id="hud-mult" class="mult-badge">1x</span>
+        <span id="hud-score" class="tabular-nums">0</span>
+        <span id="hud-mult" class="mult-badge tabular-nums">1x</span>
       </div>
-      <div class="sub-info" id="hud-streak">Streak: 0</div>
+      <div class="sub-info tabular-nums" id="hud-streak">Streak: 0</div>
     </div>
 
     <div class="hud-card center-card">
       <div id="hud-mode-title" class="mode-tag">RAMPAGE</div>
-      <div id="hud-objective" class="objective-text">Destroy the city!</div>
+      <div id="hud-objective" class="objective-text tabular-nums">Destroy the city!</div>
       <div id="stronghold-bar-wrap" class="bar-wrap hidden">
-        <div class="bar-label">STRONGHOLD HP <span id="stronghold-hp-text">100/100</span></div>
+        <div class="bar-label">STRONGHOLD HP <span id="stronghold-hp-text" class="tabular-nums">100/100</span></div>
         <div class="bar-track"><div id="stronghold-bar" class="bar-fill hp-fill"></div></div>
       </div>
     </div>
 
     <div class="hud-card right-card">
-      <button id="btn-rebuild" class="mini-btn hidden" title="Rebuild city & respawn civilians">Rebuild City</button>
-      <button id="btn-synergies" class="mini-btn" title="View Elemental Combos">Combos</button>
-      <button id="btn-mute" class="mini-btn" title="Toggle Sound">Sound: ON</button>
-      <button id="btn-menu" class="mini-btn danger">Menu</button>
+      <div class="hud-desktop-actions">
+        <button id="btn-rebuild" class="mini-btn hidden" type="button" title="Rebuild city &amp; respawn civilians">Rebuild City</button>
+        <button id="btn-synergies" class="mini-btn" type="button" title="View Elemental Combos">Combos</button>
+        <button id="btn-mute" class="mini-btn" type="button" title="Toggle Sound">Sound: ON</button>
+        <button id="btn-menu" class="mini-btn danger is-destructive" type="button"><span aria-hidden="true">✕</span> Menu</button>
+      </div>
+      <button id="btn-hud-drawer" class="hud-drawer-btn" type="button" aria-label="Open Storm Menu" title="Storm Menu">
+        <span aria-hidden="true">☰</span>
+      </button>
     </div>
   </header>
 
   <!-- Synergy Toast -->
-  <div id="synergy-toast" class="hidden"></div>
+  <div id="synergy-toast" class="hidden" role="status" aria-live="polite"></div>
 
-  <!-- Floating Touch Hold-to-Rain Button -->
+  <!-- Thumb-Zone Corner Actions (Mirrored by data-handedness) -->
   <button id="btn-touch-rain" class="touch-rain-btn hidden" type="button" aria-label="Hold to Rain">
-    <span class="rain-icon">🌧️</span>
+    <span class="rain-icon" aria-hidden="true">🌧️</span>
     <span class="rain-label">RAIN</span>
   </button>
 
-  <!-- Bottom Weather Power Dock -->
+  <button id="btn-touch-rebuild" class="touch-rebuild-btn hidden" type="button" aria-label="Rebuild City" title="Rebuild City">
+    <span aria-hidden="true">🏙️</span>
+  </button>
+
+  <!-- Bottom Weather Power Dock (Green Zone) -->
   <footer id="power-dock" class="hidden">
     <div class="dock-hint">
       <span>Move: <b>Mouse</b> or <b>WASD</b></span>
@@ -75,7 +84,9 @@
       <span><b>Drag</b> to Move</span>
       <span><b>Pinch</b> to Zoom</span>
     </div>
-    <div id="power-buttons" class="power-row"></div>
+    <div class="power-tray">
+      <div id="power-buttons" class="power-row"></div>
+    </div>
   </footer>
 
   <!-- Title Screen Modal -->
@@ -89,22 +100,22 @@
       </p>
 
       <div class="mode-grid">
-        <button class="mode-card" data-mode="rampage">
-          <div class="mode-icon">⚡🏙️</div>
+        <button class="mode-card" data-mode="rampage" type="button">
+          <div class="mode-icon" aria-hidden="true">⚡🏙️</div>
           <div class="mode-name">CITY RAMPAGE</div>
           <div class="mode-desc">Complete escalating disaster objectives across rounds. Pure chaotic destruction!</div>
-          <div class="mode-best">Best: <span id="best-rampage">0</span></div>
+          <div class="mode-best tabular-nums">Best: <span id="best-rampage">0</span></div>
         </button>
 
-        <button class="mode-card" data-mode="defense">
-          <div class="mode-icon">🌩️🏰</div>
+        <button class="mode-card" data-mode="defense" type="button">
+          <div class="mode-icon" aria-hidden="true">🌩️🏰</div>
           <div class="mode-name">STORM DEFENSE</div>
           <div class="mode-desc">Protect the Stronghold from waves of Umbrella Troopers, Rod Bots &amp; Siege Dozers!</div>
-          <div class="mode-best">Best: <span id="best-defense">0</span></div>
+          <div class="mode-best tabular-nums">Best: <span id="best-defense">0</span></div>
         </button>
 
-        <button class="mode-card" data-mode="sandbox">
-          <div class="mode-icon">🌪️🌊</div>
+        <button class="mode-card" data-mode="sandbox" type="button">
+          <div class="mode-icon" aria-hidden="true">🌪️🌊</div>
           <div class="mode-name">FREE SANDBOX</div>
           <div class="mode-desc">Zero cooldowns. Unlimited weather god powers, rebuild anytime, experiment with combos!</div>
           <div class="mode-best">Unlimited Chaos</div>
@@ -120,19 +131,48 @@
     </div>
   </section>
 
+  <!-- Mobile HUD Menu Bottom Sheet -->
+  <section id="hud-menu-sheet" class="overlay-backdrop sheet-backdrop hidden" aria-modal="true" role="dialog" aria-labelledby="sheet-menu-title">
+    <div class="modal-panel sheet-panel">
+      <div class="sheet-handle" aria-hidden="true"><span></span></div>
+      <div class="sheet-drag-area">
+        <div class="badge">STORM CONTROLS</div>
+        <h2 id="sheet-menu-title">Quick Menu</h2>
+      </div>
+      <div class="sheet-actions-grid">
+        <button id="btn-sheet-mute" class="sheet-action-btn" type="button">Sound: ON</button>
+        <button id="btn-sheet-handedness" class="sheet-action-btn" type="button">Thumb Side: Right</button>
+        <button id="btn-sheet-combos" class="sheet-action-btn" type="button">Elemental Combos</button>
+        <button id="btn-sheet-rebuild" class="sheet-action-btn hidden" type="button">Rebuild City</button>
+      </div>
+      <div class="sheet-footer-actions">
+        <button id="btn-sheet-menu" class="danger-btn is-destructive" type="button">
+          <span aria-hidden="true">✕</span> Main Menu
+        </button>
+        <button id="btn-sheet-resume" class="primary-btn" type="button">Resume Storm</button>
+      </div>
+    </div>
+  </section>
+
   <!-- Wave Upgrade Modal (Storm Defense) -->
-  <section id="upgrade-modal" class="overlay-backdrop hidden">
-    <div class="modal-panel">
-      <div class="badge">WAVE CLEARED!</div>
-      <h2>Choose a Storm Upgrade</h2>
+  <section id="upgrade-modal" class="overlay-backdrop sheet-backdrop hidden" aria-modal="true" role="dialog">
+    <div class="modal-panel sheet-panel">
+      <div class="sheet-handle" aria-hidden="true"><span></span></div>
+      <div class="sheet-drag-area">
+        <div class="badge">WAVE CLEARED!</div>
+        <h2>Choose a Storm Upgrade</h2>
+      </div>
       <div id="upgrade-choices" class="upgrade-grid"></div>
     </div>
   </section>
 
   <!-- Combos / Help Modal -->
-  <section id="combos-modal" class="overlay-backdrop hidden">
-    <div class="modal-panel">
-      <h2>Elemental Combos &amp; Controls</h2>
+  <section id="combos-modal" class="overlay-backdrop sheet-backdrop hidden" aria-modal="true" role="dialog">
+    <div class="modal-panel sheet-panel">
+      <div class="sheet-handle" aria-hidden="true"><span></span></div>
+      <div class="sheet-drag-area">
+        <h2>Elemental Combos &amp; Controls</h2>
+      </div>
       <ul class="combo-list">
         <li><b>Rain + Lightning:</b> Puddles &amp; soaked targets conduct <b>Chain Lightning</b> to nearby targets!</li>
         <li><b>Fire + Tornado:</b> Pulling a tornado across burning buildings creates a blazing <b>Firenado</b>!</li>
@@ -142,23 +182,26 @@
         <li><b>Fuel Depots:</b> Orange tanks explode in a huge chain-reaction blast when zapped or burned!</li>
         <li><b>Touch Controls:</b> <b>Tap</b> anywhere on the map to cast, <b>drag</b> to steer the storm cloud, <b>pinch</b> to zoom, and hold the <b>RAIN</b> button to soak targets while keeping another power armed!</li>
       </ul>
-      <button id="btn-close-combos" class="primary-btn">Back to Storm</button>
+      <button id="btn-close-combos" class="primary-btn" type="button">Back to Storm</button>
     </div>
   </section>
 
   <!-- Game Over / Victory Modal -->
-  <section id="gameover-modal" class="overlay-backdrop hidden">
-    <div class="modal-panel">
-      <div id="go-badge" class="badge">STORM REPORT</div>
-      <h2 id="go-title">Stronghold Destroyed!</h2>
+  <section id="gameover-modal" class="overlay-backdrop sheet-backdrop hidden" aria-modal="true" role="dialog">
+    <div class="modal-panel sheet-panel">
+      <div class="sheet-handle" aria-hidden="true"><span></span></div>
+      <div class="sheet-drag-area">
+        <div id="go-badge" class="badge">STORM REPORT</div>
+        <h2 id="go-title">Stronghold Destroyed!</h2>
+      </div>
       <p id="go-summary" class="subtitle"></p>
       <div class="go-stats">
-        <div><span>Final Score</span><strong id="go-score">0</strong></div>
-        <div><span>High Score</span><strong id="go-best">0</strong></div>
+        <div><span>Final Score</span><strong id="go-score" class="tabular-nums">0</strong></div>
+        <div><span>High Score</span><strong id="go-best" class="tabular-nums">0</strong></div>
       </div>
       <div class="go-actions">
-        <button id="btn-retry" class="primary-btn">Play Again</button>
-        <button id="btn-go-menu" class="secondary-btn">Main Menu</button>
+        <button id="btn-go-menu" class="secondary-btn is-destructive" type="button"><span aria-hidden="true">✕</span> Main Menu</button>
+        <button id="btn-retry" class="primary-btn" type="button">Play Again</button>
       </div>
     </div>
   </section>

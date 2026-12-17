@@ -5,6 +5,14 @@ import { StormCloud } from './cloud.js';
 import { EntityManager } from './entities.js';
 import { WeatherPowers, POWERS } from './powers.js';
 import { createSkyDomeMaterial } from './shaders.js';
+import { applyUiTheme } from './ui/uiTheme.js';
+import {
+  initTactileFeedback,
+  triggerHaptic,
+  triggerInvalidShake,
+  attachBottomSheetDrag
+} from './ui/uiFeedback.js';
+import { initUiDebug } from './ui/uiDebug.js';
 
 const UPGRADE_POOL = [
   {
@@ -109,6 +117,13 @@ class BadWeatherGame {
     if (window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) {
       document.body.classList.add('touch-ui');
     }
+
+    applyUiTheme();
+    initTactileFeedback();
+    this.uiDebug = initUiDebug({
+      onHandednessChange: (side) => this._syncHandednessUI(side)
+    });
+    this._syncHandednessUI(this.uiDebug.getState().handedness);
 
     this._bindEvents();
     this._buildPowerDock();
@@ -420,50 +435,103 @@ class BadWeatherGame {
       });
     });
 
-    document.getElementById('btn-menu').addEventListener('click', () => this.returnToMenu());
-    document.getElementById('btn-go-menu').addEventListener('click', () => this.returnToMenu());
-    document.getElementById('btn-retry').addEventListener('click', () => this.startMode(this.mode));
-    document.getElementById('btn-rebuild').addEventListener('click', () => {
+    const rebuildCityAction = () => {
       this.powers.reset();
       this.world.populateCity('rampage');
       this.entities.clear();
       this.entities.spawnCivilians(46);
       this._toast('CITY REBUILT!');
-    });
+    };
 
-    document.getElementById('btn-mute').addEventListener('click', (e) => {
+    const toggleMuteAction = () => {
       const next = !this.audio.muted;
       this.audio.setMuted(next);
-      e.target.textContent = next ? 'Sound: OFF' : 'Sound: ON';
-    });
+      this._syncMuteUI(next);
+      triggerHaptic('toggle');
+    };
 
-    document.getElementById('btn-synergies').addEventListener('click', () => {
+    const openMenuSheet = () => {
+      this.paused = true;
+      document.getElementById('hud-menu-sheet').classList.remove('hidden');
+    };
+
+    const closeMenuSheet = () => {
+      document.getElementById('hud-menu-sheet').classList.add('hidden');
+      this.paused = false;
+    };
+
+    const openCombosModal = () => {
       this.paused = true;
       document.getElementById('combos-modal').classList.remove('hidden');
-    });
-    document.getElementById('btn-close-combos').addEventListener('click', () => {
+    };
+
+    const closeCombosModal = () => {
       this.paused = false;
       document.getElementById('combos-modal').classList.add('hidden');
+    };
+
+    document.getElementById('btn-menu').addEventListener('click', () => this.returnToMenu());
+    document.getElementById('btn-go-menu').addEventListener('click', () => this.returnToMenu());
+    document.getElementById('btn-retry').addEventListener('click', () => this.startMode(this.mode));
+    document.getElementById('btn-rebuild').addEventListener('click', rebuildCityAction);
+    document.getElementById('btn-touch-rebuild')?.addEventListener('click', rebuildCityAction);
+
+    document.getElementById('btn-mute').addEventListener('click', toggleMuteAction);
+    document.getElementById('btn-synergies').addEventListener('click', openCombosModal);
+    document.getElementById('btn-close-combos').addEventListener('click', closeCombosModal);
+
+    // Mobile HUD Menu Sheet
+    document.getElementById('btn-hud-drawer')?.addEventListener('click', openMenuSheet);
+    document.getElementById('btn-sheet-resume')?.addEventListener('click', closeMenuSheet);
+    document.getElementById('btn-sheet-mute')?.addEventListener('click', toggleMuteAction);
+    document.getElementById('btn-sheet-handedness')?.addEventListener('click', () => {
+      const next = this.uiDebug.getState().handedness === 'right' ? 'left' : 'right';
+      this.uiDebug.setHandedness(next);
+      triggerHaptic('toggle');
     });
+    document.getElementById('btn-sheet-combos')?.addEventListener('click', () => {
+      document.getElementById('hud-menu-sheet').classList.add('hidden');
+      openCombosModal();
+    });
+    document.getElementById('btn-sheet-rebuild')?.addEventListener('click', () => {
+      closeMenuSheet();
+      rebuildCityAction();
+    });
+    document.getElementById('btn-sheet-menu')?.addEventListener('click', () => {
+      document.getElementById('hud-menu-sheet').classList.add('hidden');
+      this.returnToMenu();
+    });
+
+    const menuSheetPanel = document.querySelector('#hud-menu-sheet .sheet-panel');
+    attachBottomSheetDrag(menuSheetPanel, closeMenuSheet);
+    const combosSheetPanel = document.querySelector('#combos-modal .sheet-panel');
+    attachBottomSheetDrag(combosSheetPanel, closeCombosModal);
 
     // Touch Hold-to-Rain button
     const touchRainBtn = document.getElementById('btn-touch-rain');
     if (touchRainBtn) {
+      let rainTapStart = 0;
       const startHoldRain = (e) => {
         e.preventDefault();
         e.stopPropagation();
         if (this.mode === 'title' || this.paused) return;
         this.audio.ensureContext();
+        rainTapStart = performance.now();
         this.rainHoldBtnDown = true;
         touchRainBtn.classList.add('active');
         this.powers.setRaining(true);
+        triggerHaptic('toggle');
       };
       const stopHoldRain = (e) => {
         e.preventDefault();
+        const wasDown = this.rainHoldBtnDown;
         this.rainHoldBtnDown = false;
         touchRainBtn.classList.remove('active');
         if (!this.rightMouseDown && !this.keys.has('Digit2')) {
           this.powers.setRaining(false);
+        }
+        if (wasDown && performance.now() - rainTapStart < 220 && this.mode !== 'title' && !this.paused) {
+          this.powers.triggerRainBurst(this.cloud.position.clone().setY(0));
         }
       };
       touchRainBtn.addEventListener('pointerdown', startHoldRain);
@@ -496,11 +564,13 @@ class BadWeatherGame {
 
     for (const p of POWERS) {
       const btn = document.createElement('button');
+      btn.type = 'button';
       btn.className = 'power-btn' + (p.id === 1 ? ' active' : '');
+      btn.dataset.powerId = String(p.id);
       btn.style.setProperty('--pcolor', p.color);
       btn.title = p.desc;
       btn.innerHTML = `
-        <span class="picon">${p.icon}</span>
+        <span class="picon" aria-hidden="true">${p.icon}</span>
         <span class="pkey">[${p.key}]</span>
         <div class="pname">${p.name}</div>
         <div class="pshort">${p.shortName}</div>
@@ -508,14 +578,23 @@ class BadWeatherGame {
       `;
       btn.addEventListener('click', () => {
         this.audio.ensureContext();
+        const sandboxFree = this.mode === 'sandbox';
         if (document.body.classList.contains('touch-ui')) {
           const shouldCastNow = p.id === 6 || this.selectedPower === p.id;
           this._selectPower(p.id);
           if (shouldCastNow) {
+            if (!this.powers.canCast(p.id, sandboxFree)) {
+              triggerInvalidShake(btn);
+              return;
+            }
             this._castSelectedOrQuick(p.id);
           }
         } else {
           this._selectPower(p.id);
+          if (!this.powers.canCast(p.id, sandboxFree)) {
+            triggerInvalidShake(btn);
+            return;
+          }
           this._castSelectedOrQuick(p.id);
         }
       });
@@ -578,16 +657,22 @@ class BadWeatherGame {
 
     const shWrap = document.getElementById('stronghold-bar-wrap');
     const rebuildBtn = document.getElementById('btn-rebuild');
+    const sheetRebuildBtn = document.getElementById('btn-sheet-rebuild');
+    const touchRebuildBtn = document.getElementById('btn-touch-rebuild');
 
     if (mode === 'defense') {
       shWrap.classList.remove('hidden');
       rebuildBtn.classList.add('hidden');
+      sheetRebuildBtn?.classList.add('hidden');
+      touchRebuildBtn?.classList.add('hidden');
       document.getElementById('hud-mode-title').textContent = 'STORM DEFENSE';
       this.world.populateCity('defense');
       this._startWave(1);
     } else if (mode === 'rampage') {
       shWrap.classList.add('hidden');
       rebuildBtn.classList.remove('hidden');
+      sheetRebuildBtn?.classList.remove('hidden');
+      touchRebuildBtn?.classList.remove('hidden');
       document.getElementById('hud-mode-title').textContent = 'CITY RAMPAGE';
       this.world.populateCity('rampage');
       this.entities.spawnCivilians(46);
@@ -595,6 +680,8 @@ class BadWeatherGame {
     } else {
       shWrap.classList.add('hidden');
       rebuildBtn.classList.remove('hidden');
+      sheetRebuildBtn?.classList.remove('hidden');
+      touchRebuildBtn?.classList.remove('hidden');
       document.getElementById('hud-mode-title').textContent = 'FREE SANDBOX';
       document.getElementById('hud-objective').textContent = 'Zero cooldowns — unleash every weather combo!';
       this.world.populateCity('rampage');
@@ -615,6 +702,8 @@ class BadWeatherGame {
 
     document.getElementById('hud-top').classList.add('hidden');
     document.getElementById('power-dock').classList.add('hidden');
+    document.getElementById('hud-menu-sheet')?.classList.add('hidden');
+    document.getElementById('btn-touch-rebuild')?.classList.add('hidden');
     const touchRainBtn = document.getElementById('btn-touch-rain');
     if (touchRainBtn) {
       touchRainBtn.classList.add('hidden');
@@ -726,12 +815,29 @@ class BadWeatherGame {
     }
   }
 
+  _syncMuteUI(muted) {
+    const label = muted ? 'Sound: OFF' : 'Sound: ON';
+    const desktopBtn = document.getElementById('btn-mute');
+    const sheetBtn = document.getElementById('btn-sheet-mute');
+    if (desktopBtn) desktopBtn.textContent = label;
+    if (sheetBtn) sheetBtn.textContent = label;
+  }
+
+  _syncHandednessUI(side) {
+    const btn = document.getElementById('btn-sheet-handedness');
+    if (btn) {
+      btn.textContent = side === 'left' ? 'Thumb Side: Left' : 'Thumb Side: Right';
+    }
+  }
+
   _updateCooldownUI() {
     const sandboxFree = this.mode === 'sandbox';
     for (const p of POWERS) {
       const el = this.powerEls[p.id];
       const rem = sandboxFree ? 0 : this.powers.cooldowns[p.id];
-      if (rem > 0.05) {
+      const onCd = rem > 0.05;
+      el.btn.classList.toggle('on-cooldown', onCd);
+      if (onCd) {
         el.cd.classList.remove('hidden');
         el.cd.textContent = rem.toFixed(1);
       } else {
