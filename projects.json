@@ -11,9 +11,9 @@
       "astro_page": "src/pages/bad-weather.astro",
       "build_command": "npm run build",
       "dist_dir": "dist",
-      "last_release_tag": "v1.0.0",
-      "last_release_sha": "19db074674b0f52186d6426d6225a8dd47a7fa8b",
-      "last_synced_at": "2026-12-16T05:09:18.134Z"
+      "last_release_tag": "v1.0.1",
+      "last_release_sha": "cfab85b1bee2b0fcc8b6f2c37536f7ad10a8a2bc",
+      "last_synced_at": "2026-12-17T02:18:42.564Z"
     },
     {
       "slug": "flyborg",

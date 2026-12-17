@@ -1,7 +1,7 @@
 ---
 title: Bad Weather — Build & Deploy
 date: 2026-12-10
-updated: 2026-12-16
+updated: 2026-12-17
 summary: A 3D storm-god sandbox where you pilot a storm cloud, chain elemental weather powers, and wreck (or defend) a tiny city.
 tags:
   - game
@@ -24,6 +24,10 @@ The fun bit is the elemental combo system: rain sets up chain lightning, fire pl
 
 ## Changelog
 
+
+<!-- release-note:v1.0.1 -->
+### v1.0.1 (2026-12-17)
+- cfab85b Bump version to 1.0.1
 <!-- release-note:v1.0.0 -->
 ### v1.0.0 (2026-12-16)
 - 19db074 Update Bad Weather game visuals, models, shaders, and UI
