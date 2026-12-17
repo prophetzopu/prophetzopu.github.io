@@ -27,6 +27,17 @@ Under the hood, I leaned heavily into high-performance web rendering and physics
 ## Changelog
 
 
+
+<!-- release-note:v0.2.2 -->
+### v0.2.2 (2026-12-17)
+- cba42fb chore: bump version to 0.2.2
+- ed69977 test(perf): add performance and 4K rendering guardrail tests (phase 8)
+- 02f8400 perf(physics): skip sleeping Rapier steps and cap shattered debris pieces (phase 7)
+- d0fc4b9 perf(geometry): cache primitive geometries and merge wall bay layers (phase 3)
+- 62e6e12 perf(bundle): lazy-load optional modals/modes and split vendor chunks (phase 6)
+- a19ac4b perf(ui): narrow store subscriptions in toolbar, context HUD, item builder (phase 5)
+- 8914b88 perf(lighting): cap active point lights per quality preset, memoize fan check (phase 4)
+- 1c89af8 perf(materials): share cached standard materials across items (phase 2)
 <!-- release-note:v0.2.1 -->
 ### v0.2.1 (2026-12-17)
 - 1e9a5c5 chore: bump version to 0.2.1
