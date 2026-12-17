@@ -14,6 +14,7 @@ function parseArgs(argv) {
   for (let i = 2; i < argv.length; i++) {
     if (argv[i] === '--manifest') args.manifest = argv[++i];
     else if (argv[i] === '--archive') args.archive = argv[++i];
+    else if (argv[i] === '--preview') args.preview = argv[++i];
   }
   if (!args.manifest || !args.archive) {
     throw new Error('Usage: node scripts/sync-project-release.mjs --manifest <path> --archive <path>');
@@ -137,7 +138,7 @@ function deterministicUpdateLogEntry(logPath, manifest) {
 }
 
 async function main() {
-  const { manifest: manifestPath, archive: archivePath } = parseArgs(process.argv);
+  const { manifest: manifestPath, archive: archivePath, preview: previewPath } = parseArgs(process.argv);
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
 
   const slug = manifest.slug;
@@ -166,6 +167,13 @@ async function main() {
 
     // 4. Update projects.json
     updateProjectsRegistry(manifest, safeSitePath, astroPagePath);
+
+    // 4b. Copy captured preview thumbnail if provided (outside public/<slug>/ so it is preserved)
+    if (previewPath && fs.existsSync(previewPath)) {
+      const targetPreview = path.resolve('public/previews', `${logSlug}.jpg`);
+      fs.mkdirSync(path.dirname(targetPreview), { recursive: true });
+      fs.copyFileSync(previewPath, targetPreview);
+    }
 
     // 5. Create or update log entry
     const logDir = path.resolve('src/content/log', logSlug);

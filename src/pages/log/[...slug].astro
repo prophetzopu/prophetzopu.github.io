@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import Layout from '../../layouts/Layout.astro';
+import { entrySlug, resolveEntryMeta } from '../../lib/logCatalog';
 
 export async function getStaticPaths() {
   const entries = await getCollection('log');
@@ -13,13 +14,10 @@ export async function getStaticPaths() {
 const { entry } = Astro.props;
 const { Content } = await render(entry);
 
-function entrySlug(e: { id: string }): string {
-  return e.id.replace(/\/index\.md$/, '');
-}
-
 const allEntries = await getCollection('log');
 const thisSlug = entrySlug(entry);
 const rootSlug = entry.data.versionOf ?? thisSlug;
+const meta = resolveEntryMeta(entry);
 
 const versions = allEntries
   .filter((e) => {
@@ -30,16 +28,15 @@ const versions = allEntries
 
 const isCurrentVersion = !entry.data.versionOf;
 const currentEntry = versions.find((v) => !v.data.versionOf);
-const archivedVersions = versions.filter((v) => v.data.versionOf);
 ---
 
 <Layout title={`${entry.data.title} — Slop Garden Log`}>
   <div class="max-w-3xl mx-auto px-6 py-16">
-    <a href="/log" class="inline-flex items-center gap-1 text-sm text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 transition-colors mb-8">
+    <a href="/" class="inline-flex items-center gap-1 text-sm text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 transition-colors mb-8">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
       </svg>
-      Back to Log
+      Back to Gallery
     </a>
 
     {!isCurrentVersion && currentEntry && (
@@ -96,14 +93,48 @@ const archivedVersions = versions.filter((v) => v.data.versionOf);
           {entry.data.tags && entry.data.tags.length > 0 && (
             <div class="flex flex-wrap gap-2">
               {entry.data.tags.map((tag) => (
-                <span class="inline-flex items-center rounded-full bg-stone-100 dark:bg-stone-800 px-2.5 py-0.5 text-xs font-medium text-stone-600 dark:text-stone-400">
-                  {tag}
-                </span>
+                <a
+                  href={`/?tag=${encodeURIComponent(tag)}`}
+                  class="inline-flex items-center rounded-full bg-stone-100 dark:bg-stone-800 px-2.5 py-0.5 text-xs font-medium text-stone-600 dark:text-stone-400 hover:bg-stone-200 dark:hover:bg-stone-700 transition-colors"
+                >
+                  #{tag}
+                </a>
               ))}
             </div>
           )}
         </div>
       </header>
+
+      {meta.playUrl && (
+        <div class="mb-8 rounded-xl overflow-hidden border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900">
+          {meta.previewUrl && (
+            <div class="aspect-video max-h-72 w-full overflow-hidden border-b border-stone-200 dark:border-stone-800 bg-stone-100 dark:bg-stone-800">
+              <img
+                src={meta.previewUrl}
+                alt={`Preview of ${entry.data.title}`}
+                class="w-full h-full object-cover"
+              />
+            </div>
+          )}
+          <div class="p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="text-sm text-stone-600 dark:text-stone-400">
+              <strong class="text-stone-900 dark:text-stone-100">Live Browser Build</strong>
+              {meta.releaseTag && (
+                <span class="ml-2 text-xs font-mono px-2 py-0.5 rounded bg-stone-100 dark:bg-stone-800">
+                  {meta.releaseTag}
+                </span>
+              )}
+            </div>
+            <a
+              href={meta.playUrl}
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-stone-900 text-stone-50 dark:bg-stone-100 dark:text-stone-950 hover:opacity-90 transition-opacity"
+            >
+              <span>▶</span>
+              <span>{meta.playLabel} →</span>
+            </a>
+          </div>
+        </div>
+      )}
 
       <div class="prose prose-stone dark:prose-invert max-w-none text-stone-700 dark:text-stone-300 leading-relaxed space-y-4">
         <Content />

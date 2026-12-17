@@ -64,6 +64,11 @@ jobs:
             --pattern "release-manifest.json" \
             --dir /tmp/project-release \
             --clobber
+          gh release download "$RELEASE_TAG" \
+            --repo "$SOURCE_REPO" \
+            --pattern "preview.jpg" \
+            --dir /tmp/project-release \
+            --clobber || true
 
       - name: Sync project assets, Astro page, registry, and log entry
         id: sync
@@ -72,9 +77,14 @@ jobs:
           FORCE_MAJOR_UPDATE: ${{ steps.inputs.outputs.major_update }}
         run: |
           set -euo pipefail
+          PREVIEW_FLAG=()
+          if [ -f /tmp/project-release/preview.jpg ]; then
+            PREVIEW_FLAG=(--preview /tmp/project-release/preview.jpg)
+          fi
           node scripts/sync-project-release.mjs \
             --manifest /tmp/project-release/release-manifest.json \
-            --archive /tmp/project-release/dist.tar.gz
+            --archive /tmp/project-release/dist.tar.gz \
+            "${PREVIEW_FLAG[@]}"
 
       - name: Install dependencies & verify build
         run: |
@@ -121,5 +131,6 @@ jobs:
           - Updated \`public/${SLUG}/\` assets (non-project files in \`public/\` untouched)
           - Updated \`src/pages/${SLUG}.astro\`
           - Updated \`projects.json\`
-          - Created/updated log entry under \`src/content/log/\`"
+          - Created/updated log entry under \`src/content/log/\`
+          - Updated \`public/previews/\` thumbnail (when captured)"
           fi
