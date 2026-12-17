@@ -76,6 +76,17 @@ export function setQuest(id, title, desc) {
   gameState.emit();
 }
 
+function formatCooldownNote(key) {
+  const when = gameState.formatCooldown(key);
+  if (!when) return '';
+  return when === 'tomorrow' ? 'try again tomorrow' : `ready in ${when}`;
+}
+
+function formatCooldownTag(cd, defaultTag) {
+  if (!cd) return defaultTag;
+  return cd === 'tomorrow' ? 'Tomorrow' : cd;
+}
+
 export function interactWithProp(prop, { notify, onTriggerEndDay, onTriggerEnding }) {
   const s = gameState.data;
 
@@ -125,6 +136,8 @@ export function interactWithProp(prop, { notify, onTriggerEndDay, onTriggerEndin
     }
 
     case 'coworker_desk': {
+      const stickyKey = `sticky_${prop.id}`;
+      const stickyCd = gameState.formatCooldown(stickyKey);
       showDialogueModal({
         speaker: prop.label,
         title: 'Occupied Workstation',
@@ -133,8 +146,12 @@ export function interactWithProp(prop, { notify, onTriggerEndDay, onTriggerEndin
         choices: [
           {
             label: 'Leave a friendly "Hang in there!" sticky note',
-            tag: '+Morale',
-            action: () => gameState.adjustStats({ morale: 4 }, '+4 Morale')
+            tag: stickyCd ? 'Left Today' : '+Morale',
+            disabled: Boolean(stickyCd),
+            action: () => {
+              gameState.setCooldown(stickyKey, Infinity);
+              gameState.adjustStats({ morale: 4 }, '+4 Morale');
+            }
           },
           {
             label: 'Borrow their spare Red Swingline Stapler (if not taken)',
@@ -152,8 +169,13 @@ export function interactWithProp(prop, { notify, onTriggerEndDay, onTriggerEndin
     }
 
     case 'coffee_machine': {
+      if (gameState.isOnCooldown('prop_coffee_machine')) {
+        notify(`The espresso boiler is still building pressure (${formatCooldownNote('prop_coffee_machine')}).`, 'warn');
+        break;
+      }
       const bw = s.traitId === 'coffee_addict' ? 35 : 24;
       const mor = s.traitId === 'coffee_addict' ? 8 : 3;
+      gameState.setCooldown('prop_coffee_machine', 75);
       audio.playSfx('coffee');
       gameState.adjustStats({ bandwidth: bw, morale: mor, comfort: -10, stress: -4 }, `+${bw} Bandwidth!`);
       notify('Poured jet-black Breakroom Roast! Watch your Comfort meter.', 'info');
@@ -182,6 +204,11 @@ export function interactWithProp(prop, { notify, onTriggerEndDay, onTriggerEndin
           ]
         });
       } else {
+        if (gameState.isOnCooldown('prop_pizza_table')) {
+          notify(`You already scavenged the best leftover crusts for now (${formatCooldownNote('prop_pizza_table')}).`, 'info');
+          break;
+        }
+        gameState.setCooldown('prop_pizza_table', 90);
         gameState.adjustStats({ bandwidth: 12, morale: 4 }, '+12 BW (Cold Crust)');
         notify('Nibbled a leftover crust from the Morale Table.', 'info');
       }
@@ -189,6 +216,7 @@ export function interactWithProp(prop, { notify, onTriggerEndDay, onTriggerEndin
     }
 
     case 'office_fridge': {
+      const milkCd = gameState.formatCooldown('prop_fridge_milk');
       showDialogueModal({
         speaker: 'Shared Office Fridge',
         title: 'Biohazard Zone',
@@ -208,8 +236,10 @@ export function interactWithProp(prop, { notify, onTriggerEndDay, onTriggerEndin
           },
           {
             label: 'Drink questionable unlabeled oat milk',
-            tag: 'Risk',
+            tag: formatCooldownTag(milkCd, 'Risk'),
+            disabled: Boolean(milkCd),
             action: () => {
+              gameState.setCooldown('prop_fridge_milk', 120);
               gameState.adjustStats({ bandwidth: 15, comfort: -15 }, 'Risky Sip!');
             }
           },
@@ -247,7 +277,12 @@ export function interactWithProp(prop, { notify, onTriggerEndDay, onTriggerEndin
 
     case 'vending_machine': {
       if (s.flags.defeatedVending) {
+        if (gameState.isOnCooldown('prop_vending_snack')) {
+          notify(`Snack-Tron 3000 is cooling its coils (${formatCooldownNote('prop_vending_snack')}).`, 'info');
+          return;
+        }
         if (s.cash >= 5) {
+          gameState.setCooldown('prop_vending_snack', 60);
           gameState.adjustStats({ cash: -5, bandwidth: 25, morale: 8 }, '+25 BW Snack!');
           audio.playSfx('ding');
           notify('Snack-Tron 3000 obediently drops chips for $5.', 'info');
@@ -280,6 +315,11 @@ export function interactWithProp(prop, { notify, onTriggerEndDay, onTriggerEndin
     }
 
     case 'water_cooler': {
+      if (gameState.isOnCooldown('prop_water_cooler')) {
+        notify(`Nobody is lingering at the water cooler right now (${formatCooldownNote('prop_water_cooler')}).`, 'info');
+        break;
+      }
+      gameState.setCooldown('prop_water_cooler', 90);
       audio.playSfx('bubble');
       const gossip = [
         'Rumor: Karen is feeding employee Slack emojis into SYNERGY-9000.',
@@ -295,6 +335,7 @@ export function interactWithProp(prop, { notify, onTriggerEndDay, onTriggerEndin
 
     case 'xerox_9000': {
       if (s.flags.defeatedXerox) {
+        const tpsCd = gameState.formatCooldown('prop_xerox_tps');
         showDialogueModal({
           speaker: 'Tamed Xerox 9000',
           title: 'Submissive Copier',
@@ -313,7 +354,15 @@ export function interactWithProp(prop, { notify, onTriggerEndDay, onTriggerEndin
                 notify('A crisp monochrome masterpiece slides into the output tray!', 'info');
               }
             },
-            { label: 'Print a real TPS report (+10 KPI)', tag: '+10 KPI', action: () => gameState.adjustStats({ kpi: 10 }, '+10 KPI') },
+            {
+              label: 'Print a real TPS report (+10 KPI)',
+              tag: formatCooldownTag(tpsCd, '+10 KPI'),
+              disabled: Boolean(tpsCd),
+              action: () => {
+                gameState.setCooldown('prop_xerox_tps', 180);
+                gameState.adjustStats({ kpi: 10 }, '+10 KPI');
+              }
+            },
             { label: 'Leave it be' }
           ]
         });
@@ -344,6 +393,11 @@ export function interactWithProp(prop, { notify, onTriggerEndDay, onTriggerEndin
 
     case 'flush_toilet': {
       if (s.flags.defeatedToilet) {
+        if (gameState.isOnCooldown('prop_flush_toilet')) {
+          notify(`The executive tank is still refilling (${formatCooldownNote('prop_flush_toilet')}).`, 'info');
+          return;
+        }
+        gameState.setCooldown('prop_flush_toilet', 90);
         audio.playSfx('flush');
         gameState.adjustStats({ comfort: 45, stress: -15 }, '+45 Comfort!');
         notify('Sweet executive plumbing relief! +45 Comfort, -15 Stress.', 'info');
@@ -374,6 +428,11 @@ export function interactWithProp(prop, { notify, onTriggerEndDay, onTriggerEndin
 
     case 'paper_towel': {
       if (s.flags.defeatedDispenser) {
+        if (gameState.isOnCooldown('prop_paper_towel')) {
+          notify(`WaveMaster refuses to wave back right now (${formatCooldownNote('prop_paper_towel')}).`, 'info');
+          return;
+        }
+        gameState.setCooldown('prop_paper_towel', 90);
         gameState.adjustStats({ comfort: 15, morale: 5 }, 'Crisp Dry Hands!');
         notify('WaveMaster drops a polite sheet on the first wave.', 'info');
         return;
@@ -401,12 +460,22 @@ export function interactWithProp(prop, { notify, onTriggerEndDay, onTriggerEndin
     }
 
     case 'stall_graffiti': {
+      if (gameState.isOnCooldown('prop_stall_graffiti')) {
+        notify('You already doomscrolled in Stall #2 today. Back to the grind!', 'info');
+        break;
+      }
+      gameState.setCooldown('prop_stall_graffiti', Infinity);
       gameState.adjustStats({ comfort: 30, stress: -10 }, '+30 Comfort');
       notify('Stall Graffiti: "Boss makes a dollar, I make a dime, that’s why I doomscroll on company time."', 'info');
       break;
     }
 
     case 'restroom_sink': {
+      if (gameState.isOnCooldown('prop_restroom_sink')) {
+        notify(`Your face is already thoroughly splashed (${formatCooldownNote('prop_restroom_sink')}).`, 'info');
+        break;
+      }
+      gameState.setCooldown('prop_restroom_sink', 120);
       gameState.adjustStats({ stress: -10, morale: 6 }, 'Pep Talk!');
       notify('You splash cold water on your face and whisper: "I am not my LinkedIn headline."', 'info');
       break;
@@ -527,10 +596,22 @@ export function interactWithProp(prop, { notify, onTriggerEndDay, onTriggerEndin
       notify('Poster: "SYNERGY HAPPENS IN PERSON!" (Next to an empty desk whose occupant is on Zoom).', 'info');
       break;
 
-    case 'inspect_plant':
-      gameState.adjustStats({ morale: 3 }, '+3 Morale (Fern)');
-      notify('You whispered encouragement to the office fern. It looks healthier than Derek.', 'info');
+    case 'inspect_plant': {
+      const plantKey = `plant_${prop.id}`;
+      if (gameState.isOnCooldown(plantKey)) {
+        notify(`${prop.label} needs quiet time to photosynthesize (${formatCooldownNote(plantKey)}).`, 'info');
+        break;
+      }
+      gameState.setCooldown(plantKey, 120);
+      gameState.adjustStats({ morale: 3 }, prop.id === 'plant_conf' ? '+3 Morale (Ficus)' : '+3 Morale (Fern)');
+      notify(
+        prop.id === 'plant_conf'
+          ? 'You dusted off the Plastic Ficus and praised its fake sheen. Still more lifelike than Chad.'
+          : 'You whispered encouragement to the office fern. It looks healthier than Derek.',
+        'info'
+      );
       break;
+    }
 
     case 'ceo_trophy':
       notify('"2026 HUMAN CAPITAL EFFICIENCY AWARD — Saved $4M by eliminating Breakroom Bagels."', 'info');
@@ -576,6 +657,7 @@ export function interactWithNPC(npc, { notify }) {
       return;
     }
 
+    const brendaCd = gameState.formatCooldown('npc_brenda');
     showDialogueModal({
       speaker: 'Brenda',
       title: 'VP of People Operations',
@@ -584,8 +666,25 @@ export function interactWithNPC(npc, { notify }) {
         ? '"Remember: those empty desks aren’t layoffs, they are proactive career graduations! Smile for the cameras!"'
         : '"Have you completed your daily KPIs yet? Remember, family members don’t ask about overtime pay."',
       choices: [
-        { label: '"Everything is totally fine and synergistic!"', tag: '+5 Rep', action: () => gameState.adjustStats({ reputation: 5, stress: 5 }, '+5 Rep') },
-        { label: '"Could we get actual raises instead of pizza?"', tag: '+Rebel', action: () => { gameState.addPathScore('rebel', 1); gameState.adjustStats({ reputation: -6, morale: 10 }, '+10 Morale'); } },
+        {
+          label: '"Everything is totally fine and synergistic!"',
+          tag: formatCooldownTag(brendaCd, '+5 Rep'),
+          disabled: Boolean(brendaCd),
+          action: () => {
+            gameState.setCooldown('npc_brenda', 150);
+            gameState.adjustStats({ reputation: 5, stress: 5 }, '+5 Rep');
+          }
+        },
+        {
+          label: '"Could we get actual raises instead of pizza?"',
+          tag: formatCooldownTag(brendaCd, '+Rebel'),
+          disabled: Boolean(brendaCd),
+          action: () => {
+            gameState.setCooldown('npc_brenda', 150);
+            gameState.addPathScore('rebel', 1);
+            gameState.adjustStats({ reputation: -6, morale: 10 }, '+10 Morale');
+          }
+        },
         { label: 'Excuse yourself politely' }
       ]
     });
@@ -609,7 +708,15 @@ export function interactWithNPC(npc, { notify }) {
               notify('Helped Gary attach the PDF! He slipped you $10 and whispered that Mina knows more about Project Guillotine.', 'info');
             }
           },
-          { label: '"Have you tried turning the PDF off and on again?"', tag: '+Chaos', action: () => gameState.addPathScore('chaos', 1) }
+          {
+            label: '"Have you tried turning the PDF off and on again?"',
+            tag: s.flags.garyChaosQuip ? 'Already Said' : '+Chaos',
+            disabled: Boolean(s.flags.garyChaosQuip),
+            action: () => {
+              s.flags.garyChaosQuip = true;
+              gameState.addPathScore('chaos', 1);
+            }
+          }
         ]
       });
     } else {
@@ -626,6 +733,7 @@ export function interactWithNPC(npc, { notify }) {
 
   if (emp.id === 'chad') {
     const lunchPrompt = !s.flags.solvedLunchMystery && s.flags.lunchSuspectsAsked >= 1;
+    const chadCd = gameState.formatCooldown('npc_chad_photobomb');
     showDialogueModal({
       speaker: 'Chad',
       title: 'Director of Synergy',
@@ -657,8 +765,10 @@ export function interactWithNPC(npc, { notify }) {
         }] : []),
         {
           label: 'Photobomb him holding a "LAYOFFS ARE COOL" sign',
-          tag: '+Chaos',
+          tag: formatCooldownTag(chadCd, '+Chaos'),
+          disabled: Boolean(chadCd),
           action: () => {
+            gameState.setCooldown('npc_chad_photobomb', 180);
             gameState.addPathScore('chaos', 2);
             gameState.adjustStats({ morale: 14, reputation: -8 }, '+14 Morale!');
           }
@@ -722,14 +832,33 @@ export function interactWithNPC(npc, { notify }) {
   }
 
   if (emp.id === 'karen') {
+    const karenCd = gameState.formatCooldown('npc_karen');
     showDialogueModal({
       speaker: 'Karen',
       title: 'Chief People Officer',
       portrait,
       text: '"Look at you wandering into the C-Suite. SYNERGY-9000 tells me your metrics are either promising... or tragically expendable."',
       choices: [
-        { label: '"I am 120% committed to shareholder velocity, Karen."', tag: '+Climber', action: () => { gameState.addPathScore('climber', 1); gameState.adjustStats({ reputation: 8 }, '+8 Rep'); } },
-        { label: '"People aren’t rows in a spreadsheet, Karen."', tag: '+Rebel', action: () => { gameState.addPathScore('rebel', 1); gameState.adjustStats({ reputation: -8, morale: 10 }, '+10 Morale'); } },
+        {
+          label: '"I am 120% committed to shareholder velocity, Karen."',
+          tag: formatCooldownTag(karenCd, '+Climber'),
+          disabled: Boolean(karenCd),
+          action: () => {
+            gameState.setCooldown('npc_karen', 180);
+            gameState.addPathScore('climber', 1);
+            gameState.adjustStats({ reputation: 8 }, '+8 Rep');
+          }
+        },
+        {
+          label: '"People aren’t rows in a spreadsheet, Karen."',
+          tag: formatCooldownTag(karenCd, '+Rebel'),
+          disabled: Boolean(karenCd),
+          action: () => {
+            gameState.setCooldown('npc_karen', 180);
+            gameState.addPathScore('rebel', 1);
+            gameState.adjustStats({ reputation: -8, morale: 10 }, '+10 Morale');
+          }
+        },
         { label: 'Back out of the C-Suite' }
       ]
     });
@@ -756,8 +885,8 @@ export function interactWithNPC(npc, { notify }) {
         },
         {
           label: '🔫 Buy Foam Dart Blaster ($20) — Heavy Combat Weapon',
-          tag: '$20',
-          disabled: s.cash < 20,
+          tag: s.inventory.nerf_blaster > 0 ? 'Owned' : '$20',
+          disabled: s.cash < 20 || s.inventory.nerf_blaster > 0,
           action: () => {
             gameState.adjustStats({ cash: -20 });
             gameState.addItem('nerf_blaster', 1);
@@ -790,13 +919,23 @@ export function interactWithNPC(npc, { notify }) {
     `"If my green Slack dot turns gray for ten seconds, Brenda appears behind me like a horror villain."`,
     `"I commuted an hour in gridlock just to sit on video calls in a louder room."`
   ];
+  const quipKey = `npc_quip_${emp.id}`;
+  const quipCd = gameState.formatCooldown(quipKey);
   showDialogueModal({
     speaker: emp.name,
     title: `${emp.title} (${emp.dept})`,
     portrait,
     text: ambientQuips[Math.floor(Math.random() * ambientQuips.length)],
     choices: [
-      { label: '"Let’s circle back never!"', tag: '+4 Morale', action: () => gameState.adjustStats({ morale: 4 }, '+4 Morale') },
+      {
+        label: '"Let’s circle back never!"',
+        tag: quipCd ? 'Chatted Today' : '+4 Morale',
+        disabled: Boolean(quipCd),
+        action: () => {
+          gameState.setCooldown(quipKey, Infinity);
+          gameState.adjustStats({ morale: 4 }, '+4 Morale');
+        }
+      },
       { label: 'Nod sympathetically' }
     ]
   });
