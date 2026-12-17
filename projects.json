@@ -89,9 +89,9 @@
       "astro_page": "src/pages/hearthcraft.astro",
       "build_command": "npm run build",
       "dist_dir": "dist",
-      "last_release_tag": "v0.2.0",
-      "last_release_sha": "d180dbfc5e99b96a17a0982dad132a3ba4414135",
-      "last_synced_at": "2026-12-16T03:02:45.431Z"
+      "last_release_tag": "v0.2.1",
+      "last_release_sha": "1e9a5c5da727577012f75ae0e9f08fe49f02efdf",
+      "last_synced_at": "2026-12-17T02:18:27.493Z"
     },
     {
       "slug": "shooty-shoot",
