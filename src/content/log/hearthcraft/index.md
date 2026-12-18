@@ -1,7 +1,7 @@
 ---
 title: Hearthcraft — Build & Deploy
 date: 2026-12-15
-updated: 2026-12-17
+updated: 2026-12-18
 summary: I built a physics-driven destruction and construction simulator featuring dynamic debris and multi-floor architecture.
 tags:
   - game-dev
@@ -27,6 +27,10 @@ Under the hood, I leaned heavily into high-performance web rendering and physics
 ## Changelog
 
 
+
+<!-- release-note:v0.2.3 -->
+### v0.2.3 (2026-12-18)
+- 2bb986c chore: bump version to 0.2.3
 <!-- release-note:v0.2.1 -->
 ### v0.2.1 (2026-12-17)
 - 1e9a5c5 chore: bump version to 0.2.1
