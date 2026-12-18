@@ -20,6 +20,10 @@ Instead of the 3D single-file deli escape prototype, *Afterhours* leans into bra
 ## Changelog
 
 
+
+<!-- release-note:v1.0.6 -->
+### v1.0.6 (2026-12-18)
+- e164b3f chore: bump version to 1.0.6
 <!-- release-note:v1.0.5 -->
 ### v1.0.5 (2026-12-18)
 - a717546 fix(vn): isolate stage from HUD chrome, refine mobile UI, bump to 1.0.5
