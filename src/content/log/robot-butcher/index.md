@@ -23,6 +23,10 @@ In this latest update (v1.0.5), I tackled layout and UI scaling issues to make s
 
 ## Changelog
 
+
+<!-- release-note:v2026.12.18-e164b3f -->
+### v2026.12.18-e164b3f (2026-12-18)
+- e164b3f chore: bump version to 1.0.6
 <!-- release-note:v1.0.6 -->
 ### v1.0.6 (2026-12-18)
 - e164b3f chore: bump version to 1.0.6
