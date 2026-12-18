@@ -1,19 +1,21 @@
 ---
 title: Proto Legend
 date: 2026-12-18
-summary: I built Proto Legend to establish a solid foundation for future web-based game prototypes.
+summary: I built Proto Legend to experiment with rapid prototyping mechanics and classic action-adventure systems.
 tags:
   - game
+  - game-dev
   - prototype
-  - typescript
+  - action
 ---
 
-I built Proto Legend as a clean slate for my web game experiments. The core purpose of this project is to establish a reliable baseline architecture for handling game loops, rendering states, and input management without needing to rewrite boilerplate code for every new idea.
+I built Proto Legend as an experimental testbed for classic action-adventure gameplay loops and rapid prototyping. The core loop revolves around navigating grid-based environments, interacting with dynamic entities, and testing responsive input handling for tight combat encounters.
 
-While setting this up, I focused on keeping the codebase modular and lightweight. 
+Since the project needed to remain lightweight and easily accessible directly in the browser, I focused on a clean, modular architecture that keeps rendering separate from game state logic. 
 
-- Written in TypeScript for predictable state handling and type safety.
-- Minimalist rendering loop designed to scale cleanly across different viewport sizes.
-- Clean separation between input handling, game logic, and asset loading.
+Notable technical choices include:
+- A custom state machine for handling entity transitions and combat states reliably.
+- Optimized rendering loops to ensure smooth performance across desktop and mobile browsers.
+- Modular asset management for quick swapping of sprites, maps, and audio cues during rapid iteration.
 
 [Play Proto Legend →](/proto-legend)
