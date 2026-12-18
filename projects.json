@@ -107,17 +107,17 @@
       "last_synced_at": "2026-12-16T05:07:24.589Z"
     },
     {
-      "slug": "robot-butcher",
-      "log_slug": "robot-butcher",
-      "title": "Robot Butcher",
+      "slug": "robot-butcher-afterhours",
+      "log_slug": "cleaver-to-clover-afterhours",
+      "title": "Robot Butcher: Afterhours",
       "repo": "prophet-zopu/robot-butcher",
-      "site_path": "public/robot-butcher",
-      "astro_page": "src/pages/robot-butcher.astro",
+      "site_path": "public/robot-butcher-afterhours",
+      "astro_page": "src/pages/robot-butcher-afterhours.astro",
       "build_command": "npm run build",
       "dist_dir": "dist",
-      "last_release_tag": "v1.0.2",
-      "last_release_sha": "5b2a581ac0d3b77f1a95af9e9cb41e99ce17ecee",
-      "last_synced_at": "2026-12-18T04:25:39.640Z"
+      "last_release_tag": "v1.0.3",
+      "last_release_sha": "b9ae737355d3c78d999018269434f2aa003ebd25",
+      "last_synced_at": "2026-12-18T04:44:12.935Z"
     },
     {
       "slug": "the-corn-bandit",
