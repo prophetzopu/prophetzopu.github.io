@@ -2,29 +2,21 @@
 title: Robot Butcher
 date: 2026-12-18
 updated: 2026-12-18
-summary: I built a fast-paced action prototype focused on precision slicing mechanics.
+summary: I isolated the visual novel stage from the HUD chrome and refined the mobile UI to hit version 1.0.5.
 tags:
   - game
-  - action
   - prototype
+  - typescript
 ---
 
-I built Robot Butcher as a focused prototype to explore precision slicing mechanics and fast-paced arcade action. The core loop revolves around dismantling mechanical targets under tight time pressure, requiring accurate inputs and quick positioning to maximize your score before the timer runs out.
+I built Robot Butcher, a visual novel and narrative experience focused on isolating the stage from the HUD chrome. 
 
-Here are the key features and technical choices that went into the build:
+In this latest update (v1.0.5), I tackled layout and UI scaling issues to make sure the interface holds together cleanly, especially on smaller screens. 
 
-* **Direct Canvas Rendering:** Uses the HTML5 Canvas API for low-latency feedback during high-speed slicing inputs.
-* **Arcade Scoring System:** Rewards consecutive clean cuts and speed over raw button-mashing.
-* **Lightweight Architecture:** Built as a standalone client-side module with zero external dependencies to keep load times instant.
+### Core Features & Technical Choices
+
+- **Stage Isolation**: Separated the main visual novel stage elements from the surrounding HUD chrome to prevent layout overlapping and keep the narrative focus sharp.
+- **Mobile UI Refinements**: Adjusted touch targets, font scaling, and container positioning to ensure readable text and responsive controls on mobile devices.
+- **TypeScript Foundation**: Built with strict typing to keep state management predictable across dialogue trees and UI state changes.
 
 [Play Robot Butcher →](/robot-butcher)
-
-## Changelog
-
-
-<!-- release-note:v1.0.5 -->
-### v1.0.5 (2026-12-18)
-- a717546 fix(vn): isolate stage from HUD chrome, refine mobile UI, bump to 1.0.5
-<!-- release-note:v1.0.4 -->
-### v1.0.4 (2026-12-18)
-- 973eb51 fix(vn): output compiled JS to app/ so site gitignore does not omit dist/
