@@ -57,6 +57,11 @@ on:
         required: false
         type: boolean
         default: false
+      force_republish:
+        description: "Set true to force a new PR even if one already exists for this tag"
+        required: false
+        type: boolean
+        default: false
     secrets:
       SITE_DISPATCH_TOKEN:
         description: "Fine-Grained PAT with Contents: Read and write on the site repo"
@@ -279,6 +284,7 @@ jobs:
           LOG_SLUG: ${{ steps.meta.outputs.log_slug }}
           SITE_PATH: ${{ steps.meta.outputs.site_path }}
           MAJOR_UPDATE: ${{ inputs.major_update }}
+          FORCE_REPUBLISH: ${{ inputs.force_republish }}
         run: |
           set -euo pipefail
           gh api "repos/${SITE_REPO}/dispatches" \
@@ -288,4 +294,5 @@ jobs:
             -f "client_payload[project_slug]=${PROJECT_SLUG}" \
             -f "client_payload[log_slug]=${LOG_SLUG}" \
             -f "client_payload[site_path]=${SITE_PATH}" \
-            -F "client_payload[major_update]=${MAJOR_UPDATE}"
+            -F "client_payload[major_update]=${MAJOR_UPDATE}" \
+            -F "client_payload[force_republish]=${FORCE_REPUBLISH}"
