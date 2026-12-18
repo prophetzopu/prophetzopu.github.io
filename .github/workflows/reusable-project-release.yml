@@ -178,7 +178,7 @@ jobs:
           export PLAYWRIGHT_BROWSERS_PATH="$PW_CACHE"
           mkdir -p /tmp/pw-tool
           npm --prefix /tmp/pw-tool install --no-save playwright-core >/dev/null
-          /tmp/pw-tool/node_modules/.bin/playwright install chromium >/dev/null
+          /tmp/pw-tool/node_modules/.bin/playwright-core install chromium >/dev/null
           node - <<'JS' "$DIST_DIR" "preview.jpg"
           const fs = require('node:fs');
           const http = require('node:http');
