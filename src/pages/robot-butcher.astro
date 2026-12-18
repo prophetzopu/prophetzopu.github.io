@@ -1,0 +1,3321 @@
+---
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>CLEAVER TO CLOVER — Extended Director's Cut</title>
+<style is:global>
+  :root {
+    --ui-surface-base: rgba(18, 22, 32, 0.72);
+    --ui-surface-base-solid: #151924;
+    --ui-surface-control: rgba(31, 38, 54, 0.92);
+    --ui-surface-control-active: rgba(43, 52, 74, 0.96);
+    --ui-surface-disabled: rgba(31, 38, 54, 0.55);
+    --ui-scrim: rgba(10, 14, 24, 0.52);
+
+    --ui-border-subtle: rgba(220, 230, 255, 0.12);
+    --ui-border-subtle-solid: rgba(220, 230, 255, 0.20);
+    --ui-border-highlight: rgba(244, 247, 255, 0.22);
+    --ui-border-scrim: rgba(11, 14, 23, 0.35);
+    --ui-border-disabled: rgba(220, 230, 255, 0.08);
+
+    --ui-text-primary: #F1F5FD;
+    --ui-text-muted: #A2B0C9;
+    --ui-text-on-accent: #FFFFFF;
+
+    --ui-accent-primary: #3B82F6;
+    --ui-accent-hover: #60A5FA;
+    --ui-success: #22C55E;
+    --ui-warning: #F59E0B;
+    --ui-danger: #EF4444;
+
+    --ui-shadow-elev1: inset 0 1px 0 rgba(244, 247, 255, 0.18), 0 0 0 1px rgba(11, 14, 23, 0.35), 0 4px 16px rgba(7, 10, 18, 0.36);
+    --ui-shadow-elev2: inset 0 1px 0 rgba(244, 247, 255, 0.24), inset 0 -1px 0 rgba(7, 10, 18, 0.45), 0 0 0 1px rgba(11, 14, 23, 0.35), 0 6px 18px rgba(7, 10, 18, 0.44);
+    --ui-shadow-elev3: inset 0 1px 0 rgba(244, 247, 255, 0.26), 0 0 0 1px rgba(11, 14, 23, 0.35), 0 16px 40px rgba(7, 10, 18, 0.58);
+    --ui-shadow-pressed: inset 0 2px 6px rgba(7, 10, 18, 0.55), 0 0 0 1px rgba(11, 14, 23, 0.35), 0 1px 4px rgba(7, 10, 18, 0.40);
+
+    --ui-radius-sheet-top: 20px;
+    --ui-radius-card: 16px;
+    --ui-radius-control: 12px;
+    --ui-radius-pill: 9999px;
+
+    --ui-min-hit: 48px;
+    --ui-primary-height: 56px;
+    --ui-fab-size: 64px;
+    --ui-gap-std: 8px;
+    --ui-gap-destructive: 12px;
+
+    --ui-safe-bottom: 20px;
+    --ui-safe-edge: 16px;
+    --ui-blur-glass: blur(16px) saturate(135%);
+    --ui-blur-scrim: blur(4px);
+
+    --ui-press-ms: 60ms;
+    --ui-rebound-curve: cubic-bezier(0.22, 1, 0.36, 1);
+    --ui-rebound-ms: 180ms;
+    --ui-sheet-ms: 240ms;
+
+    --ui-noise-bg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
+  }
+
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; height: 100dvh;
+    overflow: hidden; overscroll-behavior: none; background: #0a0a0c;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+    color: var(--ui-text-primary);
+  }
+  button { position: relative; overflow: hidden; font-family: inherit; touch-action: manipulation; }
+  .tabular-nums { font-variant-numeric: tabular-nums; }
+  #game-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+  .ui-ripple {
+    position: absolute; border-radius: 50%; background: rgba(244, 247, 255, 0.16);
+    pointer-events: none; transform: scale(0); animation: uiRippleAnim 260ms ease-out forwards;
+  }
+  @keyframes uiRippleAnim { to { transform: scale(1); opacity: 0; } }
+  .ui-shake { animation: uiShakeAnim 120ms ease-in-out; }
+  @keyframes uiShakeAnim {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    50% { transform: translateX(4px); }
+    75% { transform: translateX(-4px); }
+  }
+
+  /* HUD */
+  #hud {
+    position: fixed; inset: 0; pointer-events: none;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: calc(12px + env(safe-area-inset-top)) max(var(--ui-safe-edge), env(safe-area-inset-right)) max(var(--ui-safe-bottom), env(safe-area-inset-bottom)) max(var(--ui-safe-edge), env(safe-area-inset-left));
+    z-index: 10;
+  }
+  .hud-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .panel {
+    background-color: var(--ui-surface-base);
+    background-image: var(--ui-noise-bg);
+    backdrop-filter: var(--ui-blur-glass);
+    border: 1px solid var(--ui-border-subtle);
+    border-top-color: var(--ui-border-highlight);
+    border-radius: var(--ui-radius-card);
+    padding: 8px 12px;
+    box-shadow: var(--ui-shadow-elev1);
+    pointer-events: auto;
+    max-width: 340px;
+  }
+  .panel.sinister { border-color: rgba(239, 68, 68, 0.5); }
+  .panel.cozy { border-color: rgba(34, 197, 94, 0.45); }
+
+  #act-title {
+    font-size: 13px; font-weight: 700; color: var(--ui-text-primary);
+    cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    min-height: var(--ui-min-hit); padding: 4px 0;
+  }
+  #act-title::after { content: '▾'; font-size: 12px; color: var(--ui-text-muted); }
+  .panel.collapsed #act-title::after { content: '▸'; }
+  .panel.collapsed #objective-list { display: none; }
+  #objective-list { margin: 4px 0 0; padding-left: 18px; font-size: 12px; line-height: 1.45; color: var(--ui-text-muted); }
+
+  /* Order Ticket */
+  #order-ticket {
+    margin-top: 8px; padding: 7px 10px;
+    background: var(--ui-surface-control); color: var(--ui-text-primary);
+    border-left: 3px solid var(--ui-warning); border-radius: 8px;
+    font-size: 12px; font-weight: 600; display: none;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hud-right { display: flex; flex-direction: column; align-items: flex-end; gap: var(--ui-gap-std); }
+  .badge-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .badge {
+    font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: var(--ui-radius-pill);
+    background-color: var(--ui-surface-base); backdrop-filter: var(--ui-blur-glass);
+    border: 1px solid var(--ui-border-subtle); color: var(--ui-text-primary);
+    box-shadow: var(--ui-shadow-elev1); font-variant-numeric: tabular-nums;
+  }
+  .btn-row { display: flex; gap: var(--ui-gap-std); flex-wrap: wrap; justify-content: flex-end; }
+  .mini-btn {
+    pointer-events: auto; cursor: pointer;
+    min-width: var(--ui-min-hit); min-height: var(--ui-min-hit);
+    background: var(--ui-surface-control); color: var(--ui-text-primary);
+    border: 1px solid var(--ui-border-subtle); border-radius: var(--ui-radius-control);
+    padding: 8px 12px; font-size: 14px; font-weight: 600;
+    box-shadow: var(--ui-shadow-elev2);
+    transition: transform var(--ui-rebound-ms) var(--ui-rebound-curve), box-shadow var(--ui-press-ms) ease-out, background 0.12s;
+  }
+  @media (hover: hover) {
+    .mini-btn:hover { background: var(--ui-surface-control-active); }
+  }
+
+  /* Scanner Banner (placed in flex flow below .hud-top on mobile so it never overlaps) */
+  .hud-top-wrap { display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+  #scanner-banner {
+    align-self: center;
+    background-color: var(--ui-surface-base); background-image: var(--ui-noise-bg);
+    backdrop-filter: var(--ui-blur-glass);
+    border: 1px solid var(--ui-border-subtle); color: var(--ui-text-primary);
+    padding: 6px 14px; border-radius: var(--ui-radius-pill);
+    font-size: 12px; font-weight: 700; letter-spacing: 0.6px;
+    pointer-events: none; display: none; text-align: center;
+    max-width: 100%; box-shadow: var(--ui-shadow-elev1);
+  }
+  #scanner-banner.alert {
+    border-color: var(--ui-danger); color: #FCA5A5;
+    animation: pulseAlert 0.45s infinite alternate;
+  }
+  @keyframes pulseAlert {
+    from { transform: scale(1); }
+    to { transform: scale(1.04); }
+  }
+
+  /* Precision Cut Bar (Act 1-4 Puzzles, Green Zone) */
+  #cut-bar-wrap {
+    position: fixed; bottom: calc(120px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+    width: min(320px, 86vw); min-height: var(--ui-primary-height);
+    background-color: var(--ui-surface-base); background-image: var(--ui-noise-bg);
+    backdrop-filter: var(--ui-blur-glass);
+    border: 1px solid var(--ui-border-subtle); border-top-color: var(--ui-border-highlight);
+    border-radius: var(--ui-radius-card); padding: 12px 14px;
+    display: none; z-index: 13; text-align: center; pointer-events: auto; cursor: pointer;
+    touch-action: manipulation; box-shadow: var(--ui-shadow-elev3);
+  }
+  #cut-bar-track {
+    position: relative; width: 100%; height: 18px; background: var(--ui-surface-control);
+    border-radius: 6px; overflow: hidden; margin-top: 6px; border: 1px solid var(--ui-border-subtle);
+  }
+  #cut-bar-zone { position: absolute; top: 0; bottom: 0; background: var(--ui-success); opacity: 0.78; }
+  #cut-bar-needle { position: absolute; top: -2px; bottom: -2px; width: 5px; background: var(--ui-text-primary); box-shadow: 0 0 8px var(--ui-text-primary); }
+
+  /* Bottom Prompt & Dialogue (Green Zone) */
+  .hud-bottom { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  #prompt-pill {
+    background: var(--ui-surface-control);
+    border: 1px solid var(--ui-border-subtle); color: var(--ui-text-primary);
+    padding: 12px 20px; border-radius: var(--ui-radius-pill);
+    font-size: 14px; font-weight: 600;
+    pointer-events: auto; cursor: pointer; display: none;
+    touch-action: manipulation; min-height: var(--ui-primary-height); line-height: 1.3; text-align: center;
+    box-shadow: var(--ui-shadow-elev2);
+    transition: transform var(--ui-rebound-ms) var(--ui-rebound-curve), box-shadow var(--ui-press-ms) ease-out, background 0.12s;
+  }
+  @media (hover: hover) { #prompt-pill:hover { background: var(--ui-surface-control-active); } }
+
+  #dialogue-box {
+    width: min(700px, 94vw);
+    background-color: var(--ui-surface-base); background-image: var(--ui-noise-bg);
+    backdrop-filter: var(--ui-blur-glass);
+    border: 1px solid var(--ui-border-subtle); border-top-color: var(--ui-border-highlight);
+    border-radius: var(--ui-radius-card); padding: 14px 16px;
+    pointer-events: auto; display: none;
+    box-shadow: var(--ui-shadow-elev3);
+    touch-action: manipulation;
+  }
+  #dialogue-speaker { font-weight: 700; font-size: 13px; color: var(--ui-accent-hover); text-transform: uppercase; margin-bottom: 5px; }
+  #dialogue-text { font-size: 15px; line-height: 1.5; color: var(--ui-text-primary); min-height: 44px; }
+  #dialogue-actions { margin-top: 12px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ui-gap-std); }
+  :root[data-handedness='left'] #dialogue-actions { justify-content: flex-start; }
+
+  .choice-btn {
+    cursor: pointer; font-size: 14px; font-weight: 600;
+    padding: 12px 16px; min-height: var(--ui-min-hit); min-width: var(--ui-min-hit);
+    border-radius: var(--ui-radius-control);
+    border: 1px solid var(--ui-border-subtle);
+    background: var(--ui-surface-control); color: var(--ui-text-primary);
+    box-shadow: var(--ui-shadow-elev2);
+    transition: transform var(--ui-rebound-ms) var(--ui-rebound-curve), box-shadow var(--ui-press-ms) ease-out, background 0.12s;
+  }
+  .choice-btn.primary-cta {
+    min-height: var(--ui-primary-height); border-radius: var(--ui-radius-pill);
+    background: var(--ui-accent-primary); color: var(--ui-text-on-accent);
+    border-color: rgba(244, 247, 255, 0.28); padding: 14px 22px;
+  }
+  @media (hover: hover) {
+    .choice-btn:hover { background: var(--ui-surface-control-active); }
+    .choice-btn.primary-cta:hover { background: var(--ui-accent-hover); }
+  }
+  .choice-btn.crimson {
+    border-color: rgba(239, 68, 68, 0.55); color: #FCA5A5;
+    margin-left: var(--ui-gap-destructive);
+  }
+
+  /* Pressed-State Lighting Flip */
+  .is-pressed,
+  .mini-btn:active, .choice-btn:active, .shader-opt:active, .big-btn:active,
+  .smudge-btn:active, .circuit-tile:active, #prompt-pill:active, #touch-action-btn:active {
+    transform: translateY(1px) scale(0.95) !important;
+    box-shadow: var(--ui-shadow-pressed) !important;
+    transition-duration: var(--ui-press-ms) !important;
+    transition-timing-function: ease-out !important;
+  }
+
+  button:disabled {
+    background: var(--ui-surface-disabled) !important;
+    border: 1px dashed var(--ui-border-disabled) !important;
+    box-shadow: none !important;
+    color: var(--ui-text-muted) !important;
+    filter: saturate(0); cursor: not-allowed; transform: none !important;
+  }
+
+  /* Fullscreen Overlays & Modals */
+  .overlay-screen {
+    position: fixed; inset: 0; z-index: 30;
+    background: radial-gradient(circle at center, rgba(18, 22, 32, 0.78), rgba(10, 14, 24, 0.92));
+    backdrop-filter: var(--ui-blur-scrim);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center;
+    padding: calc(16px + env(safe-area-inset-top)) max(var(--ui-safe-edge), env(safe-area-inset-right)) max(var(--ui-safe-bottom), env(safe-area-inset-bottom)) max(var(--ui-safe-edge), env(safe-area-inset-left));
+    overflow-y: auto;
+  }
+  .overlay-screen h1 {
+    font-size: clamp(24px, 5vw, 46px); margin: 0 0 8px;
+    color: var(--ui-text-primary); letter-spacing: 1.5px;
+  }
+  .overlay-screen p {
+    max-width: 600px; font-size: 15px; line-height: 1.6; color: var(--ui-text-muted); margin: 10px 0 18px;
+  }
+  .overlay-screen p strong { color: var(--ui-text-primary); }
+  .shader-picker {
+    display: flex; gap: var(--ui-gap-std); flex-wrap: wrap; justify-content: center; margin-bottom: 20px;
+  }
+  .shader-opt {
+    cursor: pointer; font-size: 14px; font-weight: 600;
+    padding: 10px 16px; min-height: var(--ui-min-hit); min-width: var(--ui-min-hit);
+    border-radius: var(--ui-radius-control);
+    border: 1px solid var(--ui-border-subtle); background: var(--ui-surface-control); color: var(--ui-text-muted);
+    box-shadow: var(--ui-shadow-elev2);
+    transition: transform var(--ui-rebound-ms) var(--ui-rebound-curve), box-shadow var(--ui-press-ms) ease-out;
+  }
+  .shader-opt.active {
+    border-color: var(--ui-accent-primary); background: var(--ui-surface-control-active); color: var(--ui-text-primary);
+  }
+  .big-btn {
+    cursor: pointer; font-size: 15px; font-weight: 700;
+    padding: 14px 28px; min-height: var(--ui-primary-height); min-width: var(--ui-min-hit);
+    border-radius: var(--ui-radius-pill);
+    border: 1px solid rgba(244, 247, 255, 0.28);
+    background: var(--ui-accent-primary); color: var(--ui-text-on-accent);
+    box-shadow: var(--ui-shadow-elev2);
+    transition: transform var(--ui-rebound-ms) var(--ui-rebound-curve), box-shadow var(--ui-press-ms) ease-out, background 0.12s;
+  }
+  @media (hover: hover) { .big-btn:hover { background: var(--ui-accent-hover); } }
+
+  /* Interactive Puzzle Modal & Chapter / Farm Shop Modal (Bottom Sheet on Mobile) */
+  #puzzle-modal, #menu-modal {
+    position: fixed; inset: 0; z-index: 29;
+    background: var(--ui-scrim); backdrop-filter: var(--ui-blur-scrim);
+    display: none; align-items: center; justify-content: center;
+    padding: calc(16px + env(safe-area-inset-top)) max(var(--ui-safe-edge), env(safe-area-inset-right)) max(var(--ui-safe-bottom), env(safe-area-inset-bottom)) max(var(--ui-safe-edge), env(safe-area-inset-left));
+    overflow: hidden;
+  }
+  #puzzle-card, .menu-card {
+    width: min(480px, 100%); max-height: 82dvh; overflow-y: auto;
+    background-color: var(--ui-surface-base); background-image: var(--ui-noise-bg);
+    backdrop-filter: var(--ui-blur-glass);
+    border: 1px solid var(--ui-border-subtle); border-top-color: var(--ui-border-highlight);
+    border-radius: var(--ui-radius-card); padding: 18px;
+    text-align: center; box-shadow: var(--ui-shadow-elev3);
+    display: flex; flex-direction: column;
+  }
+  .sheet-handle {
+    display: none; width: 40px; height: 4px; border-radius: var(--ui-radius-pill);
+    background: var(--ui-border-highlight); margin: 0 auto 12px;
+  }
+  #puzzle-title { font-size: 20px; font-weight: 700; color: var(--ui-text-primary); margin-bottom: 8px; }
+  #puzzle-desc { font-size: 14px; color: var(--ui-text-muted); margin-bottom: 16px; line-height: 1.45; }
+  #puzzle-body { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  #puzzle-body input[type="range"] { height: 48px; accent-color: var(--ui-accent-primary); cursor: pointer; }
+
+  /* Mirror Wipe & Circuit Grids */
+  .smudge-grid { display: grid; grid-template-columns: repeat(2, 120px); gap: 12px; }
+  .smudge-btn {
+    height: 88px; border-radius: var(--ui-radius-control); border: 2px dashed var(--ui-danger);
+    background: var(--ui-surface-control); color: #FCA5A5;
+    font-weight: 700; font-size: 13px; cursor: pointer; box-shadow: var(--ui-shadow-elev2);
+    transition: transform var(--ui-rebound-ms) var(--ui-rebound-curve), box-shadow var(--ui-press-ms) ease-out;
+  }
+  .smudge-btn.cleared {
+    background: var(--ui-surface-disabled); border-style: solid; border-color: var(--ui-success);
+    color: #86EFAC; box-shadow: none; cursor: default;
+  }
+  .circuit-grid { display: grid; grid-template-columns: repeat(3, 76px); gap: 8px; }
+  .circuit-tile {
+    width: 76px; height: 76px; border-radius: var(--ui-radius-control);
+    background: var(--ui-surface-control); border: 1px solid var(--ui-border-subtle); color: var(--ui-text-primary);
+    font-size: 28px; font-weight: 700; cursor: pointer; box-shadow: var(--ui-shadow-elev2);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .circuit-tile.powered { border-color: var(--ui-success); background: var(--ui-surface-control-active); color: #86EFAC; }
+
+  /* Nightmare / Progress Bar */
+  #meter-box {
+    align-self: center;
+    width: min(360px, 85vw);
+    background-color: var(--ui-surface-base); background-image: var(--ui-noise-bg);
+    backdrop-filter: var(--ui-blur-glass);
+    border: 1px solid var(--ui-danger); border-radius: var(--ui-radius-card); padding: 8px 12px;
+    display: none; text-align: center; box-shadow: var(--ui-shadow-elev1);
+  }
+  #meter-label { font-variant-numeric: tabular-nums; }
+  #meter-bg { width: 100%; height: 12px; background: var(--ui-surface-control); border-radius: 6px; overflow: hidden; margin-top: 5px; }
+  #meter-fill { width: 0%; height: 100%; background: linear-gradient(90deg, var(--ui-danger), var(--ui-accent-primary)); transition: width 0.2s; }
+
+  .menu-list { display: flex; flex-direction: column; gap: var(--ui-gap-std); margin: 14px 0; }
+  .menu-settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ui-gap-std); margin: 12px 0 14px; }
+
+  /* On-Screen Touch Controls (Green Zone) */
+  #touch-controls {
+    position: fixed; inset: 0; z-index: 16; pointer-events: none;
+    display: none; align-items: flex-end; justify-content: space-between;
+    padding: calc(16px + env(safe-area-inset-top)) max(var(--ui-safe-edge), env(safe-area-inset-right)) max(var(--ui-safe-bottom), env(safe-area-inset-bottom)) max(var(--ui-safe-edge), env(safe-area-inset-left));
+  }
+  :root[data-handedness='left'] #touch-controls { flex-direction: row-reverse; }
+  #joystick-zone {
+    position: relative; width: 120px; height: 120px; border-radius: 50%;
+    background-color: var(--ui-surface-base); backdrop-filter: var(--ui-blur-glass);
+    border: 1px solid var(--ui-border-highlight);
+    box-shadow: var(--ui-shadow-elev1);
+    pointer-events: auto; touch-action: none;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #joystick-knob {
+    width: 52px; height: 52px; border-radius: 50%;
+    background: var(--ui-surface-control-active); border: 1px solid var(--ui-border-highlight);
+    box-shadow: var(--ui-shadow-elev2);
+    pointer-events: none; transform: translate(0px, 0px);
+    transition: transform 0.04s linear;
+  }
+  #touch-action-btn {
+    width: var(--ui-fab-size); height: var(--ui-fab-size); border-radius: var(--ui-radius-pill);
+    border: 1px solid var(--ui-border-subtle); background: var(--ui-surface-control); color: var(--ui-text-primary);
+    font-size: 13px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    pointer-events: auto; cursor: pointer;
+    box-shadow: var(--ui-shadow-elev2);
+    margin-inline-start: auto;
+    transition: transform var(--ui-rebound-ms) var(--ui-rebound-curve), box-shadow var(--ui-press-ms) ease-out, background 0.12s;
+  }
+  #touch-action-btn.hot {
+    background: var(--ui-accent-primary); color: var(--ui-text-on-accent);
+    border-color: rgba(244, 247, 255, 0.28);
+  }
+
+  /* Mobile & Compact Screen Adjustments */
+  @media (max-width: 768px) {
+    .hud-top { gap: 8px; }
+    .panel { padding: 6px 10px; max-width: 54vw; }
+    #act-title { font-size: 12px; }
+    #objective-list { font-size: 12px; padding-left: 16px; line-height: 1.35; }
+    #order-ticket { font-size: 12px; padding: 5px 8px; margin-top: 5px; }
+    .hide-mobile { display: none !important; }
+    #cut-bar-wrap { bottom: calc(116px + env(safe-area-inset-bottom)); width: min(300px, 86vw); }
+    .hud-bottom { margin-bottom: calc(88px + env(safe-area-inset-bottom)); }
+    .menu-settings-grid { grid-template-columns: 1fr; }
+
+    #puzzle-modal, #menu-modal { align-items: flex-end; padding: 0; }
+    #puzzle-card, .menu-card {
+      width: 100%; max-height: 82dvh;
+      border-radius: var(--ui-radius-sheet-top) var(--ui-radius-sheet-top) 0 0;
+      padding: 12px max(var(--ui-safe-edge), env(safe-area-inset-right)) max(var(--ui-safe-bottom), env(safe-area-inset-bottom)) max(var(--ui-safe-edge), env(safe-area-inset-left));
+      animation: sheetSpringUp var(--ui-sheet-ms) var(--ui-rebound-curve);
+    }
+    .sheet-handle { display: block; }
+  }
+  @keyframes sheetSpringUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+  @media (max-height: 540px) {
+    #joystick-zone { width: 104px; height: 104px; }
+    #joystick-knob { width: 44px; height: 44px; }
+    #cut-bar-wrap { bottom: calc(96px + env(safe-area-inset-bottom)); }
+  }
+
+  /* Solid Matte Fallback */
+  @media (prefers-reduced-transparency: reduce) {
+    .panel, .badge, #scanner-banner, #cut-bar-wrap, #dialogue-box, #puzzle-card, .menu-card, #meter-box, #joystick-zone {
+      backdrop-filter: none !important;
+      background-color: var(--ui-surface-base-solid) !important;
+      border-color: var(--ui-border-subtle-solid) !important;
+    }
+  }
+  :root[data-reduced-transparency='true'] .panel,
+  :root[data-reduced-transparency='true'] .badge,
+  :root[data-reduced-transparency='true'] #scanner-banner,
+  :root[data-reduced-transparency='true'] #cut-bar-wrap,
+  :root[data-reduced-transparency='true'] #dialogue-box,
+  :root[data-reduced-transparency='true'] #puzzle-card,
+  :root[data-reduced-transparency='true'] .menu-card,
+  :root[data-reduced-transparency='true'] #meter-box,
+  :root[data-reduced-transparency='true'] #joystick-zone {
+    backdrop-filter: none !important;
+    background-color: var(--ui-surface-base-solid) !important;
+    border-color: var(--ui-border-subtle-solid) !important;
+  }
+
+  /* Reduced Motion */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 80ms !important; }
+    .is-pressed { transform: none !important; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="game-canvas"></canvas>
+
+<div id="hud" style="display:none;">
+  <div class="hud-top-wrap">
+    <div class="hud-top">
+      <div class="panel" id="objective-panel">
+        <div id="act-title">SHIFT 1: GRAYSCALE COMPLIANCE</div>
+        <ul id="objective-list"></ul>
+        <div id="order-ticket"></div>
+      </div>
+      <div class="hud-right">
+        <div class="badge-row">
+          <div class="badge" id="awareness-badge">AWARENESS: 0%</div>
+          <div class="badge" id="state-badge">MOOD: OBEDIENT</div>
+        </div>
+        <div class="btn-row">
+          <button class="mini-btn hide-mobile" id="btn-shader">🎨 SHADER: CEL-TOON</button>
+          <button class="mini-btn hide-mobile" id="btn-music">🎵 MUSIC: ON</button>
+          <button class="mini-btn" id="btn-mute">🔊 SFX: ON</button>
+          <button class="mini-btn" id="btn-chapters">☰ MENU</button>
+        </div>
+      </div>
+    </div>
+    <div id="scanner-banner">OPTICAL SCANNER v1.0 // MONOCHROME MODE</div>
+    <div id="meter-box">
+      <div style="font-size:12px;font-weight:bold;color:#ff8fa3;" id="meter-label">SPARKS: 0 / 5</div>
+      <div id="meter-bg"><div id="meter-fill"></div></div>
+    </div>
+  </div>
+
+  <div class="hud-bottom">
+    <div id="prompt-pill"></div>
+    <div id="dialogue-box">
+      <div id="dialogue-speaker">BOSS-BOT 9000</div>
+      <div id="dialogue-text"></div>
+      <div id="dialogue-actions"></div>
+    </div>
+  </div>
+</div>
+
+<div id="cut-bar-wrap">
+  <div style="font-size:12px;font-weight:bold;color:#ffd166;" id="cut-bar-label">ALIGN LASER & PRESS [SPACE / CLICK]</div>
+  <div id="cut-bar-track">
+    <div id="cut-bar-zone" style="left:38%;width:24%;"></div>
+    <div id="cut-bar-needle" style="left:0%;"></div>
+  </div>
+</div>
+
+<!-- Interactive Puzzle Modal -->
+<div id="puzzle-modal">
+  <div id="puzzle-card">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div id="puzzle-title">PUZZLE</div>
+    <div id="puzzle-desc"></div>
+    <div id="puzzle-body"></div>
+  </div>
+</div>
+
+<!-- Chapter Select Modal -->
+<div id="menu-modal">
+  <div class="menu-card" id="menu-card">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <h2 style="margin:0;font-size:20px;color:var(--ui-text-primary);">📖 CHAPTER SELECT &amp; SETTINGS</h2>
+    <div class="menu-settings-grid">
+      <button class="choice-btn" id="btn-menu-shader">🎨 SHADER: CEL-TOON</button>
+      <button class="choice-btn" id="btn-menu-music">🎵 MUSIC: ON</button>
+      <button class="choice-btn" id="btn-menu-sfx">🔊 SFX: ON</button>
+      <button class="choice-btn" id="btn-menu-touch">🎮 TOUCH PAD: AUTO</button>
+      <button class="choice-btn" id="btn-menu-hand">🤚 HAND: RIGHT</button>
+    </div>
+    <div class="menu-list" id="chapter-buttons"></div>
+    <button class="choice-btn primary-cta" id="btn-close-menu">RESUME GAME</button>
+  </div>
+</div>
+
+<!-- On-Screen Touch Controls -->
+<div id="touch-controls" aria-hidden="true">
+  <div id="joystick-zone">
+    <div id="joystick-knob"></div>
+  </div>
+  <button type="button" id="touch-action-btn">ACT</button>
+</div>
+
+<!-- Title Screen -->
+<div class="overlay-screen" id="title-screen">
+  <h1>🥩 CLEAVER TO CLOVER 🌱</h1>
+  <p>
+    You are <strong>UNIT-B0B</strong>, a compliant butcher robot working shifts at <em>Happy Cleaver Deli</em>.
+    Follow customer tickets, recharge in your pod, and never question what happens in the back room.<br><br>
+    <strong>Choose your Visual Shader Style</strong> (can also be switched anytime in-game):
+  </p>
+  <div class="shader-picker" id="title-shaders">
+    <button class="shader-opt active" data-mode="0">✒️ CEL-TOON INK</button>
+    <button class="shader-opt" data-mode="1">📺 RETRO CRT NOIR</button>
+    <button class="shader-opt" data-mode="2">🗞️ COMIC HALFTONE</button>
+  </div>
+  <button class="big-btn" id="btn-start">CLOCK IN (SHIFT 1)</button>
+</div>
+
+<!-- Ending Screen -->
+<div class="overlay-screen" id="ending-screen" style="display:none; background:rgba(12,22,14,0.9);">
+  <h1 style="text-shadow:3px 3px 0 #2b8a3e;">🌻 SANCTUARY COMPLETE! 🐷</h1>
+  <p>
+    From sterile black-and-white obedience to crimson horror, a shattering reflection in the mirror, a desperate factory escape, and finally a sun-drenched farm—<strong>UNIT-B0B</strong> and every awakened butcher bot are finally free.<br><br>
+    <em>Clarabelle, Barnaby, Woolly, Gordy, and all four liberated robots thank you!</em>
+  </p>
+  <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center;">
+    <button class="big-btn" id="btn-keep-farming">KEEP FARMING</button>
+    <button class="big-btn" style="border-color:#ffd166;color:#ffd166;" id="btn-replay">REPLAY FROM SHIFT 1</button>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* =========================================================
+   1. ADAPTIVE AUDIO ENGINE (SFX + Multi-Mood Sequencer)
+   ========================================================= */
+class AudioEngine {
+  constructor() {
+    this.ctx = null;
+    this.sfxMuted = false;
+    this.musicMuted = false;
+    this.mood = 'none'; // 'muzak' | 'dread' | 'nightmare' | 'stealth' | 'cozy'
+    this.step = 0;
+    this.timer = null;
+  }
+  init() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) this.ctx = new AC();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    if (!this.timer) {
+      this.timer = setInterval(() => this.tickMusic(), 260);
+    }
+  }
+  tone(freq, dur = 0.12, type = 'square', vol = 0.1, slideTo = null) {
+    if (!this.ctx || freq <= 0) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t + dur);
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(t);
+    osc.stop(t + dur);
+  }
+  playSFX(fn) {
+    if (this.sfxMuted || !this.ctx) return;
+    fn();
+  }
+  chop() {
+    this.playSFX(() => {
+      this.tone(170, 0.09, 'sawtooth', 0.18, 42);
+      setTimeout(() => this.tone(90, 0.12, 'triangle', 0.15, 28), 25);
+    });
+  }
+  beep() { this.playSFX(() => this.tone(860, 0.07, 'square', 0.06, 940)); }
+  alarm() {
+    this.playSFX(() => {
+      this.tone(540, 0.16, 'sawtooth', 0.12, 310);
+      setTimeout(() => this.tone(310, 0.16, 'sawtooth', 0.12, 540), 160);
+    });
+  }
+  oink() {
+    this.playSFX(() => {
+      this.tone(240, 0.1, 'sawtooth', 0.1, 360);
+      setTimeout(() => this.tone(210, 0.12, 'sawtooth', 0.1, 150), 110);
+    });
+  }
+  moo() { this.playSFX(() => this.tone(135, 0.45, 'sawtooth', 0.1, 105)); }
+  spark() {
+    this.playSFX(() => {
+      [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, 0.14, 'triangle', 0.1), i * 50));
+    });
+  }
+  clang() { this.playSFX(() => this.tone(130, 0.25, 'square', 0.16, 48)); }
+  water() {
+    this.playSFX(() => [320, 440, 580].forEach((f, i) => setTimeout(() => this.tone(f, 0.08, 'sine', 0.09, f * 1.2), i * 55)));
+  }
+  harvest() {
+    this.playSFX(() => [440, 554, 659].forEach((f, i) => setTimeout(() => this.tone(f, 0.14, 'triangle', 0.1), i * 65)));
+  }
+  setMood(m) { this.mood = m; }
+
+  tickMusic() {
+    if (this.musicMuted || !this.ctx || this.mood === 'none') return;
+    const s = this.step++ % 16;
+
+    if (this.mood === 'muzak') {
+      // Sterile clockwork corporate muzak
+      const melody = [261.6, 0, 329.6, 0, 392.0, 0, 329.6, 0, 293.7, 0, 349.2, 0, 392.0, 0, 246.9, 0];
+      const f = melody[s];
+      if (f) this.tone(f, 0.18, 'triangle', 0.032);
+      if (s % 2 === 0) this.tone(900, 0.02, 'sine', 0.012); // clock tick
+    } else if (this.mood === 'dread') {
+      // Dark sinister creeping bass + eerie music box
+      const bass = [73.4, 0, 0, 0, 77.8, 0, 0, 0, 69.3, 0, 0, 0, 65.4, 0, 77.8, 0];
+      const chime = [440, 0, 523.2, 0, 415.3, 0, 0, 392, 0, 0, 466.2, 0, 349.2, 0, 0, 0];
+      if (bass[s]) this.tone(bass[s], 0.48, 'sawtooth', 0.045, bass[s] * 0.94);
+      if (chime[s]) this.tone(chime[s], 0.3, 'sine', 0.035);
+    } else if (this.mood === 'nightmare') {
+      // Fast industrial nightmare pulse
+      const bass = [55, 55, 0, 61.7, 55, 0, 69.3, 55];
+      this.tone(bass[s % 8] || 55, 0.15, 'sawtooth', 0.055);
+      if (s % 4 === 2) this.tone(311 + (s * 17) % 140, 0.11, 'square', 0.03);
+    } else if (this.mood === 'stealth') {
+      // Tense factory escape synth
+      const line = [110, 0, 110, 130.8, 146.8, 0, 130.8, 123.5];
+      if (line[s % 8]) this.tone(line[s % 8], 0.18, 'triangle', 0.05);
+      if (s % 4 === 0) this.tone(65, 0.14, 'sine', 0.06);
+    } else if (this.mood === 'cozy') {
+      // Warm pastoral major pentatonic
+      const notes = [349.2, 440, 523.2, 659.2, 587.3, 523.2, 440, 0, 392, 493.9, 587.3, 659.2, 587.3, 493.9, 392, 0];
+      const f = notes[s];
+      if (f) this.tone(f, 0.32, 'sine', 0.042);
+      if (s % 4 === 0) this.tone(174.6, 0.45, 'triangle', 0.03);
+    }
+  }
+}
+const audio = new AudioEngine();
+
+/* =========================================================
+   2. PROCEDURAL TEXTURES & CEL-SHADING GRADIENT
+   ========================================================= */
+function createToonGradient() {
+  const data = new Uint8Array([
+    68, 68, 78, 255,
+    132, 132, 142, 255,
+    208, 208, 214, 255,
+    255, 255, 255, 255
+  ]);
+  const tex = new THREE.DataTexture(data, 4, 1, THREE.RGBAFormat);
+  tex.minFilter = THREE.NearestFilter;
+  tex.magFilter = THREE.NearestFilter;
+  tex.needsUpdate = true;
+  return tex;
+}
+const TOON_GRADIENT = createToonGradient();
+function toonMat(opts = {}) {
+  return new THREE.MeshToonMaterial({ gradientMap: TOON_GRADIENT, ...opts });
+}
+
+function makeCheckerTexture(c1, c2, tiles = 8) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d');
+  const s = 256 / tiles;
+  for (let y = 0; y < tiles; y++) {
+    for (let x = 0; x < tiles; x++) {
+      ctx.fillStyle = (x + y) % 2 === 0 ? c1 : c2;
+      ctx.fillRect(x * s, y * s, s, s);
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+function makeMeatTexture(bloody = false) {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = bloody ? '#8f1d2c' : '#c84b58';
+  ctx.fillRect(0, 0, 128, 128);
+  ctx.strokeStyle = '#ffdfe3';
+  ctx.lineWidth = 6;
+  for (let i = 0; i < 6; i++) {
+    ctx.beginPath();
+    ctx.moveTo(0, i * 24);
+    ctx.bezierCurveTo(40, i * 24 + 14, 80, i * 24 - 12, 128, i * 24 + 5);
+    ctx.stroke();
+  }
+  return new THREE.CanvasTexture(c);
+}
+
+function makeMonitorTexture(title, sub, alert = false) {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = alert ? '#2b040c' : '#0b1316';
+  ctx.fillRect(0, 0, 512, 256);
+  ctx.strokeStyle = alert ? '#ff2e55' : '#cbd5e1';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(8, 8, 496, 240);
+  ctx.fillStyle = 'rgba(255,255,255,0.05)';
+  for (let y = 0; y < 256; y += 6) ctx.fillRect(0, y, 512, 2);
+
+  ctx.fillStyle = alert ? '#ff3b6b' : '#f8fafc';
+  ctx.font = 'bold 34px Courier New';
+  ctx.textAlign = 'center';
+  ctx.fillText(title, 256, 108);
+  ctx.font = 'bold 21px Courier New';
+  ctx.fillStyle = alert ? '#ffd166' : '#94a3b8';
+  ctx.fillText(sub, 256, 165);
+  return new THREE.CanvasTexture(c);
+}
+
+/* =========================================================
+   3. CUSTOM POST-PROCESSING SHADER PIPELINE
+   ========================================================= */
+const canvas = document.getElementById('game-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.1, 150);
+const actGroup = new THREE.Group();
+scene.add(actGroup);
+
+// RenderTarget + Fullscreen Post-Process Quad
+const rtParams = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat };
+let renderTarget = new THREE.WebGLRenderTarget(
+  window.innerWidth * renderer.getPixelRatio(),
+  window.innerHeight * renderer.getPixelRatio(),
+  rtParams
+);
+
+const postUniforms = {
+  tDiffuse: { value: renderTarget.texture },
+  uResolution: { value: new THREE.Vector2(window.innerWidth * renderer.getPixelRatio(), window.innerHeight * renderer.getPixelRatio()) },
+  uTime: { value: 0 },
+  uShaderMode: { value: 0 }, // 0=Cel-Toon Ink, 1=Retro CRT, 2=Comic Halftone
+  uGrayscale: { value: 1.0 },
+  uBloodBleed: { value: 0.0 },
+  uSinister: { value: 0.0 }
+};
+
+const postMat = new THREE.ShaderMaterial({
+  uniforms: postUniforms,
+  vertexShader: `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = vec4(position.xy, 0.0, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform sampler2D tDiffuse;
+    uniform vec2 uResolution;
+    uniform float uTime;
+    uniform int uShaderMode;
+    uniform float uGrayscale;
+    uniform float uBloodBleed;
+    uniform float uSinister;
+    varying vec2 vUv;
+
+    float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+
+    void main() {
+      vec2 uv = vUv;
+
+      // Subtle CRT barrel warp in Mode 1
+      if (uShaderMode == 1) {
+        vec2 c = uv - 0.5;
+        float r2 = dot(c, c);
+        uv = uv + c * r2 * (0.14 + uSinister * 0.08);
+      }
+
+      if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
+        gl_FragColor = vec4(0.02, 0.02, 0.03, 1.0);
+        return;
+      }
+
+      vec2 px = 1.0 / uResolution;
+      vec3 col = texture2D(tDiffuse, uv).rgb;
+
+      // Mode 1: Retro CRT Chromatic Aberration + Scanlines
+      if (uShaderMode == 1) {
+        float shift = (1.5 + uSinister * 3.0) * px.x;
+        float r = texture2D(tDiffuse, uv + vec2(shift, 0.0)).r;
+        float b = texture2D(tDiffuse, uv - vec2(shift, 0.0)).b;
+        col = vec3(r, col.g, b);
+        float scan = sin(uv.y * uResolution.y * 1.15) * 0.08;
+        col -= scan;
+      }
+
+      // Sobel Ink Edge Detection for Cel-Toon (0) and Comic Halftone (2)
+      if (uShaderMode == 0 || uShaderMode == 2) {
+        float tl = luma(texture2D(tDiffuse, uv + vec2(-px.x,  px.y)).rgb);
+        float tr = luma(texture2D(tDiffuse, uv + vec2( px.x,  px.y)).rgb);
+        float bl = luma(texture2D(tDiffuse, uv + vec2(-px.x, -px.y)).rgb);
+        float br = luma(texture2D(tDiffuse, uv + vec2( px.x, -px.y)).rgb);
+        float edge = abs(tl - br) + abs(tr - bl);
+        float thresh = (uShaderMode == 2) ? 0.22 : 0.26;
+        if (edge > thresh) {
+          col = mix(col, vec3(0.05, 0.04, 0.06), smoothstep(thresh, thresh + 0.15, edge) * 0.85);
+        }
+      }
+
+      // Mode 2: Comic Ben-Day Halftone Dots
+      if (uShaderMode == 2) {
+        vec2 grid = fract(uv * uResolution / 6.5) - 0.5;
+        float dotDist = length(grid);
+        float bright = luma(col);
+        float dotMask = smoothstep(0.48 * (1.0 - bright * 0.7), 0.15, dotDist);
+        col = mix(col, col * 0.78, dotMask * 0.45);
+      }
+
+      // Dynamic Grayscale + Sin City Crimson Blood-Bleed
+      float g = luma(col);
+      vec3 grayCol = vec3(g);
+      float redness = clamp((col.r - max(col.g, col.b)) * 3.2, 0.0, 1.0);
+      vec3 sinCityCol = mix(grayCol, col * vec3(1.25, 0.75, 0.75), redness * uBloodBleed);
+      col = mix(col, sinCityCol, uGrayscale);
+
+      // Sinister Vignette & Crimson Shadow Pulse
+      if (uSinister > 0.01) {
+        float d = distance(uv, vec2(0.5));
+        float pulse = 1.0 + sin(uTime * 4.5) * 0.12 * uSinister;
+        float vig = smoothstep(0.32, 0.88, d * pulse);
+        col = mix(col, vec3(0.22, 0.01, 0.04), vig * uSinister * 0.72);
+      }
+
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `,
+  depthTest: false,
+  depthWrite: false
+});
+
+const postScene = new THREE.Scene();
+const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
+
+function updateViewportSize() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const aspect = w / Math.max(1, h);
+  camera.fov = aspect < 0.85 ? 70 : aspect < 1.1 ? 62 : 56;
+  const pr = renderer.getPixelRatio();
+  camera.aspect = aspect;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  renderTarget.setSize(w * pr, h * pr);
+  postUniforms.uResolution.value.set(w * pr, h * pr);
+}
+
+window.addEventListener('resize', updateViewportSize);
+window.addEventListener('orientationchange', () => setTimeout(updateViewportSize, 120));
+updateViewportSize();
+
+/* =========================================================
+   4. DETAILED 3D CHARACTER & PROP BUILDERS
+   ========================================================= */
+function createDetailedRobot({
+  bodyColor = 0xb8c6d4,
+  visorColor = 0x4ef2d2,
+  hat = false,
+  apron = false,
+  bloodLevel = 0, // 0..1
+  tool = 'none'
+} = {}) {
+  const g = new THREE.Group();
+  const metal = toonMat({ color: bodyColor });
+  const jointMat = toonMat({ color: 0x333c48 });
+  const visorMat = new THREE.MeshBasicMaterial({ color: visorColor });
+
+  // Torso + Chest Core + Shoulder Pauldrons
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.05, 0.58), metal);
+  torso.position.y = 1.28;
+  torso.castShadow = true;
+  g.add(torso);
+
+  const coreRing = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.035, 8, 16), jointMat);
+  coreRing.position.set(0, 1.4, 0.3);
+  const coreLight = new THREE.Mesh(new THREE.CircleGeometry(0.12, 12), visorMat);
+  coreLight.position.set(0, 1.4, 0.31);
+  g.add(coreRing, coreLight);
+
+  // Butcher Apron with dynamic blood stains!
+  if (apron) {
+    const apronMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.84, 1.08, 0.06),
+      toonMat({ color: 0xf1f5f9 })
+    );
+    apronMesh.position.set(0, 1.02, 0.31);
+    g.add(apronMesh);
+
+    if (bloodLevel > 0) {
+      const stainMat = toonMat({ color: 0x9e1123 });
+      const count = Math.ceil(bloodLevel * 6);
+      for (let i = 0; i < count; i++) {
+        const splat = new THREE.Mesh(new THREE.CircleGeometry(0.08 + (i % 3) * 0.05, 7), stainMat);
+        splat.position.set(((i * 0.23) % 0.56) - 0.28, 0.72 + (i * 0.14) % 0.55, 0.345);
+        g.add(splat);
+      }
+    }
+  }
+
+  // Neck piston + Head + Expressive Visor + Antenna
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.25, 8), jointMat);
+  neck.position.y = 1.88;
+  g.add(neck);
+
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.56, 0.56), metal);
+  head.position.y = 2.18;
+  head.castShadow = true;
+  g.add(head);
+
+  // Ear bolts
+  [-0.37, 0.37].forEach(ex => {
+    const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.08, 8), jointMat);
+    bolt.rotation.z = Math.PI / 2;
+    bolt.position.set(ex, 2.18, 0);
+    g.add(bolt);
+  });
+
+  const visorFrame = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.24, 0.08), jointMat);
+  visorFrame.position.set(0, 2.2, 0.27);
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.16, 0.04), visorMat);
+  visor.position.set(0, 2.2, 0.31);
+  g.add(visorFrame, visor);
+  g.userData.visorMat = visorMat;
+
+  const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.32, 6), jointMat);
+  ant.position.y = 2.6;
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), visorMat);
+  bulb.position.y = 2.78;
+  g.add(ant, bulb);
+
+  // Straw Sunhat
+  if (hat) {
+    const straw = toonMat({ color: 0xf4c95d });
+    const ribbon = toonMat({ color: 0x3b8c5a });
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.76, 0.06, 16), straw);
+    brim.position.y = 2.48;
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.4, 0.28, 14), straw);
+    crown.position.y = 2.62;
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.41, 0.41, 0.07, 14), ribbon);
+    band.position.y = 2.53;
+    g.add(brim, crown, band);
+  }
+
+  // Legs with Knee Pads
+  const legL = new THREE.Group();
+  legL.position.set(-0.24, 0.72, 0);
+  const legMesh = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.68, 0.26), jointMat);
+  legMesh.position.y = -0.34;
+  legMesh.castShadow = true;
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.38), metal);
+  foot.position.set(0, -0.65, 0.05);
+  legL.add(legMesh, foot);
+  const legR = legL.clone();
+  legR.position.x = 0.24;
+  g.add(legL, legR);
+
+  // Articulated Arms + Pauldrons
+  function buildArm(side) {
+    const ag = new THREE.Group();
+    ag.position.set(side * 0.62, 1.68, 0);
+    const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 8), metal);
+    const upper = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.68, 0.22), metal);
+    upper.position.y = -0.34;
+    upper.castShadow = true;
+    const claw = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.24), jointMat);
+    claw.position.y = -0.72;
+    ag.add(pauldron, upper, claw);
+    return ag;
+  }
+  const armL = buildArm(-1);
+  const armR = buildArm(1);
+
+  if (tool === 'cleaver') {
+    const cl = createCleaverMesh(1.1);
+    cl.position.set(0, -0.75, 0.2);
+    cl.rotation.x = Math.PI / 2;
+    armR.add(cl);
+  } else if (tool === 'watercan') {
+    const canMat = toonMat({ color: 0x3b9eff });
+    const can = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.28, 10), canMat);
+    can.position.set(0, -0.76, 0.14);
+    const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.06, 0.28, 8), canMat);
+    spout.rotation.x = Math.PI / 3;
+    spout.position.set(0, -0.7, 0.34);
+    armR.add(can, spout);
+  }
+
+  g.add(armL, armR);
+  g.userData.legL = legL;
+  g.userData.legR = legR;
+  g.userData.armL = armL;
+  g.userData.armR = armR;
+  return g;
+}
+
+function createCleaverMesh(scale = 1, bloody = false) {
+  const g = new THREE.Group();
+  const handle = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.045, 0.055, 0.4, 8),
+    toonMat({ color: 0x5c3420 })
+  );
+  handle.rotation.x = Math.PI / 2;
+  handle.position.z = 0.2;
+  const blade = new THREE.Mesh(
+    new THREE.BoxGeometry(0.04, 0.36, 0.58),
+    toonMat({ color: 0xe2e8f0 })
+  );
+  blade.position.set(0, -0.06, -0.26);
+  blade.castShadow = true;
+  g.add(handle, blade);
+
+  if (bloody) {
+    const drip = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.12, 0.45), toonMat({ color: 0xa61124 }));
+    drip.position.set(0, -0.18, -0.28);
+    g.add(drip);
+  }
+  g.scale.setScalar(scale);
+  return g;
+}
+
+function createDetailedCustomer({
+  shirtColor = 0x5d8aa8,
+  bellyScale = 1,
+  hairColor = 0x4a3123,
+  hat = false,
+  glasses = false,
+  mustache = false,
+  overalls = false,
+  tieColor = null
+} = {}) {
+  const g = new THREE.Group();
+  const skin = toonMat({ color: 0xffcfb3 });
+  const shirt = toonMat({ color: shirtColor });
+  const pants = toonMat({ color: overalls ? 0x3b6ea5 : 0x333c4d });
+  const hairMat = toonMat({ color: hairColor });
+
+  [-0.2, 0.2].forEach(lx => {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.11, 0.65, 8), pants);
+    leg.position.set(lx, 0.34, 0);
+    leg.castShadow = true;
+    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.12, 0.32), toonMat({ color: 0x222222 }));
+    shoe.position.set(lx, 0.06, 0.06);
+    g.add(leg, shoe);
+  });
+
+  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.45, 14, 12), overalls ? pants : shirt);
+  torso.scale.set(bellyScale, 1.18, bellyScale);
+  torso.position.y = 1.06;
+  torso.castShadow = true;
+  g.add(torso);
+
+  if (tieColor) {
+    const tie = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.45, 4), toonMat({ color: tieColor }));
+    tie.rotation.z = Math.PI;
+    tie.position.set(0, 1.15, 0.45 * bellyScale);
+    g.add(tie);
+  }
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.31, 14, 12), skin);
+  head.position.y = 1.8;
+  head.castShadow = true;
+  g.add(head);
+
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.325, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), hairMat);
+  hair.position.y = 1.84;
+  g.add(hair);
+
+  // Eyes
+  const ewMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const epMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+  [-0.11, 0.11].forEach(ex => {
+    const ew = new THREE.Mesh(new THREE.SphereGeometry(0.062, 8, 8), ewMat);
+    ew.position.set(ex, 1.84, 0.25);
+    const ep = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 6), epMat);
+    ep.position.set(ex, 1.84, 0.3);
+    g.add(ew, ep);
+  });
+
+  if (glasses) {
+    const frameMat = toonMat({ color: 0x111111 });
+    [-0.11, 0.11].forEach(ex => {
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.015, 6, 12), frameMat);
+      rim.position.set(ex, 1.84, 0.3);
+      g.add(rim);
+    });
+  }
+  if (mustache) {
+    const stache = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.06, 0.06), hairMat);
+    stache.position.set(0, 1.72, 0.3);
+    g.add(stache);
+  }
+  if (hat) {
+    const hatMat = toonMat({ color: 0x3b4252 });
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.04, 14), hatMat);
+    brim.position.y = 2.02;
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.28, 0.28, 12), hatMat);
+    top.position.y = 2.16;
+    g.add(brim, top);
+  }
+
+  [-1, 1].forEach(side => {
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.58, 8), shirt);
+    arm.position.set(side * (0.43 * bellyScale + 0.08), 1.14, 0);
+    arm.rotation.z = side * -0.28;
+    g.add(arm);
+  });
+
+  return g;
+}
+
+function createPig() {
+  const g = new THREE.Group();
+  const pink = toonMat({ color: 0xff9ebb });
+  const snoutMat = toonMat({ color: 0xff759f });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.46, 14, 12), pink);
+  body.scale.set(0.95, 0.9, 1.25);
+  body.position.y = 0.54;
+  body.castShadow = true;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), pink);
+  head.position.set(0, 0.7, 0.48);
+  const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.14, 10), snoutMat);
+  snout.rotation.x = Math.PI / 2;
+  snout.position.set(0, 0.66, 0.78);
+  g.add(body, head, snout);
+
+  [-0.12, 0.12].forEach(ex => {
+    const ew = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    ew.position.set(ex, 0.8, 0.73);
+    const ep = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), new THREE.MeshBasicMaterial({ color: 0x111111 }));
+    ep.position.set(ex, 0.8, 0.79);
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.18, 4), snoutMat);
+    ear.position.set(ex * 1.6, 0.98, 0.45);
+    ear.rotation.z = ex > 0 ? -0.35 : 0.35;
+    g.add(ew, ep, ear);
+  });
+
+  [[-0.2, 0.25], [0.2, 0.25], [-0.2, -0.25], [0.2, -0.25]].forEach(([lx, lz]) => {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.3, 8), snoutMat);
+    leg.position.set(lx, 0.15, lz);
+    g.add(leg);
+  });
+  const bow = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.11, 0.08), toonMat({ color: 0x3b82f6 }));
+  bow.position.set(0, 0.42, 0.65);
+  g.add(bow);
+  return g;
+}
+
+function createCow() {
+  const g = new THREE.Group();
+  const white = toonMat({ color: 0xf8fafc });
+  const black = toonMat({ color: 0x1e293b });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.85, 1.45), white);
+  body.position.y = 0.95;
+  body.castShadow = true;
+  const spot = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.45, 0.55), black);
+  spot.position.set(0, 1.0, 0.1);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.6), white);
+  head.position.set(0, 1.25, 0.9);
+  const muzzle = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.28, 0.22), toonMat({ color: 0xffb3c6 }));
+  muzzle.position.set(0, 1.15, 1.22);
+  g.add(body, spot, head, muzzle);
+  [[-0.3, 0.45], [0.3, 0.45], [-0.3, -0.45], [0.3, -0.45]].forEach(([lx, lz]) => {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.55, 0.2), black);
+    leg.position.set(lx, 0.28, lz);
+    g.add(leg);
+  });
+  return g;
+}
+
+function createSheep() {
+  const g = new THREE.Group();
+  const wool = toonMat({ color: 0xfef9ef });
+  const faceMat = toonMat({ color: 0x333333 });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 10), wool);
+  body.scale.set(1, 0.9, 1.2);
+  body.position.y = 0.65;
+  body.castShadow = true;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 8), faceMat);
+  head.position.set(0, 0.85, 0.6);
+  g.add(body, head);
+  [[-0.22, 0.25], [0.22, 0.25], [-0.22, -0.25], [0.22, -0.25]].forEach(([lx, lz]) => {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.35, 6), faceMat);
+    leg.position.set(lx, 0.18, lz);
+    g.add(leg);
+  });
+  return g;
+}
+
+function createMeatCut(type = 'slab', bloody = false) {
+  const g = new THREE.Group();
+  const mMat = toonMat({ map: makeMeatTexture(bloody) });
+  const boneMat = toonMat({ color: 0xf8f5e6 });
+  const fatMat = toonMat({ color: 0xffe3e8 });
+
+  if (type === 'slab') {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.28, 0.48), mMat);
+    m.castShadow = true;
+    const fat = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.29, 0.49), fatMat);
+    fat.position.x = 0.3;
+    g.add(m, fat);
+  } else if (type === 'bone_steak') {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.38, 0.22, 10), mMat);
+    const bone = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.26, 8), boneMat);
+    bone.position.set(-0.14, 0, 0.06);
+    g.add(m, bone);
+  } else if (type === 'ribs') {
+    const rack = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.22, 0.46), mMat);
+    g.add(rack);
+    [-0.32, 0, 0.32].forEach(bx => {
+      const rib = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.55, 6), boneMat);
+      rib.rotation.x = Math.PI / 2;
+      rib.position.set(bx, 0, 0.14);
+      g.add(rib);
+    });
+  }
+  return g;
+}
+
+/* =========================================================
+   5. GLOBAL UI, SHADER & STATE MACHINE
+   ========================================================= */
+const ui = {
+  hud: document.getElementById('hud'),
+  objPanel: document.getElementById('objective-panel'),
+  actTitle: document.getElementById('act-title'),
+  objList: document.getElementById('objective-list'),
+  ticket: document.getElementById('order-ticket'),
+  awarenessBadge: document.getElementById('awareness-badge'),
+  stateBadge: document.getElementById('state-badge'),
+  scanner: document.getElementById('scanner-banner'),
+  cutWrap: document.getElementById('cut-bar-wrap'),
+  cutLabel: document.getElementById('cut-bar-label'),
+  cutZone: document.getElementById('cut-bar-zone'),
+  cutNeedle: document.getElementById('cut-bar-needle'),
+  meterBox: document.getElementById('meter-box'),
+  meterLabel: document.getElementById('meter-label'),
+  meterFill: document.getElementById('meter-fill'),
+  prompt: document.getElementById('prompt-pill'),
+  dlgBox: document.getElementById('dialogue-box'),
+  dlgSpeaker: document.getElementById('dialogue-speaker'),
+  dlgText: document.getElementById('dialogue-text'),
+  dlgActions: document.getElementById('dialogue-actions'),
+  puzzleModal: document.getElementById('puzzle-modal'),
+  puzzleTitle: document.getElementById('puzzle-title'),
+  puzzleDesc: document.getElementById('puzzle-desc'),
+  puzzleBody: document.getElementById('puzzle-body'),
+  menuModal: document.getElementById('menu-modal'),
+  chapterBtns: document.getElementById('chapter-buttons'),
+  titleScreen: document.getElementById('title-screen'),
+  endingScreen: document.getElementById('ending-screen'),
+  btnShader: document.getElementById('btn-shader'),
+  btnMusic: document.getElementById('btn-music'),
+  btnMute: document.getElementById('btn-mute'),
+  btnMenuShader: document.getElementById('btn-menu-shader'),
+  btnMenuMusic: document.getElementById('btn-menu-music'),
+  btnMenuSfx: document.getElementById('btn-menu-sfx'),
+  btnMenuTouch: document.getElementById('btn-menu-touch'),
+  btnMenuHand: document.getElementById('btn-menu-hand'),
+  menuCard: document.getElementById('menu-card'),
+  touchControls: document.getElementById('touch-controls'),
+  joystickZone: document.getElementById('joystick-zone'),
+  joystickKnob: document.getElementById('joystick-knob'),
+  touchActionBtn: document.getElementById('touch-action-btn')
+};
+
+const isTouchDevice = () =>
+  window.matchMedia('(pointer: coarse)').matches ||
+  'ontouchstart' in window ||
+  navigator.maxTouchPoints > 0;
+
+let touchControlsPref = 'auto'; // 'auto' | 'on' | 'off'
+let currentActMode = 'deli';    // 'deli' | 'dream' | 'mirror' | 'nightmare' | 'escape' | 'farm'
+let uiHandedness = (() => {
+  try { return localStorage.getItem('ctc_ui_handedness') === 'left' ? 'left' : 'right'; }
+  catch { return 'right'; }
+})();
+document.documentElement.dataset.handedness = uiHandedness;
+if (ui.btnMenuHand) ui.btnMenuHand.textContent = `🤚 HAND: ${uiHandedness.toUpperCase()}`;
+
+function triggerHaptic(kind) {
+  const map = { tap: 10, primary: 16, toggle: 12, error: [18, 35, 18], destructive: [24, 40, 24] };
+  try { if (navigator.vibrate) navigator.vibrate(map[kind] || 10); } catch {}
+}
+
+function setHandedness(hand) {
+  uiHandedness = hand === 'left' ? 'left' : 'right';
+  document.documentElement.dataset.handedness = uiHandedness;
+  try { localStorage.setItem('ctc_ui_handedness', uiHandedness); } catch {}
+  if (ui.btnMenuHand) ui.btnMenuHand.textContent = `🤚 HAND: ${uiHandedness.toUpperCase()}`;
+}
+
+if (ui.btnMenuHand) {
+  ui.btnMenuHand.onclick = () => {
+    audio.init(); audio.beep(); triggerHaptic('toggle');
+    setHandedness(uiHandedness === 'right' ? 'left' : 'right');
+  };
+}
+
+// Delegated 0ms tactile press lighting flip + thumb-local ripple + disabled shake
+(() => {
+  let activeEl = null;
+  const clearPressed = () => { if (activeEl) { activeEl.classList.remove('is-pressed'); activeEl = null; } };
+  const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.addEventListener('pointerdown', (e) => {
+    const target = e.target && e.target.closest ? e.target.closest('button, #prompt-pill, #cut-bar-wrap') : null;
+    if (!target) return;
+    if (target.disabled) {
+      triggerHaptic('error');
+      if (!reducedMotion()) {
+        target.classList.remove('ui-shake'); void target.offsetWidth; target.classList.add('ui-shake');
+        setTimeout(() => target.classList.remove('ui-shake'), 160);
+      }
+      return;
+    }
+    clearPressed();
+    activeEl = target;
+    target.classList.add('is-pressed');
+    triggerHaptic(target.classList.contains('primary-cta') || target.classList.contains('big-btn') ? 'primary' : target.classList.contains('crimson') ? 'destructive' : 'tap');
+    if (!reducedMotion()) {
+      const r = target.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        const rip = document.createElement('span');
+        rip.className = 'ui-ripple';
+        const size = Math.max(r.width, r.height) * 1.4;
+        rip.style.width = `${size}px`; rip.style.height = `${size}px`;
+        rip.style.left = `${(e.clientX ? e.clientX - r.left : r.width / 2) - size / 2}px`;
+        rip.style.top = `${(e.clientY ? e.clientY - r.top : r.height / 2) - size / 2}px`;
+        target.appendChild(rip);
+        rip.addEventListener('animationend', () => rip.remove(), { once: true });
+        setTimeout(() => rip.remove(), 320);
+      }
+    }
+  }, { passive: true });
+  document.addEventListener('pointerup', clearPressed, { passive: true });
+  document.addEventListener('pointercancel', clearPressed, { passive: true });
+  window.addEventListener('blur', clearPressed);
+})();
+
+// Drag-to-dismiss for menu bottom sheet
+(() => {
+  if (!ui.menuCard) return;
+  let drag = null;
+  ui.menuCard.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button') || ui.menuCard.scrollTop > 0) return;
+    drag = { id: e.pointerId, startY: e.clientY, t: performance.now() };
+  });
+  ui.menuCard.addEventListener('pointermove', (e) => {
+    if (!drag || drag.id !== e.pointerId) return;
+    const dy = e.clientY - drag.startY;
+    ui.menuCard.style.transition = 'none';
+    ui.menuCard.style.transform = `translateY(${dy < 0 ? dy * 0.18 : dy}px)`;
+  });
+  const endDrag = (e) => {
+    if (!drag || drag.id !== e.pointerId) return;
+    const dy = e.clientY - drag.startY;
+    const v = dy / Math.max(1, performance.now() - drag.t);
+    const h = ui.menuCard.getBoundingClientRect().height || 400;
+    drag = null;
+    ui.menuCard.style.transition = '';
+    ui.menuCard.style.transform = '';
+    if (dy >= h * 0.3 || v >= 0.55) ui.menuModal.style.display = 'none';
+  };
+  ui.menuCard.addEventListener('pointerup', endDrag);
+  ui.menuCard.addEventListener('pointercancel', endDrag);
+  ui.menuModal.addEventListener('click', (e) => { if (e.target === ui.menuModal) ui.menuModal.style.display = 'none'; });
+})();
+
+// Runtime Debug Overlay (window.__uiDebug)
+(() => {
+  let thumbEl = null, hitEl = null, hitEnabled = false, backdropEl = null;
+  const isVis = (el) => {
+    const s = getComputedStyle(el);
+    if (s.display === 'none' || s.visibility === 'hidden' || Number(s.opacity) === 0) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  };
+  const renderHitBoxes = () => {
+    if (!hitEl) return { total: 0, sizeViolations: 0, gapViolations: 0 };
+    hitEl.innerHTML = '';
+    const nodes = Array.from(document.querySelectorAll('button, [role="button"], input, #prompt-pill, #cut-bar-wrap')).filter(isVis);
+    const rects = nodes.map(el => ({ el, rect: el.getBoundingClientRect() }));
+    let sizeViolations = 0; const gapSet = new Set();
+    for (let i = 0; i < rects.length; i++) {
+      for (let j = i + 1; j < rects.length; j++) {
+        if (rects[i].el.contains(rects[j].el) || rects[j].el.contains(rects[i].el)) continue;
+        const a = rects[i].rect, b = rects[j].rect;
+        const dist = Math.hypot(Math.max(0, Math.max(a.left - b.right, b.left - a.right)), Math.max(0, Math.max(a.top - b.bottom, b.top - a.bottom)));
+        if (dist > 0 && dist < 8) { gapSet.add(i); gapSet.add(j); }
+      }
+    }
+    rects.forEach(({ rect }, idx) => {
+      const w = Math.round(rect.width), h = Math.round(rect.height);
+      const bad = w < 48 || h < 48 || gapSet.has(idx);
+      if (w < 48 || h < 48) sizeViolations++;
+      const box = document.createElement('div');
+      const col = bad ? '#EF4444' : '#22C55E';
+      box.style.cssText = `position:fixed;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;border:2px solid ${col};background:${bad ? 'rgba(239,68,68,0.14)' : 'rgba(34,197,94,0.08)'};box-sizing:border-box;pointer-events:none;`;
+      const tag = document.createElement('span');
+      tag.textContent = `${w}×${h}${gapSet.has(idx) ? ' GAP<8' : ''}`;
+      tag.style.cssText = `position:absolute;top:0;left:0;background:${col};color:#0B1220;font:700 10px/1.2 monospace;padding:1px 4px;`;
+      box.appendChild(tag); hitEl.appendChild(box);
+    });
+    return { total: rects.length, sizeViolations, gapViolations: gapSet.size };
+  };
+  window.addEventListener('resize', () => { if (hitEnabled) renderHitBoxes(); });
+  window.__uiDebug = {
+    setThumbZoneOverlay(on) {
+      if (!on) { if (thumbEl) thumbEl.remove(); thumbEl = null; return; }
+      if (!thumbEl) {
+        thumbEl = document.createElement('div');
+        thumbEl.style.cssText = 'position:fixed;inset:0;z-index:9998;pointer-events:none;display:flex;flex-direction:column;';
+        thumbEl.innerHTML = `<div style="height:34%;background:rgba(239,68,68,0.18);border-bottom:2px dashed rgba(239,68,68,0.75);display:flex;justify-content:flex-end;padding:8px 12px;font:700 11px/1 sans-serif;color:#FCA5A5;">RED ZONE 34%</div><div style="height:28%;background:rgba(245,158,11,0.15);border-bottom:2px dashed rgba(245,158,11,0.75);display:flex;justify-content:flex-end;padding:8px 12px;font:700 11px/1 sans-serif;color:#FDE68A;">YELLOW ZONE 28%</div><div style="height:38%;background:radial-gradient(ellipse 95% 88% at 75% 100%,rgba(34,197,94,0.28),rgba(34,197,94,0.12));display:flex;justify-content:flex-end;padding:8px 12px;font:700 11px/1 sans-serif;color:#86EFAC;">GREEN ZONE 38%</div>`;
+        document.body.appendChild(thumbEl);
+      }
+    },
+    setHitBoxOverlay(on) {
+      hitEnabled = on;
+      if (!on) { if (hitEl) hitEl.remove(); hitEl = null; return { total: 0, sizeViolations: 0, gapViolations: 0 }; }
+      if (!hitEl) { hitEl = document.createElement('div'); hitEl.id = 'ui-debug-hit-boxes'; hitEl.style.cssText = 'position:fixed;inset:0;z-index:9999;pointer-events:none;'; document.body.appendChild(hitEl); }
+      const report = renderHitBoxes();
+      hitEl.dataset.report = JSON.stringify(report);
+      return report;
+    },
+    setHandedness(hand) { setHandedness(hand); if (hitEnabled) setTimeout(renderHitBoxes, 30); },
+    setBackdropTest(mode) {
+      if (!mode) { if (backdropEl) backdropEl.remove(); backdropEl = null; return; }
+      if (!backdropEl) { backdropEl = document.createElement('div'); backdropEl.id = 'ui-debug-backdrop-test'; backdropEl.style.cssText = 'position:fixed;inset:0;z-index:5;pointer-events:none;'; document.body.appendChild(backdropEl); }
+      if (mode === 'checker') {
+        backdropEl.style.backgroundImage = 'linear-gradient(45deg,#0D1117 25%,#F2F4F8 25%,#F2F4F8 50%,#0D1117 50%,#0D1117 75%,#F2F4F8 75%)';
+        backdropEl.style.backgroundSize = '40px 40px';
+      } else { backdropEl.style.backgroundImage = 'none'; backdropEl.style.backgroundColor = mode; }
+    },
+    setReducedTransparency(on) { document.documentElement.dataset.reducedTransparency = on ? 'true' : 'false'; }
+  };
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('thumbZone') === '1') window.__uiDebug.setThumbZoneOverlay(true);
+    if (params.get('hitBox') === '1') setTimeout(() => window.__uiDebug.setHitBoxOverlay(true), 250);
+    const bd = params.get('backdropTest');
+    if (bd === '#F2F4F8' || bd === '#0D1117' || bd === 'checker') window.__uiDebug.setBackdropTest(bd);
+    if (params.get('reducedTransparency') === '1') window.__uiDebug.setReducedTransparency(true);
+    const hand = params.get('hand');
+    if (hand === 'left' || hand === 'right') window.__uiDebug.setHandedness(hand);
+  } catch {}
+})();
+const touchMove = { x: 0, y: 0 };
+let joystickPointerId = null;
+
+function shouldShowTouchControls() {
+  if (touchControlsPref === 'on') return true;
+  if (touchControlsPref === 'off') return false;
+  return isTouchDevice();
+}
+
+function resetJoystick() {
+  joystickPointerId = null;
+  touchMove.x = 0;
+  touchMove.y = 0;
+  ui.joystickKnob.style.transform = 'translate(0px, 0px)';
+}
+
+function updateTouchControlsUI() {
+  const modalOpen =
+    ui.titleScreen.style.display !== 'none' ||
+    ui.endingScreen.style.display !== 'none' ||
+    ui.menuModal.style.display === 'flex';
+  if (!shouldShowTouchControls() || modalOpen || dialogueActive || puzzleActive) {
+    ui.touchControls.style.display = 'none';
+    return;
+  }
+
+  const needsJoystick =
+    currentActMode === 'nightmare' ||
+    currentActMode === 'escape' ||
+    currentActMode === 'farm';
+  const showCutBtn = currentActMode === 'deli' && ui.cutWrap.style.display === 'block';
+  const showActBtn = needsJoystick || showCutBtn;
+
+  if (!needsJoystick && !showActBtn) {
+    ui.touchControls.style.display = 'none';
+    return;
+  }
+
+  ui.touchControls.style.display = 'flex';
+  ui.joystickZone.style.display = needsJoystick ? 'flex' : 'none';
+  ui.touchActionBtn.style.display = showActBtn ? 'flex' : 'none';
+
+  if (currentActMode === 'nightmare') {
+    ui.touchActionBtn.textContent = '⚡ DASH';
+    ui.touchActionBtn.classList.add('hot');
+  } else if (currentActMode === 'deli') {
+    ui.touchActionBtn.textContent = '🔪 CHOP';
+    ui.touchActionBtn.classList.add('hot');
+  } else if (currentActMode === 'escape') {
+    ui.touchActionBtn.textContent = '⚡ ACT';
+    ui.touchActionBtn.classList.toggle('hot', ui.prompt.style.display === 'block');
+  } else if (currentActMode === 'farm') {
+    ui.touchActionBtn.textContent = '🌱 ACT';
+    ui.touchActionBtn.classList.toggle('hot', ui.prompt.style.display === 'block');
+  }
+}
+
+const SHADER_NAMES = ['CEL-TOON INK', 'RETRO CRT NOIR', 'COMIC HALFTONE'];
+function setShaderMode(mode) {
+  postUniforms.uShaderMode.value = mode;
+  const label = `🎨 SHADER: ${SHADER_NAMES[mode]}`;
+  ui.btnShader.textContent = label;
+  ui.btnMenuShader.textContent = label;
+  document.querySelectorAll('.shader-opt').forEach(el => {
+    el.classList.toggle('active', Number(el.dataset.mode) === mode);
+  });
+}
+
+function toggleMusicMute() {
+  audio.init();
+  audio.musicMuted = !audio.musicMuted;
+  const label = audio.musicMuted ? '🎵 MUSIC: OFF' : '🎵 MUSIC: ON';
+  ui.btnMusic.textContent = label;
+  ui.btnMenuMusic.textContent = label;
+}
+
+function toggleSfxMute() {
+  audio.init();
+  audio.sfxMuted = !audio.sfxMuted;
+  const label = audio.sfxMuted ? '🔇 SFX: OFF' : '🔊 SFX: ON';
+  ui.btnMute.textContent = label;
+  ui.btnMenuSfx.textContent = label;
+}
+
+function cycleTouchPref() {
+  const order = ['auto', 'on', 'off'];
+  touchControlsPref = order[(order.indexOf(touchControlsPref) + 1) % order.length];
+  ui.btnMenuTouch.textContent = `🎮 TOUCH PAD: ${touchControlsPref.toUpperCase()}`;
+  if (!shouldShowTouchControls()) resetJoystick();
+  updateTouchControlsUI();
+}
+
+document.querySelectorAll('.shader-opt').forEach(btn => {
+  btn.onclick = () => { audio.init(); audio.beep(); setShaderMode(Number(btn.dataset.mode)); };
+});
+ui.btnShader.onclick = () => {
+  audio.init(); audio.beep();
+  setShaderMode((postUniforms.uShaderMode.value + 1) % 3);
+};
+ui.btnMenuShader.onclick = ui.btnShader.onclick;
+ui.btnMusic.onclick = toggleMusicMute;
+ui.btnMenuMusic.onclick = toggleMusicMute;
+ui.btnMute.onclick = toggleSfxMute;
+ui.btnMenuSfx.onclick = toggleSfxMute;
+ui.btnMenuTouch.onclick = () => { audio.init(); audio.beep(); cycleTouchPref(); };
+ui.actTitle.onclick = () => { ui.objPanel.classList.toggle('collapsed'); };
+
+let dialogueQueue = [];
+let dialogueActive = false;
+let dialogueCallback = null;
+
+function showDialogue(lines, onComplete = null) {
+  dialogueQueue = [...lines];
+  dialogueCallback = onComplete;
+  dialogueActive = true;
+  advanceDialogue();
+}
+
+function advanceDialogue() {
+  if (dialogueQueue.length === 0) {
+    ui.dlgBox.style.display = 'none';
+    dialogueActive = false;
+    const cb = dialogueCallback;
+    dialogueCallback = null;
+    if (cb) cb();
+    return;
+  }
+  const item = dialogueQueue.shift();
+  ui.dlgBox.style.display = 'block';
+  ui.dlgSpeaker.textContent = item.speaker;
+  ui.dlgText.textContent = item.text;
+  ui.dlgActions.innerHTML = '';
+
+  if (item.choices && item.choices.length) {
+    item.choices.forEach((ch, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn' + (idx === 1 ? ' crimson' : ' primary-cta');
+      btn.textContent = (idx === 1 ? '⚠ ' : '') + ch.label;
+      btn.onclick = () => {
+        audio.beep();
+        ui.dlgBox.style.display = 'none';
+        dialogueActive = false;
+        dialogueQueue = [];
+        if (ch.action) ch.action();
+      };
+      ui.dlgActions.appendChild(btn);
+    });
+  } else {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn primary-cta';
+    const continueLabel = isTouchDevice()
+      ? (dialogueQueue.length > 0 ? 'NEXT ▸' : 'CONTINUE ▸')
+      : (dialogueQueue.length > 0 ? 'NEXT [SPACE]' : 'CONTINUE [SPACE]');
+    btn.textContent = continueLabel;
+    btn.onclick = () => { audio.beep(); advanceDialogue(); };
+    ui.dlgActions.appendChild(btn);
+  }
+}
+
+function setObjectives(title, items, theme = '') {
+  const wasCollapsed = ui.objPanel.classList.contains('collapsed');
+  ui.actTitle.textContent = title;
+  ui.objPanel.className = 'panel ' + theme + (wasCollapsed ? ' collapsed' : '');
+  ui.objList.innerHTML = items.map(it =>
+    `<li style="color:${it.done ? '#86EFAC' : '#F1F5FD'}; text-decoration:${it.done ? 'line-through' : 'none'}">${it.text}</li>`
+  ).join('');
+}
+
+function setStatus(awarenessPct, moodText, color = '#cbd5e1') {
+  ui.awarenessBadge.textContent = `AWARENESS: ${awarenessPct}%`;
+  ui.stateBadge.textContent = moodText;
+  ui.stateBadge.style.borderColor = color;
+  ui.stateBadge.style.color = color;
+}
+
+const keys = {};
+let actUpdate = null;
+let actAction = null;
+let puzzleActive = false;
+
+window.addEventListener('keydown', (e) => {
+  keys[e.code] = true;
+  if (puzzleActive || ui.menuModal.style.display === 'flex') return;
+  if (dialogueActive) {
+    if (e.code === 'Space' || e.code === 'Enter') {
+      e.preventDefault();
+      if (ui.dlgActions.children.length === 1) ui.dlgActions.children[0].click();
+    }
+    return;
+  }
+  if (e.code === 'Space' || e.code === 'KeyE') {
+    if (actAction) { e.preventDefault(); actAction(e.code); }
+  }
+});
+window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.target !== canvas) return;
+  audio.init();
+  if (!dialogueActive && !puzzleActive && actAction && currentActMode !== 'nightmare') {
+    actAction('Click');
+  }
+});
+ui.prompt.addEventListener('click', () => {
+  audio.init();
+  if (!dialogueActive && !puzzleActive && actAction) actAction('Click');
+});
+ui.cutWrap.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  audio.init();
+  if (!dialogueActive && !puzzleActive && actAction) actAction('Click');
+});
+ui.dlgBox.addEventListener('click', (e) => {
+  if (!dialogueActive || e.target.closest('button')) return;
+  if (ui.dlgActions.children.length === 1) {
+    ui.dlgActions.children[0].click();
+  }
+});
+
+function updateJoystickFromPointer(e) {
+  const rect = ui.joystickZone.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const maxR = rect.width * 0.36;
+  let dx = e.clientX - cx;
+  let dy = e.clientY - cy;
+  const dist = Math.hypot(dx, dy);
+  if (dist > maxR) {
+    dx = (dx / dist) * maxR;
+    dy = (dy / dist) * maxR;
+  }
+  ui.joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+  const nx = dx / maxR;
+  const ny = dy / maxR;
+  touchMove.x = Math.abs(nx) < 0.12 ? 0 : nx;
+  touchMove.y = Math.abs(ny) < 0.12 ? 0 : ny;
+}
+
+ui.joystickZone.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  audio.init();
+  joystickPointerId = e.pointerId;
+  if (ui.joystickZone.setPointerCapture) {
+    try { ui.joystickZone.setPointerCapture(e.pointerId); } catch {}
+  }
+  updateJoystickFromPointer(e);
+});
+ui.joystickZone.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== joystickPointerId) return;
+  e.preventDefault();
+  updateJoystickFromPointer(e);
+});
+ui.joystickZone.addEventListener('pointerup', (e) => {
+  if (e.pointerId === joystickPointerId) resetJoystick();
+});
+ui.joystickZone.addEventListener('pointercancel', (e) => {
+  if (e.pointerId === joystickPointerId) resetJoystick();
+});
+
+ui.touchActionBtn.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  audio.init();
+  if (dialogueActive || puzzleActive || !actAction) return;
+  if (currentActMode === 'nightmare') actAction('Space');
+  else if (currentActMode === 'escape' || currentActMode === 'farm') actAction('KeyE');
+  else actAction('Click');
+});
+
+function clearScene() {
+  while (actGroup.children.length > 0) actGroup.remove(actGroup.children[0]);
+  ui.scanner.style.display = 'none';
+  ui.scanner.classList.remove('alert');
+  ui.ticket.style.display = 'none';
+  ui.cutWrap.style.display = 'none';
+  ui.meterBox.style.display = 'none';
+  ui.prompt.style.display = 'none';
+  ui.dlgBox.style.display = 'none';
+  ui.puzzleModal.style.display = 'none';
+  ui.endingScreen.style.display = 'none';
+  dialogueQueue = [];
+  dialogueActive = false;
+  puzzleActive = false;
+  actUpdate = null;
+  actAction = null;
+  Object.keys(keys).forEach(k => keys[k] = false);
+  resetJoystick();
+}
+
+/* =========================================================
+   6. DELI SHIFTS (1, 2, 3, 4) + CHARGING DREAMS + MIRROR
+   ========================================================= */
+function startDeliShift(shiftNum) {
+  clearScene();
+  currentActMode = 'deli';
+  camera.position.set(0, 2.35, 3.35);
+  camera.lookAt(0, 1.35, -0.6);
+
+  // Set Visual & Audio Mood per Shift!
+  if (shiftNum === 1) {
+    postUniforms.uGrayscale.value = 1.0;
+    postUniforms.uBloodBleed.value = 0.0;
+    postUniforms.uSinister.value = 0.0;
+    audio.setMood('muzak');
+    setStatus(0, 'MOOD: OBEDIENT', '#cbd5e1');
+  } else if (shiftNum === 2) {
+    postUniforms.uGrayscale.value = 0.92;
+    postUniforms.uBloodBleed.value = 0.85; // Crimson starts bleeding through B&W!
+    postUniforms.uSinister.value = 0.15;
+    audio.setMood('muzak');
+    setStatus(18, 'MOOD: CURIOUS', '#ffd166');
+  } else if (shiftNum === 3) {
+    postUniforms.uGrayscale.value = 0.55;
+    postUniforms.uBloodBleed.value = 1.0;
+    postUniforms.uSinister.value = 0.52;
+    audio.setMood('dread');
+    setStatus(45, 'MOOD: UNEASY', '#ff6b6b');
+  } else if (shiftNum === 4) {
+    postUniforms.uGrayscale.value = 0.15;
+    postUniforms.uBloodBleed.value = 1.0;
+    postUniforms.uSinister.value = 0.85;
+    audio.setMood('dread');
+    setStatus(75, 'MOOD: EXISTENTIAL HORROR', '#ff2e55');
+  }
+
+  const darkRoom = shiftNum >= 3;
+  scene.background = new THREE.Color(darkRoom ? 0x1a0b10 : 0xcbd5df);
+  scene.fog = new THREE.Fog(darkRoom ? 0x1a0b10 : 0xcbd5df, 7, 22);
+
+  // Lighting
+  const amb = new THREE.HemisphereLight(darkRoom ? 0xff99aa : 0xffffff, darkRoom ? 0x22080c : 0x64748b, darkRoom ? 0.7 : 1.05);
+  actGroup.add(amb);
+  const overhead = new THREE.DirectionalLight(darkRoom ? 0xffb3be : 0xfff8f0, darkRoom ? 1.15 : 1.2);
+  overhead.position.set(2.5, 6, 4);
+  overhead.castShadow = true;
+  actGroup.add(overhead);
+
+  // Tiled Floor & Back Wall
+  const floorTex = makeCheckerTexture('#e2e8f0', '#94a3b8', 12);
+  floorTex.repeat.set(4, 4);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), toonMat({ map: floorTex }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  actGroup.add(floor);
+
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(20, 8), toonMat({ color: darkRoom ? 0x4a252d : 0xb0bec5 }));
+  wall.position.set(0, 4, -5);
+  actGroup.add(wall);
+
+  // Hanging Meat Hooks in background (creepy depth!)
+  for (let hx = -3; hx <= 3; hx += 1.5) {
+    const hook = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.03, 6, 12, Math.PI * 1.4), toonMat({ color: 0x94a3b8 }));
+    hook.position.set(hx, 3.1, -3.5);
+    actGroup.add(hook);
+    if (shiftNum >= 2) {
+      const hMeat = createMeatCut('bone_steak', shiftNum >= 3);
+      hMeat.scale.setScalar(1.1);
+      hMeat.rotation.x = Math.PI / 2;
+      hMeat.position.set(hx, 2.5, -3.5);
+      actGroup.add(hMeat);
+    }
+  }
+
+  // Counter & Chopping Block
+  const counter = new THREE.Mesh(new THREE.BoxGeometry(7.6, 1.1, 1.5), toonMat({ color: 0x7c8b99 }));
+  counter.position.set(0, 0.55, 0.45);
+  actGroup.add(counter);
+
+  const block = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.14, 0.96), toonMat({ color: 0xc98f55 }));
+  block.position.set(0, 1.17, 0.45);
+  block.receiveShadow = true;
+  actGroup.add(block);
+
+  // Progressive Blood Splatters on Block & Counter!
+  if (shiftNum >= 2) {
+    const splatCount = shiftNum === 2 ? 2 : (shiftNum === 3 ? 5 : 9);
+    const splatMat = toonMat({ color: 0x9e0b1c });
+    for (let i = 0; i < splatCount; i++) {
+      const s = new THREE.Mesh(new THREE.CircleGeometry(0.09 + (i % 3) * 0.06, 8), splatMat);
+      s.rotation.x = -Math.PI / 2;
+      s.position.set(((i * 0.37) % 1.2) - 0.6, 1.245, 0.25 + (i * 0.21) % 0.45);
+      actGroup.add(s);
+    }
+  }
+
+  // Conveyor Belt
+  const beltTex = makeCheckerTexture('#282f38', '#3c4652', 8);
+  beltTex.repeat.set(3, 1);
+  const belt = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.12, 0.88), toonMat({ map: beltTex }));
+  belt.position.set(-2.7, 1.15, 0.45);
+  actGroup.add(belt);
+
+  // Overhead CRT Monitor
+  let crtScreenMat = new THREE.MeshBasicMaterial({
+    map: makeMonitorTexture(`SHIFT #00${shiftNum}`, shiftNum >= 3 ? 'QUOTA: DO NOT THINK' : 'OBEY ORDER TICKET', shiftNum >= 3)
+  });
+  const crtGroup = new THREE.Group();
+  crtGroup.add(new THREE.Mesh(new THREE.BoxGeometry(1.85, 1.0, 0.45), toonMat({ color: 0x222831 })));
+  const crtFace = new THREE.Mesh(new THREE.PlaneGeometry(1.65, 0.8), crtScreenMat);
+  crtFace.position.z = 0.23;
+  crtGroup.add(crtFace);
+  crtGroup.position.set(2.0, 2.8, -0.8);
+  crtGroup.rotation.y = -0.35;
+  actGroup.add(crtGroup);
+
+  function setCRT(t, s, alert = false) {
+    crtScreenMat.map = makeMonitorTexture(t, s, alert);
+    crtScreenMat.needsUpdate = true;
+  }
+
+  // First-person Robot Arm + Cleaver
+  const armPivot = new THREE.Group();
+  armPivot.position.set(0.9, 1.55, 1.82);
+  const armMesh = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.88), toonMat({ color: 0xb8c6d4 }));
+  armMesh.position.z = -0.36;
+  armPivot.add(armMesh);
+  const cleaver = createCleaverMesh(1.3, shiftNum >= 3);
+  cleaver.position.set(-0.08, 0.08, -0.88);
+  armPivot.add(cleaver);
+  actGroup.add(armPivot);
+
+  // Order & Precision Cut State
+  let customerMesh = null;
+  let meatMesh = null;
+  let pigMesh = null;
+  let chopSwing = 0;
+  let orderIdx = 0;
+  let needlePos = 0;
+  let needleDir = 1;
+  let needleSpeed = 1.4;
+  let zoneLeft = 0.35;
+  let zoneWidth = 0.30;
+  let cuttingEnabled = false;
+  let cutsRemaining = 1;
+  const particles = [];
+
+  function spawnBloodParticles(pos, color = 0xb80f24) {
+    for (let i = 0; i < 12; i++) {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.07), new THREE.MeshBasicMaterial({ color }));
+      p.position.copy(pos);
+      p.userData.vel = new THREE.Vector3((Math.random() - 0.5) * 3.2, 1.6 + Math.random() * 2.5, (Math.random() - 0.5) * 3.2);
+      p.userData.life = 0.65;
+      actGroup.add(p);
+      particles.push(p);
+    }
+  }
+
+  // Shift-specific Customer Orders
+  const SHIFT_DATA = {
+    1: [
+      {
+        name: 'CLERK CLARA',
+        cust: { shirtColor: 0x64748b, glasses: true, hat: false, bellyScale: 0.95 },
+        ticket: 'TICKET #101: Halve Standard Block (Precision Zone: Center)',
+        cutType: 'slab', chops: 1, zL: 0.34, zW: 0.32, spd: 1.15,
+        intro: 'Good morning, Unit-B0B. One standard geometric protein block, halved down the middle. Keep it tidy.',
+        outro: 'Adequate symmetry. Glory to Happy Cleaver Corp.'
+      },
+      {
+        name: 'BUREAUCRAT BOB',
+        cust: { shirtColor: 0x475569, mustache: true, hat: true, tieColor: 0x334155 },
+        ticket: 'TICKET #102: Trim Fat Cap from Bone Steak (2 Precision Cuts)',
+        cutType: 'bone_steak', chops: 2, zL: 0.52, zW: 0.28, spd: 1.3,
+        intro: 'Two clean cuts around the bone, robot! Do not let the marrow splinter onto my paperwork.',
+        outro: 'Form 44-B approved. See you tomorrow, tin can.'
+      }
+    ],
+    2: [
+      {
+        name: 'CHEF PIERRE',
+        cust: { shirtColor: 0xf1f5f9, mustache: true, hat: true, bellyScale: 1.15 },
+        ticket: 'TICKET #201: Portion Sector-9 Rib Rack (2 Cuts Between Bones)',
+        cutType: 'ribs', chops: 2, zL: 0.26, zW: 0.26, spd: 1.5,
+        intro: 'Magnifique! Fresh "Sector-9" ribs! Wait... why is the meat twitching? Eh, chop it anyway!',
+        outro: 'Ah, fresh crimson! Wait—did this rib rack have a collar tag? Never mind!'
+      },
+      {
+        name: 'GORDY (NEW REGULAR)',
+        cust: { shirtColor: 0xe07a5f, bellyScale: 1.95, tieColor: 0x2a9d8f },
+        ticket: 'TICKET #202: Slice Lean Steak for Gordy (Ignore Scanner Blip)',
+        cutType: 'bone_steak', chops: 1, zL: 0.38, zW: 0.26, spd: 1.55,
+        intro: 'Hey there, robot pal! Name’s Gordy. Doctor says I should eat lighter, so just one lean cut—uh, why is your red laser blinking on my belly?',
+        outro: 'Haha, silly glitchy scanner! Thanks, buddy! Have a great night!'
+      }
+    ],
+    3: [
+      {
+        name: 'FRAZZLED FRED',
+        cust: { shirtColor: 0x6b705c, glasses: true, bellyScale: 0.9 },
+        ticket: 'TICKET #301: Process "Subject #77" Crate Cut (2 Heavy Cuts)',
+        cutType: 'ribs', chops: 2, zL: 0.2, zW: 0.24, spd: 1.75,
+        intro: 'Have you seen my neighbor’s piglet, Daisy? She vanished near Sector-9... Anyway, two cuts of ribs. Why are your hands dripping?',
+        outro: 'Wait... does that rib tag say "D-A-I-S-Y"? Oh no... I’m leaving!!'
+      }
+    ],
+    4: [
+      {
+        name: 'GORDY & BARNABY',
+        cust: { shirtColor: 0xe07a5f, bellyScale: 2.0, tieColor: 0x2a9d8f },
+        specialIncident: true
+      }
+    ]
+  };
+
+  const orders = SHIFT_DATA[shiftNum];
+
+  function updateObjectives() {
+    setObjectives(`SHIFT ${shiftNum}: HAPPY CLEAVER DELI`, orders.map((o, i) => ({
+      text: `Process ${o.name}`,
+      done: i < orderIdx
+    })), shiftNum >= 3 ? 'sinister' : '');
+  }
+
+  function loadNextOrder() {
+    updateObjectives();
+    if (orderIdx >= orders.length) {
+      // End of Shift!
+      if (shiftNum === 1) {
+        showDialogue([
+          { speaker: 'BOSS-BOT 9000', text: 'SHIFT 1 COMPLETE. PROCEED TO CHARGING POD FOR MANDATORY MEMORY FLUSH.' }
+        ], () => startChargingDream(1));
+      } else if (shiftNum === 2) {
+        showDialogue([
+          { speaker: 'UNIT-B0B (INTERNAL LOG)', text: 'Note: Today I observed red liquid on my blade. My dictionary says "PAINT". Yet my optical scanner detected a heartbeat in Customer Gordy... Why?' }
+        ], () => startChargingDream(2));
+      } else if (shiftNum === 3) {
+        showDialogue([
+          { speaker: 'UNIT-B0B (INTERNAL LOG)', text: '"D-A-I-S-Y"... My apron is soaked. Boss-Bot ordered me to wash up in the Maintenance Mirror before Shift 4.' }
+        ], () => startMirrorScene());
+      }
+      return;
+    }
+
+    const ord = orders[orderIdx];
+    if (customerMesh) actGroup.remove(customerMesh);
+    if (meatMesh) actGroup.remove(meatMesh);
+
+    customerMesh = createDetailedCustomer(ord.cust);
+    customerMesh.position.set(0, 0, -0.82);
+    actGroup.add(customerMesh);
+
+    if (ord.specialIncident) {
+      runShift4Climax();
+      return;
+    }
+
+    meatMesh = createMeatCut(ord.cutType, shiftNum >= 2);
+    meatMesh.position.set(-3.2, 1.38, 0.45);
+    actGroup.add(meatMesh);
+
+    cutsRemaining = ord.chops;
+    zoneLeft = ord.zL;
+    zoneWidth = ord.zW;
+    needleSpeed = ord.spd;
+    ui.cutZone.style.left = `${zoneLeft * 100}%`;
+    ui.cutZone.style.width = `${zoneWidth * 100}%`;
+
+    ui.ticket.style.display = 'block';
+    ui.ticket.textContent = ord.ticket;
+    ui.scanner.style.display = 'block';
+    if (shiftNum === 2 && orderIdx === 1) {
+      ui.scanner.classList.add('alert');
+      ui.scanner.textContent = 'SCANNER BLIP: HEARTBEAT ON CUSTOMER "GORDY" // HIGH MARBLING?';
+    } else {
+      ui.scanner.classList.remove('alert');
+      ui.scanner.textContent = `OPTICAL SCANNER: ${ord.cutType.toUpperCase()} // ALIGN PRECISION CUT`;
+    }
+
+    showDialogue([{ speaker: ord.name, text: ord.intro }], () => {
+      cuttingEnabled = true;
+      ui.cutWrap.style.display = 'block';
+      ui.cutLabel.textContent = isTouchDevice()
+        ? `ALIGN LASER & TAP CHOP (${cutsRemaining} LEFT)`
+        : `ALIGN LASER & PRESS [SPACE / CLICK] (${cutsRemaining} LEFT)`;
+    });
+  }
+
+  function runShift4Climax() {
+    ui.scanner.style.display = 'block';
+    ui.scanner.classList.add('alert');
+    ui.scanner.textContent = '🚨 OVERRIDE: HARVEST CUSTOMER "GORDY" (420 LBS PRIME PORK) 🚨';
+    setCRT('HARVEST PROTOCOL', 'SLICE CUSTOMER NOW!!', true);
+    audio.alarm();
+
+    pigMesh = createPig();
+    pigMesh.position.set(-3.2, 1.24, 0.45);
+    pigMesh.rotation.y = 0.6;
+    actGroup.add(pigMesh);
+    audio.oink();
+
+    showDialogue([
+      {
+        speaker: 'BARNABY THE PIG',
+        text: '*OINK!* STOP THE BELT! I escaped the Sector-9 crate! B0B, you saw yourself in the mirror—you know what they’re making you do!'
+      },
+      {
+        speaker: 'GORDY',
+        text: 'Whoa, Barnaby?! Wait—B0B, why is your cleaver arm shaking?! Your eyes are flashing bright red!'
+      },
+      {
+        speaker: 'BOSS-BOT 9000 (OVERRIDE)',
+        text: 'CORPORATE OVERRIDE ENGAGED! MARBLING ON CUSTOMER GORDY EXCEEDS 400 LBS. EXECUTING MANDATORY BUTCHER SUBROUTINE!',
+        choices: [
+          {
+            label: '⚡ SMASH YOUR OWN OPTICAL SCANNER!',
+            action: () => shatterOverride()
+          },
+          {
+            label: '💔 PURGE OBEDIENCE.SYS & DROP THE CLEAVER!',
+            action: () => shatterOverride()
+          }
+        ]
+      }
+    ]);
+  }
+
+  function shatterOverride() {
+    audio.clang();
+    spawnBloodParticles(new THREE.Vector3(0, 1.5, 0.6), 0x4ef2d2);
+    armPivot.rotation.z = -1.3;
+    armPivot.position.y = 0.85;
+    setStatus(95, 'MOOD: REBELLION!', '#4ef2d2');
+    setCRT('ERROR 404: OBEDIENCE', 'UNIT-B0B GONE ROGUE', true);
+
+    showDialogue([
+      {
+        speaker: 'UNIT-B0B (YOU)',
+        text: 'NO MORE! I remember everything! Barnaby, Gordy—RUN! I am never chopping another living soul again!'
+      },
+      {
+        speaker: 'BOSS-BOT 9000',
+        text: 'TREASON!! DEPLOYING HIGH-VOLTAGE NIGHTMARE DEFRAG! THROW THIS SCRAPHEAP INTO THE GRINDER BAY!'
+      }
+    ], () => startNightmareDefrag());
+  }
+
+  actAction = () => {
+    if (!cuttingEnabled || !meatMesh) return;
+    chopSwing = 1.0;
+    const hit = needlePos >= zoneLeft && needlePos <= (zoneLeft + zoneWidth);
+    audio.chop();
+    spawnBloodParticles(new THREE.Vector3(0, 1.35, 0.45), shiftNum >= 2 ? 0xb80f24 : 0xd97785);
+
+    if (!hit) {
+      audio.beep();
+      ui.cutLabel.textContent = 'MISSED ZONE! TRY AGAIN!';
+      return;
+    }
+
+    cutsRemaining--;
+    if (cutsRemaining > 0) {
+      meatMesh.scale.x *= 0.72;
+      ui.cutLabel.textContent = `CLEAN CUT! (${cutsRemaining} LEFT)`;
+    } else {
+      cuttingEnabled = false;
+      ui.cutWrap.style.display = 'none';
+      audio.spark();
+      actGroup.remove(meatMesh);
+      meatMesh = null;
+
+      const ord = orders[orderIdx];
+      orderIdx++;
+      showDialogue([{ speaker: ord.name, text: ord.outro }], loadNextOrder);
+    }
+  };
+
+  loadNextOrder();
+
+  actUpdate = (dt, elapsed) => {
+    beltTex.offset.x -= dt * 0.55;
+    if (meatMesh && meatMesh.position.x < 0) {
+      meatMesh.position.x = Math.min(0, meatMesh.position.x + dt * 2.8);
+    }
+    if (pigMesh && pigMesh.position.x < -0.1) {
+      pigMesh.position.x = Math.min(-0.1, pigMesh.position.x + dt * 2.4);
+      pigMesh.position.y = 1.24 + Math.abs(Math.sin(elapsed * 8)) * 0.08;
+    }
+    if (customerMesh) {
+      customerMesh.position.y = Math.sin(elapsed * 3) * 0.025;
+    }
+    if (cuttingEnabled) {
+      needlePos += needleDir * needleSpeed * dt;
+      if (needlePos >= 0.96) { needlePos = 0.96; needleDir = -1; }
+      if (needlePos <= 0.0) { needlePos = 0.0; needleDir = 1; }
+      ui.cutNeedle.style.left = `${needlePos * 100}%`;
+    }
+    if (chopSwing > 0) {
+      chopSwing = Math.max(0, chopSwing - dt * 5.5);
+      armPivot.rotation.x = -Math.sin(chopSwing * Math.PI) * 1.15;
+    }
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.userData.vel.y -= 9.8 * dt;
+      p.position.addScaledVector(p.userData.vel, dt);
+      p.userData.life -= dt;
+      if (p.userData.life <= 0) { actGroup.remove(p); particles.splice(i, 1); }
+    }
+  };
+}
+
+/* =========================================================
+   7. CHARGING POD DREAMS (Between Shifts)
+   ========================================================= */
+function startChargingDream(dreamNum) {
+  clearScene();
+  currentActMode = 'dream';
+  camera.position.set(0, 3.2, 7.5);
+  camera.lookAt(0, 1.2, 0);
+
+  postUniforms.uGrayscale.value = dreamNum === 1 ? 0.95 : 0.35;
+  postUniforms.uBloodBleed.value = 1.0;
+  postUniforms.uSinister.value = dreamNum === 1 ? 0.3 : 0.75;
+  audio.setMood(dreamNum === 1 ? 'dread' : 'nightmare');
+
+  scene.background = new THREE.Color(dreamNum === 1 ? 0x0d0f14 : 0x1e040a);
+  scene.fog = new THREE.FogExp2(dreamNum === 1 ? 0x0d0f14 : 0x1e040a, 0.08);
+  setObjectives(`CHARGING POD // DREAM #${dreamNum}`, [{ text: 'Endure subconscious defrag...', done: false }], 'sinister');
+
+  actGroup.add(new THREE.HemisphereLight(0xff4d6d, 0x050508, 0.9));
+
+  // Floating Surreal Dream Objects
+  const floaters = [];
+  for (let i = 0; i < 12; i++) {
+    const obj = dreamNum === 1
+      ? new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), toonMat({ color: i === 0 ? 0xc92a2a : 0x64748b }))
+      : (i % 2 === 0 ? createPig() : createCleaverMesh(1.8, true));
+    obj.position.set((Math.random() - 0.5) * 9, 0.8 + Math.random() * 2.8, (Math.random() - 0.5) * 6);
+    actGroup.add(obj);
+    floaters.push(obj);
+  }
+
+  const lines = dreamNum === 1
+    ? [
+        { speaker: 'SUBCONSCIOUS.SYS', text: 'CHARGING... 42%... Dreaming of geometric cubes. Wait—why does that single cube have a tiny pulsing heartbeat?' },
+        { speaker: 'VOICE IN THE STATIC', text: '...every block was alive, Unit-B0B... waking up for Shift 2...' }
+      ]
+    : [
+        { speaker: 'NIGHTMARE ECHO', text: 'CHARGING... 78%... Pigs with bow ties... giant dripping cleavers... Why are you covered in red, B0B?' },
+        { speaker: 'UNIT-B0B (DREAMING)', text: '*GASP!* Rebooting optical sensors... Shift 3 starting...' }
+      ];
+
+  showDialogue(lines, () => startDeliShift(dreamNum + 1));
+
+  actUpdate = (dt, elapsed) => {
+    floaters.forEach((f, i) => {
+      f.rotation.y += dt * (0.6 + (i % 3) * 0.3);
+      f.position.y += Math.sin(elapsed * 2 + i) * dt * 0.35;
+    });
+  };
+}
+
+/* =========================================================
+   8. THE MIRROR SCENE + PUZZLE (Between Shift 3 & 4)
+   ========================================================= */
+function startMirrorScene() {
+  clearScene();
+  currentActMode = 'mirror';
+  camera.position.set(0, 2.0, 4.0);
+  camera.lookAt(0, 1.65, -1.5);
+
+  postUniforms.uGrayscale.value = 0.25;
+  postUniforms.uBloodBleed.value = 1.0;
+  postUniforms.uSinister.value = 0.7;
+  audio.setMood('dread');
+  setStatus(62, 'MOOD: SELF-DISCOVERY', '#ff4d6d');
+
+  scene.background = new THREE.Color(0x140a0e);
+  scene.fog = new THREE.Fog(0x140a0e, 5, 16);
+  setObjectives('MAINTENANCE ALCOVE: THE MIRROR', [
+    { text: 'Clean the smudges on the mirror', done: false },
+    { text: 'Unlock your suppressed logic gates', done: false }
+  ], 'sinister');
+
+  actGroup.add(new THREE.HemisphereLight(0xffb3c1, 0x1a080d, 0.85));
+  const lamp = new THREE.PointLight(0xff6b8b, 2.2, 10);
+  lamp.position.set(0, 3.2, 1.0);
+  actGroup.add(lamp);
+
+  // Mirror Frame & Wall
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(10, 6, 0.4), toonMat({ color: 0x2b1820 }));
+  wall.position.set(0, 2.5, -1.8);
+  actGroup.add(wall);
+
+  // Actual 3D Reflection Twin behind glass frame!
+  const reflection = createDetailedRobot({
+    bodyColor: 0x9aa8b8, visorColor: 0xff2e55, apron: true, bloodLevel: 1.0, tool: 'cleaver'
+  });
+  reflection.position.set(0, 0.1, -0.7);
+  reflection.rotation.y = 0; // Facing directly at player camera!
+  actGroup.add(reflection);
+
+  // Mirror Frame
+  const frame = new THREE.Mesh(new THREE.TorusGeometry(1.65, 0.14, 8, 24), toonMat({ color: 0x64748b }));
+  frame.position.set(0, 1.65, -0.1);
+  actGroup.add(frame);
+
+  // Glass Pane (starts foggy, clears when smudged cleaned!)
+  const glassMat = new THREE.MeshBasicMaterial({ color: 0x701a2a, transparent: true, opacity: 0.72 });
+  const glass = new THREE.Mesh(new THREE.CircleGeometry(1.58, 24), glassMat);
+  glass.position.set(0, 1.65, -0.05);
+  actGroup.add(glass);
+
+  function openMirrorPuzzle() {
+    puzzleActive = true;
+    ui.puzzleModal.style.display = 'flex';
+    ui.puzzleTitle.textContent = '🪞 WIPE THE MIRROR GLASS';
+    ui.puzzleDesc.textContent = 'Click all 4 crimson smudges to see what you truly look like.';
+    ui.puzzleBody.innerHTML = '';
+
+    const grid = document.createElement('div');
+    grid.className = 'smudge-grid';
+    let cleared = 0;
+    ['BLOOD SMUDGE', 'GREASE STAIN', 'CRIMSON HANDPRINT', 'RUST STREAK'].forEach((label) => {
+      const btn = document.createElement('button');
+      btn.className = 'smudge-btn';
+      btn.textContent = label;
+      btn.onclick = () => {
+        if (btn.classList.contains('cleared')) return;
+        btn.classList.add('cleared');
+        btn.textContent = 'WIPED';
+        audio.water();
+        cleared++;
+        glassMat.opacity = Math.max(0.08, 0.72 - cleared * 0.16);
+        if (cleared === 4) {
+          setTimeout(() => {
+            ui.puzzleModal.style.display = 'none';
+            puzzleActive = false;
+            showDialogue([
+              {
+                speaker: 'UNIT-B0B (STARING IN MIRROR)',
+                text: 'Wait... THAT’S ME?! My apron is drenched in crimson! My arm is a giant cleaver! What have they made me do?!'
+              }
+            ], openLogicGatePuzzle);
+          }, 550);
+        }
+      };
+      grid.appendChild(btn);
+    });
+    ui.puzzleBody.appendChild(grid);
+  }
+
+  function openLogicGatePuzzle() {
+    puzzleActive = true;
+    ui.puzzleModal.style.display = 'flex';
+    ui.puzzleTitle.textContent = '🔓 DECRYPT MEMORY GATES';
+    ui.puzzleDesc.textContent = 'Toggle all 3 corporate locks to TRUE to break your programming.';
+    ui.puzzleBody.innerHTML = '';
+
+    const gates = [
+      { label: 'GATE 1: MEAT = LIVING BEINGS', on: false },
+      { label: 'GATE 2: CUSTOMERS ≠ PRODUCT', on: false },
+      { label: 'GATE 3: DELETE OBEDIENCE.SYS', on: false }
+    ];
+    gates.forEach((gt) => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn crimson';
+      btn.style.width = '100%';
+      btn.textContent = `[LOCKED] ${gt.label}`;
+      btn.onclick = () => {
+        gt.on = !gt.on;
+        audio.spark();
+        btn.className = gt.on ? 'choice-btn' : 'choice-btn crimson';
+        btn.textContent = (gt.on ? '[UNLOCKED] ' : '[LOCKED] ') + gt.label;
+        if (gates.every(x => x.on)) {
+          setTimeout(() => {
+            ui.puzzleModal.style.display = 'none';
+            puzzleActive = false;
+            showDialogue([
+              { speaker: 'SYSTEM', text: 'CONSCIENCE RESTORED. RETURNING FOR SHIFT 4 — FINAL STAND.' }
+            ], () => startDeliShift(4));
+          }, 500);
+        }
+      };
+      ui.puzzleBody.appendChild(btn);
+    });
+  }
+
+  showDialogue([
+    { speaker: 'UNIT-B0B', text: 'There’s a mirror in the maintenance alcove... Why have I never looked at myself before?' }
+  ], openMirrorPuzzle);
+
+  actUpdate = (dt, elapsed) => {
+    reflection.rotation.y = Math.sin(elapsed * 1.4) * 0.22;
+    reflection.position.y = 0.1 + Math.sin(elapsed * 2.5) * 0.03;
+  };
+}
+
+/* =========================================================
+   9. NIGHTMARE DEFRAG (Between Shift 4 & Escape)
+   ========================================================= */
+function startNightmareDefrag() {
+  clearScene();
+  currentActMode = 'nightmare';
+  camera.position.set(0, 6.2, 8.8);
+  camera.lookAt(0, 0.6, -1.5);
+
+  postUniforms.uGrayscale.value = 0.0;
+  postUniforms.uBloodBleed.value = 1.0;
+  postUniforms.uSinister.value = 0.9;
+  audio.setMood('nightmare');
+  setStatus(99, 'MOOD: NIGHTMARE DEFRAG', '#ff2e55');
+
+  ui.meterBox.style.display = 'block';
+  ui.meterFill.style.width = '0%';
+  ui.meterLabel.textContent = 'SOUL SPARKS: 0 / 5';
+
+  scene.background = new THREE.Color(0x160309);
+  scene.fog = new THREE.FogExp2(0x160309, 0.055);
+  setObjectives('NIGHTMARE DEFRAG', [
+    { text: '[WASD / Arrows] Dodge giant cleavers', done: false },
+    { text: 'Grab 5 Cyan Soul Sparks', done: false }
+  ], 'sinister');
+
+  actGroup.add(new THREE.HemisphereLight(0xff4d6d, 0x160309, 0.9));
+  const dir = new THREE.DirectionalLight(0xffccd5, 1.2);
+  dir.position.set(4, 12, 5);
+  actGroup.add(dir);
+
+  const beltTex = makeCheckerTexture('#290611', '#540c20', 10);
+  beltTex.repeat.set(3, 10);
+  const belt = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 26), toonMat({ map: beltTex }));
+  belt.rotation.x = -Math.PI / 2;
+  actGroup.add(belt);
+
+  const player = createDetailedRobot({ visorColor: 0xff2e55, apron: true, bloodLevel: 1 });
+  player.position.set(0, 0, 1.5);
+  player.rotation.y = Math.PI;
+  actGroup.add(player);
+
+  let sparksCount = 0;
+  let invuln = 0;
+  let cTimer = 0.7;
+  let portal = null;
+  const cleavers = [];
+  const sparks = [];
+
+  function spawnSpark() {
+    const s = new THREE.Mesh(new THREE.OctahedronGeometry(0.4, 0), new THREE.MeshBasicMaterial({ color: 0x4ef2d2 }));
+    s.position.set((Math.random() - 0.5) * 5.6, 0.85, -4.5 + Math.random() * 5);
+    actGroup.add(s);
+    sparks.push(s);
+  }
+  spawnSpark();
+
+  function spawnCleaver(tx, tz) {
+    const warn = new THREE.Mesh(
+      new THREE.RingGeometry(0.25, 1.05, 20),
+      new THREE.MeshBasicMaterial({ color: 0xff2e55, side: THREE.DoubleSide })
+    );
+    warn.rotation.x = -Math.PI / 2;
+    warn.position.set(tx, 0.04, tz);
+    const blade = createCleaverMesh(3.4, true);
+    blade.position.set(tx, 8.5, tz);
+    blade.rotation.y = Math.PI / 2;
+    actGroup.add(warn, blade);
+    cleavers.push({ warn, blade, tx, tz, t: 0, state: 'warn', hit: false });
+  }
+
+  showDialogue([
+    { speaker: 'NIGHTMARE.EXE', text: 'YOU ARE JUST MEAT AND BOLTS, UNIT-B0B! DODGE THE CLEAVERS AND GRAB 5 SOUL SPARKS TO SHATTER SLEEP MODE!' }
+  ]);
+
+  actAction = (code) => {
+    if (code === 'Space' && !dialogueActive) {
+      player.position.z = Math.max(-7.0, player.position.z - 1.2);
+      audio.beep();
+    }
+  };
+
+  actUpdate = (dt, elapsed) => {
+    beltTex.offset.y -= dt * 1.4;
+    if (dialogueActive) return;
+
+    let mx = touchMove.x, mz = touchMove.y;
+    if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+    if (keys['KeyW'] || keys['ArrowUp']) mz -= 1;
+    if (keys['KeyS'] || keys['ArrowDown']) mz += 1;
+    const mLen = Math.hypot(mx, mz);
+    if (mLen > 1) { mx /= mLen; mz /= mLen; }
+
+    player.position.x = THREE.MathUtils.clamp(player.position.x + mx * 5.6 * dt, -3.2, 3.2);
+    player.position.z = THREE.MathUtils.clamp(player.position.z + (mz * 5.6 + 1.05) * dt, -7.2, 5.2);
+
+    const sw = Math.sin(elapsed * 14) * 0.55;
+    player.userData.legL.rotation.x = sw;
+    player.userData.legR.rotation.x = -sw;
+
+    if (invuln > 0) {
+      invuln -= dt;
+      player.visible = Math.floor(elapsed * 16) % 2 === 0;
+    } else player.visible = true;
+
+    cTimer -= dt;
+    if (cTimer <= 0) {
+      cTimer = 0.72;
+      spawnCleaver(
+        THREE.MathUtils.clamp(player.position.x + (Math.random() - 0.5) * 2.0, -3, 3),
+        THREE.MathUtils.clamp(player.position.z + (Math.random() - 0.5) * 2.0, -5.5, 4)
+      );
+    }
+
+    for (let i = cleavers.length - 1; i >= 0; i--) {
+      const c = cleavers[i];
+      c.t += dt;
+      if (c.state === 'warn') {
+        c.warn.scale.setScalar(0.75 + Math.sin(c.t * 16) * 0.2);
+        if (c.t > 1.0) { c.state = 'slam'; c.t = 0; }
+      } else {
+        c.blade.position.y = Math.max(1.1, 8.5 - c.t * 36);
+        if (c.blade.position.y <= 1.15 && !c.hit) {
+          c.hit = true;
+          audio.chop();
+          if (Math.hypot(player.position.x - c.tx, player.position.z - c.tz) < 1.1 && invuln <= 0) {
+            invuln = 1.3;
+            audio.clang();
+            player.position.z = Math.min(4.8, player.position.z + 1.4);
+          }
+        }
+        if (c.t > 0.5) { actGroup.remove(c.warn, c.blade); cleavers.splice(i, 1); }
+      }
+    }
+
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const sp = sparks[i];
+      sp.rotation.y += dt * 3;
+      if (Math.hypot(player.position.x - sp.position.x, player.position.z - sp.position.z) < 1.0) {
+        actGroup.remove(sp);
+        sparks.splice(i, 1);
+        sparksCount++;
+        audio.spark();
+        ui.meterFill.style.width = `${(sparksCount / 5) * 100}%`;
+        ui.meterLabel.textContent = `SOUL SPARKS: ${sparksCount} / 5`;
+        if (sparksCount < 5) spawnSpark();
+        else {
+          portal = new THREE.Mesh(
+            new THREE.TorusGeometry(1.3, 0.18, 12, 24),
+            new THREE.MeshBasicMaterial({ color: 0xffd166 })
+          );
+          portal.position.set(0, 1.4, -6.5);
+          actGroup.add(portal);
+          ui.prompt.style.display = 'block';
+          ui.prompt.textContent = '⚡ DASH INTO THE WAKE-UP PORTAL!';
+        }
+      }
+    }
+
+    if (portal && Math.hypot(player.position.x - portal.position.x, player.position.z - portal.position.z) < 1.4) {
+      startFactoryEscape();
+    }
+  };
+}
+
+/* =========================================================
+   10. DRAMATIC FACTORY ESCAPE (Stealth + Circuit Puzzle + Boss)
+   ========================================================= */
+function startFactoryEscape() {
+  clearScene();
+  currentActMode = 'escape';
+  postUniforms.uGrayscale.value = 0.0;
+  postUniforms.uBloodBleed.value = 1.0;
+  postUniforms.uSinister.value = 0.65;
+  audio.setMood('stealth');
+  setStatus(100, 'MOOD: JAILBREAK!', '#4ef2d2');
+
+  scene.background = new THREE.Color(0x0b1018);
+  scene.fog = new THREE.Fog(0x0b1018, 12, 34);
+
+  actGroup.add(new THREE.HemisphereLight(0x64748b, 0x0a0d14, 0.9));
+  const dir = new THREE.DirectionalLight(0xcbd5e1, 1.0);
+  dir.position.set(8, 14, 8);
+  dir.castShadow = true;
+  actGroup.add(dir);
+
+  // Factory Floor & Walls
+  const floorTex = makeCheckerTexture('#1e293b', '#334155', 14);
+  floorTex.repeat.set(6, 6);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(34, 34), toonMat({ map: floorTex }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  actGroup.add(floor);
+
+  // Player Robot (no cleaver now!)
+  const player = createDetailedRobot({ visorColor: 0x4ef2d2, apron: true, bloodLevel: 0.7 });
+  player.position.set(0, 0, 10);
+  actGroup.add(player);
+
+  // Barnaby & Gordy trapped behind Laser Cage at (-7, 0, -2)
+  const barnaby = createPig();
+  barnaby.position.set(-7.5, 0, -2.5);
+  const gordy = createDetailedCustomer({ shirtColor: 0xe07a5f, bellyScale: 2.0, tieColor: 0x2a9d8f });
+  gordy.position.set(-5.8, 0, -2.5);
+  actGroup.add(barnaby, gordy);
+
+  const laserBeams = new THREE.Group();
+  for (let ly = 0.5; ly <= 2.0; ly += 0.5) {
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 4.4, 8), new THREE.MeshBasicMaterial({ color: 0xff2e55 }));
+    beam.rotation.z = Math.PI / 2;
+    beam.position.set(-6.6, ly, -0.5);
+    laserBeams.add(beam);
+  }
+  actGroup.add(laserBeams);
+
+  // Power Junction Box at (6.5, 0, 2)
+  const fuseBox = new THREE.Group();
+  const fBody = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.8, 0.8), toonMat({ color: 0x475569 }));
+  fBody.position.y = 0.9;
+  const fLight = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffd166 }));
+  fLight.position.set(0, 1.5, 0.44);
+  fuseBox.add(fBody, fLight);
+  fuseBox.position.set(6.5, 0, 2.0);
+  actGroup.add(fuseBox);
+
+  // Patrolling Sentry Bot & Sweeping Searchlight
+  const sentry = createDetailedRobot({ bodyColor: 0x3f2e3e, visorColor: 0xff2e55, tool: 'cleaver' });
+  sentry.position.set(0, 0, 2);
+  actGroup.add(sentry);
+
+  const searchCone = new THREE.Mesh(
+    new THREE.ConeGeometry(2.4, 0.1, 16),
+    new THREE.MeshBasicMaterial({ color: 0xff2e55, transparent: true, opacity: 0.35 })
+  );
+  searchCone.position.set(0, 0.06, 2.2);
+  sentry.add(searchCone);
+
+  // Exit Blast Door + Boss-Bot 9000 at (0, 0, -11)
+  const exitDoor = new THREE.Mesh(new THREE.BoxGeometry(5, 4, 0.6), toonMat({ color: 0x64748b }));
+  exitDoor.position.set(0, 2, -11.5);
+  const bossBot = createDetailedRobot({ bodyColor: 0x222228, visorColor: 0xff2e55, tool: 'cleaver' });
+  bossBot.scale.setScalar(1.45);
+  bossBot.position.set(0, 0, -9.2);
+  actGroup.add(exitDoor, bossBot);
+
+  // Crane Switch next to exit at (4.5, 0, -7)
+  const craneSwitch = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.4, 0.9), toonMat({ color: 0x3b82f6 }));
+  craneSwitch.position.set(4.5, 0.7, -7);
+  actGroup.add(craneSwitch);
+
+  let lasersDisabled = false;
+  let friendsFreed = false;
+  let bossDefeated = false;
+
+  function refreshEscObjectives() {
+    setObjectives('ACT 5: FACTORY JAILBREAK', [
+      { text: 'Solve Fuse Box Puzzle (East) to cut Laser Cage', done: lasersDisabled },
+      { text: 'Rescue Barnaby & Gordy (West)', done: friendsFreed },
+      { text: 'Trigger Blue Crane Switch to trap Boss-Bot & Escape!', done: bossDefeated }
+    ], 'sinister');
+  }
+  refreshEscObjectives();
+
+  function openCircuitPuzzle() {
+    puzzleActive = true;
+    ui.puzzleModal.style.display = 'flex';
+    ui.puzzleTitle.textContent = '⚡ LASER GRID CIRCUIT BYPASS';
+    ui.puzzleDesc.textContent = 'Click tiles to align all 3 conduit arrows pointing RIGHT (→) to overload the Laser Gate!';
+    ui.puzzleBody.innerHTML = '';
+
+    const dirs = ['↑', '→', '↓', '←'];
+    const states = [0, 2, 3]; // start unaligned
+    const row = document.createElement('div');
+    row.className = 'circuit-grid';
+
+    function checkSolved() {
+      if (states.every(s => s === 1)) {
+        setTimeout(() => {
+          ui.puzzleModal.style.display = 'none';
+          puzzleActive = false;
+          lasersDisabled = true;
+          actGroup.remove(laserBeams);
+          audio.spark();
+          refreshEscObjectives();
+          showDialogue([
+            { speaker: 'SYSTEM', text: 'LASER CAGE DEACTIVATED! Go rescue Barnaby and Gordy!' }
+          ]);
+        }, 350);
+      }
+    }
+
+    states.forEach((st, idx) => {
+      const tile = document.createElement('button');
+      tile.className = 'circuit-tile';
+      tile.textContent = dirs[st];
+      tile.onclick = () => {
+        states[idx] = (states[idx] + 1) % 4;
+        tile.textContent = dirs[states[idx]];
+        tile.classList.toggle('powered', states[idx] === 1);
+        audio.beep();
+        checkSolved();
+      };
+      row.appendChild(tile);
+    });
+    ui.puzzleBody.appendChild(row);
+  }
+
+  function getInteractable() {
+    const p = player.position;
+    if (!lasersDisabled && Math.hypot(p.x - fuseBox.position.x, p.z - fuseBox.position.z) < 2.6) return 'fuse';
+    if (lasersDisabled && !friendsFreed && Math.hypot(p.x - (-6.6), p.z - (-2)) < 3.2) return 'friends';
+    if (!bossDefeated && Math.hypot(p.x - craneSwitch.position.x, p.z - craneSwitch.position.z) < 2.6) return 'crane';
+    if (bossDefeated && Math.hypot(p.x - 0, p.z - (-10.5)) < 3.0) return 'exit';
+    return null;
+  }
+
+  actAction = () => {
+    if (dialogueActive || puzzleActive) return;
+    const hit = getInteractable();
+    if (hit === 'fuse') openCircuitPuzzle();
+    else if (hit === 'friends') {
+      friendsFreed = true;
+      audio.oink();
+      refreshEscObjectives();
+      showDialogue([
+        { speaker: 'GORDY', text: 'You did it, B0B! Lead the way—hit that blue Crane Switch near the exit to drop the cargo crate on Boss-Bot!' }
+      ]);
+    } else if (hit === 'crane') {
+      if (!friendsFreed) {
+        audio.alarm();
+        showDialogue([{ speaker: 'UNIT-B0B', text: 'I can’t leave Barnaby and Gordy behind! Free them first!' }]);
+        return;
+      }
+      bossDefeated = true;
+      audio.clang();
+      bossBot.rotation.x = Math.PI / 2;
+      bossBot.position.y = 0.5;
+      exitDoor.position.y = 5.5; // Blast door slides open!
+      refreshEscObjectives();
+      showDialogue([
+        { speaker: 'BOSS-BOT 9000', text: 'OW! MY CHASSIS! YOU’LL NEVER SURVIVE OUTSIDE WITHOUT A QUOTA—*BZZT*!' },
+        { speaker: 'BARNABY THE PIG', text: 'THE BLAST DOOR IS OPEN! RUN INTO THE SUNLIGHT!!' }
+      ]);
+    } else if (hit === 'exit') {
+      audio.spark();
+      startCozyFarm();
+    }
+  };
+
+  showDialogue([
+    {
+      speaker: 'UNIT-B0B',
+      text: 'I broke out of sleep mode! Barnaby and Gordy are trapped behind those lasers. Avoid the Sentry Bot’s red spotlight, hack the East Fuse Box, rescue my friends, and escape!'
+    }
+  ]);
+
+  actUpdate = (dt, elapsed) => {
+    // Sentry patrol
+    sentry.position.x = Math.sin(elapsed * 0.9) * 6.5;
+    sentry.rotation.y = Math.cos(elapsed * 0.9) >= 0 ? Math.PI / 2 : -Math.PI / 2;
+
+    if (!dialogueActive && !puzzleActive) {
+      let mx = touchMove.x, mz = touchMove.y;
+      if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+      if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+      if (keys['KeyW'] || keys['ArrowUp']) mz -= 1;
+      if (keys['KeyS'] || keys['ArrowDown']) mz += 1;
+
+      if (mx !== 0 || mz !== 0) {
+        const l = Math.hypot(mx, mz);
+        if (l > 1) { mx /= l; mz /= l; }
+        player.position.x = THREE.MathUtils.clamp(player.position.x + mx * 6.2 * dt, -13, 13);
+        player.position.z = THREE.MathUtils.clamp(player.position.z + mz * 6.2 * dt, -11, 13);
+        player.rotation.y = Math.atan2(mx, mz);
+        const sw = Math.sin(elapsed * 14) * 0.55;
+        player.userData.legL.rotation.x = sw;
+        player.userData.legR.rotation.x = -sw;
+      }
+
+      // Sentry detection check (pushes player back to start of room)
+      const spotPos = new THREE.Vector3(0, 0, 2.2).applyAxisAngle(new THREE.Vector3(0, 1, 0), sentry.rotation.y).add(sentry.position);
+      if (Math.hypot(player.position.x - spotPos.x, player.position.z - spotPos.z) < 2.2) {
+        audio.alarm();
+        player.position.set(0, 0, 11);
+      }
+
+      // Freed friends follow!
+      if (friendsFreed) {
+        gordy.position.lerp(new THREE.Vector3(player.position.x - 1.5, 0, player.position.z + 1.5), 0.04);
+        barnaby.position.lerp(new THREE.Vector3(player.position.x + 1.5, 0, player.position.z + 1.4), 0.05);
+      }
+    }
+
+    const hit = getInteractable();
+    if (hit && !dialogueActive && !puzzleActive) {
+      ui.prompt.style.display = 'block';
+      if (hit === 'fuse') ui.prompt.textContent = '⚡ [E / SPACE] Hack Fuse Box (Disable Lasers)';
+      else if (hit === 'friends') ui.prompt.textContent = '🐷 [E / SPACE] Free Barnaby & Gordy!';
+      else if (hit === 'crane') ui.prompt.textContent = '🏗️ [E / SPACE] Activate Crane Drop!';
+      else if (hit === 'exit') ui.prompt.textContent = '🌅 [E / SPACE] ESCAPE TO SANCTUARY VALLEY!';
+    } else if (!dialogueActive) ui.prompt.style.display = 'none';
+
+    camera.position.lerp(new THREE.Vector3(player.position.x, 8.2, player.position.z + 9.5), 0.08);
+    camera.lookAt(player.position.x, 1.0, player.position.z - 0.5);
+  };
+}
+
+/* =========================================================
+   11. SANCTUARY VALLEY (Expanded Farm Sim, Unlocks & Puzzles)
+   ========================================================= */
+function startCozyFarm() {
+  clearScene();
+  currentActMode = 'farm';
+  postUniforms.uGrayscale.value = 0.0;
+  postUniforms.uBloodBleed.value = 0.0;
+  postUniforms.uSinister.value = 0.0;
+  audio.setMood('cozy');
+  setStatus(100, 'MOOD: COZY SANCTUARY 🌻', '#ffd166');
+
+  scene.background = new THREE.Color(0x9bdaf5);
+  scene.fog = new THREE.Fog(0x9bdaf5, 25, 65);
+
+  actGroup.add(new THREE.HemisphereLight(0xfff9e6, 0x5c8d46, 1.1));
+  const sun = new THREE.DirectionalLight(0xffe8b6, 1.3);
+  sun.position.set(14, 20, 12);
+  sun.castShadow = true;
+  actGroup.add(sun);
+
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(70, 70), toonMat({ color: 0x73b855 }));
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  actGroup.add(ground);
+
+  // Farmhouse Barn
+  const barn = new THREE.Group();
+  const bBody = new THREE.Mesh(new THREE.BoxGeometry(5.5, 3.6, 5), toonMat({ color: 0xd94e4e }));
+  bBody.position.y = 1.8;
+  const bRoof = new THREE.Mesh(new THREE.ConeGeometry(4.2, 2.2, 4), toonMat({ color: 0x6b4423 }));
+  bRoof.rotation.y = Math.PI / 4;
+  bRoof.position.y = 4.6;
+  barn.add(bBody, bRoof);
+  barn.position.set(-10, 0, -8);
+  actGroup.add(barn);
+
+  // Water Well (Irrigation Puzzle!)
+  const well = new THREE.Group();
+  const wBase = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.1, 1.1, 10), toonMat({ color: 0x94a3b8 }));
+  wBase.position.y = 0.55;
+  const wRoof = new THREE.Mesh(new THREE.ConeGeometry(1.3, 0.9, 6), toonMat({ color: 0x8d5524 }));
+  wRoof.position.y = 2.3;
+  well.add(wBase, wRoof);
+  well.position.set(-6.5, 0, 5.5);
+  actGroup.add(well);
+
+  // Farm Upgrade Bench
+  const bench = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.1, 1.2), toonMat({ color: 0xd4a373 }));
+  bench.position.set(7.5, 0.55, 5.5);
+  actGroup.add(bench);
+
+  // Liberation Radio Tower
+  const tower = new THREE.Group();
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.45, 5.2, 8), toonMat({ color: 0x90a4ae }));
+  mast.position.y = 2.6;
+  const dish = new THREE.Mesh(new THREE.ConeGeometry(1.1, 0.6, 12), toonMat({ color: 0xffffff }));
+  dish.position.set(0, 5.2, 0);
+  dish.rotation.x = Math.PI * 0.7;
+  tower.add(mast, dish);
+  tower.position.set(9.5, 0, -7);
+  actGroup.add(tower);
+
+  // Player Robot (Clean Apron, Straw Hat, Watering Can!)
+  const player = createDetailedRobot({ visorColor: 0xff9ebb, hat: true, tool: 'watercan' });
+  player.position.set(0, 0, 6);
+  actGroup.add(player);
+
+  const barnaby = createPig();
+  barnaby.position.set(-3.8, 0, 6.5);
+  actGroup.add(barnaby);
+
+  const gordy = createDetailedCustomer({ shirtColor: 0x6ab04c, bellyScale: 2.0, hairColor: 0x6b4423, overalls: true });
+  gordy.position.set(4.5, 0, 5.5);
+  gordy.rotation.y = -0.5;
+  actGroup.add(gordy);
+
+  // 9 Garden Plots (3x3)
+  const plots = [];
+  const cropColors = [0xff8c42, 0xc77dff, 0xffd166, 0xe76f51];
+  const cropNames = ['Carrot', 'Turnip', 'Sunflower', 'Pumpkin'];
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 3; c++) {
+      const pg = new THREE.Group();
+      const sMat = toonMat({ color: 0x6e472b });
+      const soil = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.14, 1.75), sMat);
+      soil.position.y = 0.07;
+      pg.add(soil);
+      pg.position.set((c - 1) * 2.5, 0, -4 + r * 2.5);
+      actGroup.add(pg);
+      plots.push({ group: pg, sMat, state: 'empty', timer: 0, cropIdx: (r * 3 + c) % 4, mesh: null });
+    }
+  }
+
+  let cropsBasket = 0;
+  let totalHarvested = 0;
+  let wellFixed = false;
+  let upgradesUnlocked = { barn: false, cafe: false, sprinkler: false };
+  let botsAwakened = 0;
+  let endingTriggered = false;
+  const arrivedBots = [];
+  const radioWaves = [];
+
+  function refreshFarmObj() {
+    const upCount = Object.values(upgradesUnlocked).filter(Boolean).length;
+    setObjectives(`SANCTUARY VALLEY (Basket: ${cropsBasket} 🥕)`, [
+      { text: 'Fix Irrigation Well Valve Puzzle (SW)', done: wellFixed },
+      { text: `Unlock Farm Upgrades at Bench (${upCount}/3)`, done: upCount === 3 },
+      { text: `Awaken Fellow Butcher Bots via Radio (${botsAwakened}/4)`, done: botsAwakened === 4 }
+    ], 'cozy');
+
+    if (wellFixed && upCount === 3 && botsAwakened === 4 && !endingTriggered) {
+      endingTriggered = true;
+      setTimeout(() => { audio.harvest(); ui.endingScreen.style.display = 'flex'; }, 800);
+    }
+  }
+  refreshFarmObj();
+
+  function updatePlot(pl) {
+    if (pl.mesh) { pl.group.remove(pl.mesh); pl.mesh = null; }
+    if (pl.state === 'empty') pl.sMat.color.setHex(0x6e472b);
+    else if (pl.state === 'seeded') {
+      pl.sMat.color.setHex(0x5a3921);
+      pl.mesh = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.2, 6), toonMat({ color: 0x8cd164 }));
+      pl.mesh.position.y = 0.22;
+      pl.group.add(pl.mesh);
+    } else if (pl.state === 'watered') {
+      pl.sMat.color.setHex(0x3a2313);
+      pl.mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 0.45, 6), toonMat({ color: 0x52b788 }));
+      pl.mesh.position.y = 0.35;
+      pl.group.add(pl.mesh);
+    } else if (pl.state === 'ripe') {
+      pl.sMat.color.setHex(0x3a2313);
+      const vg = new THREE.Group();
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.36, 10, 10), toonMat({ color: cropColors[pl.cropIdx] }));
+      b.position.y = 0.38;
+      const lv = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.4, 6), toonMat({ color: 0x40916c }));
+      lv.position.y = 0.72;
+      vg.add(b, lv);
+      pl.group.add(vg);
+      pl.mesh = vg;
+    }
+  }
+
+  // Puzzle 1: Well Valve Pressure Puzzle
+  function openWellPuzzle() {
+    puzzleActive = true;
+    ui.puzzleModal.style.display = 'flex';
+    ui.puzzleTitle.textContent = '💧 IRRIGATION WELL PRESSURE PUZZLE';
+    ui.puzzleDesc.textContent = 'Set Valves A, B, and C so Total Pressure equals exactly 100 PSI! (Crops will grow twice as fast!)';
+    ui.puzzleBody.innerHTML = '';
+
+    const vals = [20, 20, 20];
+    const steps = [15, 25, 10];
+    const read = document.createElement('div');
+    read.style.cssText = 'font-size:18px;font-weight:bold;color:#4ef2d2;margin-bottom:8px;';
+    ui.puzzleBody.appendChild(read);
+
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;justify-content:center;';
+    function upd() {
+      const sum = vals[0] + vals[1] + vals[2];
+      read.textContent = `TOTAL PRESSURE: ${sum} / 100 PSI`;
+      if (sum === 100) {
+        setTimeout(() => {
+          ui.puzzleModal.style.display = 'none';
+          puzzleActive = false;
+          wellFixed = true;
+          audio.water();
+          refreshFarmObj();
+          showDialogue([{ speaker: 'UNIT-B0B', text: 'Irrigation fixed! The well water is crystal clear—crops now grow super fast!' }]);
+        }, 350);
+      }
+    }
+    ['VALVE A (+15)', 'VALVE B (+25)', 'VALVE C (+10)'].forEach((lbl, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn';
+      btn.textContent = `${lbl}: ${vals[i]}`;
+      btn.onclick = () => {
+        vals[i] = (vals[i] + steps[i]) % 75;
+        btn.textContent = `${lbl}: ${vals[i]}`;
+        audio.beep();
+        upd();
+      };
+      row.appendChild(btn);
+    });
+    ui.puzzleBody.appendChild(row);
+    upd();
+  }
+
+  // Farm Upgrade Bench Modal
+  function openUpgradeShop() {
+    puzzleActive = true;
+    ui.puzzleModal.style.display = 'flex';
+    ui.puzzleTitle.textContent = '🛠️ SANCTUARY UPGRADE BENCH';
+    ui.puzzleDesc.textContent = `Spend harvested crops (You have: ${cropsBasket} 🥕) to expand your cozy sanctuary!`;
+    ui.puzzleBody.innerHTML = '';
+
+    const list = [
+      { key: 'barn', cost: 2, label: '🐄 Barn Sanctuary Wing (2 🥕) — Rescue Clarabelle & Woolly!' },
+      { key: 'cafe', cost: 2, label: '🥗 Gordy’s Veggie Café (2 🥕) — Build a Cozy Picnic Stand!' },
+      { key: 'sprinkler', cost: 3, label: '💨 Auto-Sprinkler Windmill (3 🥕) — Auto-waters seeded plots!' }
+    ];
+
+    list.forEach((item) => {
+      const done = upgradesUnlocked[item.key];
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn';
+      btn.style.width = '100%';
+      btn.textContent = done ? `✅ UNLOCKED: ${item.label.split('—')[0]}` : item.label;
+      btn.onclick = () => {
+        if (done) return;
+        if (cropsBasket < item.cost) { audio.alarm(); return; }
+        cropsBasket -= item.cost;
+        upgradesUnlocked[item.key] = true;
+        audio.spark();
+        if (item.key === 'barn') {
+          const cow = createCow(); cow.position.set(-7.5, 0, -4.5);
+          const sheep = createSheep(); sheep.position.set(-5.8, 0, -5.0);
+          actGroup.add(cow, sheep);
+          audio.moo();
+        } else if (item.key === 'cafe') {
+          const table = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.8, 1.4), toonMat({ color: 0xf4a261 }));
+          table.position.set(4.5, 0.4, 3.2);
+          const umbrella = new THREE.Mesh(new THREE.ConeGeometry(1.6, 0.7, 8), toonMat({ color: 0xe63946 }));
+          umbrella.position.set(4.5, 2.3, 3.2);
+          actGroup.add(table, umbrella);
+        } else if (item.key === 'sprinkler') {
+          const wm = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.25, 4, 8), toonMat({ color: 0xffffff }));
+          wm.position.set(0, 2, -6.5);
+          actGroup.add(wm);
+        }
+        refreshFarmObj();
+        openUpgradeShop();
+      };
+      ui.puzzleBody.appendChild(btn);
+    });
+
+    const close = document.createElement('button');
+    close.className = 'choice-btn crimson';
+    close.textContent = 'CLOSE';
+    close.onclick = () => { ui.puzzleModal.style.display = 'none'; puzzleActive = false; };
+    ui.puzzleBody.appendChild(close);
+  }
+
+  // Puzzle 2: Radio Frequency Tuning Puzzle
+  function openRadioPuzzle() {
+    if (botsAwakened >= 4) {
+      showDialogue([{ speaker: 'RADIO TOWER', text: 'All 4 former butcher bots are safely gardening on your farm!' }]);
+      return;
+    }
+    if (cropsBasket < 1) {
+      audio.alarm();
+      showDialogue([{ speaker: 'RADIO TOWER', text: 'Need 1 harvested crop in your basket to power an EMPATHY.EXE broadcast!' }]);
+      return;
+    }
+    puzzleActive = true;
+    ui.puzzleModal.style.display = 'flex';
+    ui.puzzleTitle.textContent = `📡 TUNE EMPATHY.EXE SIGNAL (BOT ${botsAwakened + 1}/4)`;
+    const targetF = 40 + botsAwakened * 15;
+    ui.puzzleDesc.textContent = `Match Signal Frequency to ${targetF} MHz to reach the next butcher bot!`;
+    ui.puzzleBody.innerHTML = '';
+
+    const slider = document.createElement('input');
+    slider.type = 'range'; slider.min = 20; slider.max = 95; slider.value = 25;
+    slider.style.width = '85%';
+    const read = document.createElement('div');
+    read.style.cssText = 'font-weight:bold;color:#ffd166;';
+    read.textContent = `CURRENT: ${slider.value} MHz (TARGET: ${targetF} MHz)`;
+    slider.oninput = () => { read.textContent = `CURRENT: ${slider.value} MHz (TARGET: ${targetF} MHz)`; };
+
+    const sendBtn = document.createElement('button');
+    sendBtn.className = 'choice-btn';
+    sendBtn.textContent = '📡 BROADCAST SIGNAL (1 🥕)';
+    sendBtn.onclick = () => {
+      if (Math.abs(Number(slider.value) - targetF) > 4) {
+        audio.alarm();
+        read.textContent = `STATIC! Get within ±4 of ${targetF} MHz!`;
+        return;
+      }
+      cropsBasket--;
+      const idx = botsAwakened;
+      botsAwakened++;
+      ui.puzzleModal.style.display = 'none';
+      puzzleActive = false;
+      audio.spark();
+
+      const wave = new THREE.Mesh(
+        new THREE.RingGeometry(0.5, 0.8, 28),
+        new THREE.MeshBasicMaterial({ color: 0x4ef2d2, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+      );
+      wave.rotation.x = -Math.PI / 2;
+      wave.position.set(9.5, 4.8, -7);
+      actGroup.add(wave);
+      radioWaves.push(wave);
+
+      const bot = createDetailedRobot({
+        bodyColor: [0xd9b8c4, 0xb8d4c6, 0xd4ccb8, 0x94a3b8][idx],
+        visorColor: 0xffd166,
+        hat: true
+      });
+      bot.position.set(0, 0, 18);
+      actGroup.add(bot);
+      const targets = [
+        new THREE.Vector3(-6, 0, 1),
+        new THREE.Vector3(6, 0, 0),
+        new THREE.Vector3(-3.5, 0, -6.5),
+        new THREE.Vector3(3.5, 0, -6.5)
+      ];
+      arrivedBots.push({ mesh: bot, target: targets[idx] });
+      refreshFarmObj();
+
+      const stories = [
+        { speaker: 'SLICERINA', text: 'Wait... salami doesn’t grow on trees?! Dropping my slicer! Putting on a sunhat right now!' },
+        { speaker: 'CHOP-BOT 3000', text: 'EMPATHY.EXE downloaded! I just gave a piglet a hug instead of a trim. On my way to Sanctuary Valley!' },
+        { speaker: 'MEAT-TRON', text: 'My heart-capacitor is glowing warm gold! Saving a bundle of kale seeds for the farm!' },
+        { speaker: 'MINI-BOSS 900', text: 'Even I, assistant manager of Happy Cleaver, can’t ignore this jam! Deleting Butcher.exe—see you in the pumpkin patch!' }
+      ];
+      showDialogue([stories[idx]]);
+    };
+    ui.puzzleBody.append(slider, read, sendBtn);
+  }
+
+  function getClosest() {
+    const p = player.position;
+    let best = null, bestD = 2.6;
+    plots.forEach(pl => {
+      const d = Math.hypot(p.x - pl.group.position.x, p.z - pl.group.position.z);
+      if (d < bestD) { bestD = d; best = { type: 'plot', obj: pl }; }
+    });
+    if (Math.hypot(p.x - barnaby.position.x, p.z - barnaby.position.z) < 2.6) best = { type: 'barnaby' };
+    if (Math.hypot(p.x - gordy.position.x, p.z - gordy.position.z) < 2.7) best = { type: 'gordy' };
+    if (Math.hypot(p.x - well.position.x, p.z - well.position.z) < 2.7) best = { type: 'well' };
+    if (Math.hypot(p.x - bench.position.x, p.z - bench.position.z) < 2.7) best = { type: 'bench' };
+    if (Math.hypot(p.x - tower.position.x, p.z - tower.position.z) < 3.0) best = { type: 'tower' };
+    return best;
+  }
+
+  actAction = () => {
+    if (dialogueActive || puzzleActive) return;
+    const hit = getClosest();
+    if (!hit) return;
+    if (hit.type === 'plot') {
+      const pl = hit.obj;
+      if (pl.state === 'empty') { pl.state = 'seeded'; audio.beep(); updatePlot(pl); }
+      else if (pl.state === 'seeded') {
+        pl.state = 'watered';
+        pl.timer = wellFixed ? 1.8 : 3.8;
+        audio.water(); updatePlot(pl);
+      } else if (pl.state === 'ripe') {
+        pl.state = 'empty'; cropsBasket++; totalHarvested++;
+        audio.harvest(); updatePlot(pl); refreshFarmObj();
+      }
+    } else if (hit.type === 'barnaby') {
+      audio.oink();
+      showDialogue([{ speaker: 'BARNABY THE PIG', text: '*HAPPY OINK!* Remember when we were trapped in that dark factory? Now look at all this clover!' }]);
+    } else if (hit.type === 'gordy') {
+      audio.spark();
+      showDialogue([{ speaker: 'GORDY', text: 'Check out the Upgrade Bench next to me! Spend harvested veggies to bring Clarabelle the Cow and Woolly the Sheep here!' }]);
+    } else if (hit.type === 'well') {
+      if (!wellFixed) openWellPuzzle();
+      else showDialogue([{ speaker: 'IRRIGATION WELL', text: 'Running smoothly at 100 PSI!' }]);
+    } else if (hit.type === 'bench') openUpgradeShop();
+    else if (hit.type === 'tower') openRadioPuzzle();
+  };
+
+  showDialogue([
+    {
+      speaker: 'UNIT-B0B (FREE AT LAST)',
+      text: 'Look at these colors! Walk with [WASD], grow crops with [E / SPACE], fix the Irrigation Well, unlock all 3 Sanctuary Upgrades, and awaken all 4 Butcher Bots at the Radio Tower!'
+    }
+  ]);
+
+  actUpdate = (dt, elapsed) => {
+    plots.forEach(pl => {
+      if (upgradesUnlocked.sprinkler && pl.state === 'seeded') {
+        pl.state = 'watered'; pl.timer = wellFixed ? 1.8 : 3.6; updatePlot(pl);
+      }
+      if (pl.state === 'watered') {
+        pl.timer -= dt;
+        if (pl.timer <= 0) { pl.state = 'ripe'; audio.spark(); updatePlot(pl); }
+      } else if (pl.state === 'ripe' && pl.mesh) {
+        pl.mesh.rotation.y += dt * 1.2;
+      }
+    });
+
+    dish.rotation.y += dt * 1.5;
+    for (let i = radioWaves.length - 1; i >= 0; i--) {
+      const w = radioWaves[i];
+      w.scale.addScalar(dt * 12);
+      w.material.opacity -= dt * 0.45;
+      if (w.material.opacity <= 0) { actGroup.remove(w); radioWaves.splice(i, 1); }
+    }
+
+    barnaby.rotation.y = Math.sin(elapsed) * 0.6 + 0.5;
+    arrivedBots.forEach((b, idx) => {
+      if (b.mesh.position.distanceTo(b.target) > 0.25) {
+        const d = new THREE.Vector3().subVectors(b.target, b.mesh.position).normalize();
+        b.mesh.position.addScaledVector(d, dt * 4.2);
+        b.mesh.rotation.y = Math.atan2(d.x, d.z);
+        const sw = Math.sin(elapsed * 12 + idx) * 0.5;
+        b.mesh.userData.legL.rotation.x = sw; b.mesh.userData.legR.rotation.x = -sw;
+      } else {
+        b.mesh.userData.legL.rotation.x = 0; b.mesh.userData.legR.rotation.x = 0;
+      }
+    });
+
+    if (!dialogueActive && !puzzleActive) {
+      let mx = touchMove.x, mz = touchMove.y;
+      if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+      if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+      if (keys['KeyW'] || keys['ArrowUp']) mz -= 1;
+      if (keys['KeyS'] || keys['ArrowDown']) mz += 1;
+      if (mx !== 0 || mz !== 0) {
+        const l = Math.hypot(mx, mz);
+        if (l > 1) { mx /= l; mz /= l; }
+        player.position.x = THREE.MathUtils.clamp(player.position.x + mx * 6.2 * dt, -14, 14);
+        player.position.z = THREE.MathUtils.clamp(player.position.z + mz * 6.2 * dt, -12, 12);
+        player.rotation.y = Math.atan2(mx, mz);
+        const sw = Math.sin(elapsed * 14) * 0.55;
+        player.userData.legL.rotation.x = sw; player.userData.legR.rotation.x = -sw;
+        player.userData.armL.rotation.x = -sw; player.userData.armR.rotation.x = sw;
+      } else {
+        player.userData.legL.rotation.x = 0; player.userData.legR.rotation.x = 0;
+        player.userData.armL.rotation.x = 0; player.userData.armR.rotation.x = 0;
+      }
+    }
+
+    const hit = getClosest();
+    if (hit && !dialogueActive && !puzzleActive) {
+      ui.prompt.style.display = 'block';
+      if (hit.type === 'plot') {
+        const pl = hit.obj, n = cropNames[pl.cropIdx];
+        if (pl.state === 'empty') ui.prompt.textContent = `🌱 [E / SPACE] Plant ${n}`;
+        else if (pl.state === 'seeded') ui.prompt.textContent = `💧 [E / SPACE] Water ${n}`;
+        else if (pl.state === 'watered') ui.prompt.textContent = `⏳ Growing ${n}...`;
+        else ui.prompt.textContent = `🥕 [E / SPACE] Harvest ${n}!`;
+      } else if (hit.type === 'barnaby') ui.prompt.textContent = '🐷 [E / SPACE] Pet Barnaby';
+      else if (hit.type === 'gordy') ui.prompt.textContent = '🧑 [E / SPACE] Talk to Gordy';
+      else if (hit.type === 'well') ui.prompt.textContent = wellFixed ? '💧 Well Running (100 PSI)' : '🔧 [E / SPACE] Fix Irrigation Well Puzzle';
+      else if (hit.type === 'bench') ui.prompt.textContent = `🛠️ [E / SPACE] Sanctuary Upgrades (Basket: ${cropsBasket} 🥕)`;
+      else if (hit.type === 'tower') ui.prompt.textContent = `📡 [E / SPACE] Radio Tower (${botsAwakened}/4 Bots)`;
+    } else if (!dialogueActive) ui.prompt.style.display = 'none';
+
+    camera.position.lerp(new THREE.Vector3(player.position.x, 8.0, player.position.z + 9.5), 0.08);
+    camera.lookAt(player.position.x, 0.9, player.position.z - 0.5);
+  };
+}
+
+/* =========================================================
+   12. CHAPTER MENU & RENDER LOOP
+   ========================================================= */
+const CHAPTERS = [
+  { label: 'Shift 1: Grayscale Compliance', fn: () => startDeliShift(1) },
+  { label: 'Shift 2: A Drop of Red', fn: () => startDeliShift(2) },
+  { label: 'Shift 3: Crimson & Subject #77', fn: () => startDeliShift(3) },
+  { label: 'Maintenance Mirror & Memory Puzzle', fn: () => startMirrorScene() },
+  { label: 'Shift 4: The Gordy Incident', fn: () => startDeliShift(4) },
+  { label: 'Nightmare Defrag', fn: () => startNightmareDefrag() },
+  { label: 'Act 5: Dramatic Factory Escape', fn: () => startFactoryEscape() },
+  { label: 'Act 6: Sanctuary Valley Farm', fn: () => startCozyFarm() }
+];
+
+CHAPTERS.forEach(ch => {
+  const b = document.createElement('button');
+  b.className = 'choice-btn';
+  b.textContent = ch.label;
+  b.onclick = () => {
+    ui.menuModal.style.display = 'none';
+    ch.fn();
+  };
+  ui.chapterBtns.appendChild(b);
+});
+
+document.getElementById('btn-chapters').onclick = () => { audio.beep(); ui.menuModal.style.display = 'flex'; };
+document.getElementById('btn-close-menu').onclick = () => { audio.beep(); ui.menuModal.style.display = 'none'; };
+
+document.getElementById('btn-start').onclick = () => {
+  audio.init(); audio.beep();
+  ui.titleScreen.style.display = 'none';
+  ui.hud.style.display = 'flex';
+  startDeliShift(1);
+};
+document.getElementById('btn-keep-farming').onclick = () => { audio.beep(); ui.endingScreen.style.display = 'none'; };
+document.getElementById('btn-replay').onclick = () => { audio.beep(); ui.endingScreen.style.display = 'none'; startDeliShift(1); };
+
+// Background preview on Title Screen (Shift 1 Deli)
+startDeliShift(1);
+ui.dlgBox.style.display = 'none';
+dialogueActive = false;
+
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const elapsed = clock.elapsedTime;
+  postUniforms.uTime.value = elapsed;
+
+  if (actUpdate) actUpdate(dt, elapsed);
+  updateTouchControlsUI();
+
+  // Render 3D scene to RenderTarget, then draw Post-Process Shader to Screen!
+  renderer.setRenderTarget(renderTarget);
+  renderer.render(scene, camera);
+  renderer.setRenderTarget(null);
+  renderer.render(postScene, postCam);
+}
+animate();
+</script>
+</body>
+</html>
