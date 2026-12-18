@@ -128,9 +128,9 @@
       "astro_page": "src/pages/the-corn-bandit.astro",
       "build_command": "npm run build",
       "dist_dir": "dist",
-      "last_release_tag": "v0.0.4",
+      "last_release_tag": "v2026.12.18-adc13c5",
       "last_release_sha": "adc13c50d514a5d59edbbde59f9e965353446761",
-      "last_synced_at": "2026-12-18T04:25:18.790Z"
+      "last_synced_at": "2026-12-18T14:35:04.375Z"
     },
     {
       "slug": "proto-legend",
