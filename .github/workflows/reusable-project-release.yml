@@ -165,16 +165,107 @@ jobs:
           echo "log_slug=${RESOLVED_LOG_SLUG}" >> "$GITHUB_OUTPUT"
           echo "site_path=${RESOLVED_SITE_PATH}" >> "$GITHUB_OUTPUT"
 
+      - name: Capture project preview screenshot
+        continue-on-error: true
+        env:
+          DIST_DIR: ${{ inputs.dist_dir }}
+        run: |
+          set -euo pipefail
+          PW_CACHE="${PLAYWRIGHT_BROWSERS_PATH:-/cache/playwright}"
+          if [ ! -w "$(dirname "$PW_CACHE")" ] 2>/dev/null; then
+            PW_CACHE="/tmp/pw-browsers"
+          fi
+          export PLAYWRIGHT_BROWSERS_PATH="$PW_CACHE"
+          mkdir -p /tmp/pw-tool
+          npm --prefix /tmp/pw-tool install --no-save playwright-core >/dev/null
+          /tmp/pw-tool/node_modules/.bin/playwright install chromium >/dev/null
+          node - <<'JS' "$DIST_DIR" "preview.jpg"
+          const fs = require('node:fs');
+          const http = require('node:http');
+          const path = require('node:path');
+          const { chromium } = require('/tmp/pw-tool/node_modules/playwright-core');
+
+          const MIME = {
+            '.html': 'text/html; charset=utf-8',
+            '.js': 'application/javascript; charset=utf-8',
+            '.mjs': 'application/javascript; charset=utf-8',
+            '.css': 'text/css; charset=utf-8',
+            '.json': 'application/json; charset=utf-8',
+            '.svg': 'image/svg+xml',
+            '.png': 'image/png',
+            '.jpg': 'image/jpeg',
+            '.jpeg': 'image/jpeg',
+            '.webp': 'image/webp',
+            '.wasm': 'application/wasm',
+            '.woff2': 'font/woff2',
+            '.mp3': 'audio/mpeg',
+            '.wav': 'audio/wav',
+            '.ogg': 'audio/ogg',
+          };
+
+          const [distDir, outFile] = process.argv.slice(2);
+          const absRoot = path.resolve(distDir);
+
+          (async () => {
+            const server = http.createServer((req, res) => {
+              const urlPath = (req.url || '/').split('?')[0];
+              let filePath = path.join(absRoot, decodeURIComponent(urlPath).replace(/^\/+/, ''));
+              if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
+                filePath = path.join(filePath, 'index.html');
+              }
+              if (!filePath.startsWith(absRoot) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+                res.statusCode = 404;
+                res.end('Not found');
+                return;
+              }
+              res.setHeader('Content-Type', MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream');
+              fs.createReadStream(filePath).pipe(res);
+            });
+
+            await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+            const port = server.address().port;
+            const browser = await chromium.launch({
+              headless: true,
+              args: [
+                '--no-sandbox',
+                '--disable-setuid-sandbox',
+                '--use-gl=angle',
+                '--use-angle=swiftshader',
+                '--enable-webgl',
+                '--ignore-gpu-blocklist',
+              ],
+            });
+            try {
+              const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+              const page = await context.newPage();
+              await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'load', timeout: 25000 });
+              await page.waitForTimeout(2500);
+              await page.screenshot({ path: outFile, type: 'jpeg', quality: 82 });
+              console.log(`Captured ${outFile}`);
+            } finally {
+              await browser.close();
+              server.close();
+            }
+          })().catch((err) => {
+            console.error(err);
+            process.exit(1);
+          });
+          JS
+
       - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ steps.meta.outputs.tag }}
         run: |
           set -euo pipefail
+          ASSETS=(dist.tar.gz release-manifest.json)
+          if [ -f preview.jpg ]; then
+            ASSETS+=(preview.jpg)
+          fi
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" dist.tar.gz release-manifest.json --clobber
+            gh release upload "$RELEASE_TAG" "${ASSETS[@]}" --clobber
           else
-            gh release create "$RELEASE_TAG" dist.tar.gz release-manifest.json \
+            gh release create "$RELEASE_TAG" "${ASSETS[@]}" \
               --title "$RELEASE_TAG" \
               --generate-notes
           fi

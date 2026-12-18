@@ -1,59 +1,30 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import LogGallery from '../components/LogGallery.astro';
+import { getCatalogData } from '../lib/logCatalog';
+
+const { items, tagCounts, playableCount } = await getCatalogData();
 ---
 
-<Layout title="Slop Garden — A quiet corner of the web">
-  <div class="max-w-3xl mx-auto px-6 py-16">
-    <section class="space-y-8">
-      <h1 class="text-4xl font-bold tracking-tight text-stone-900 dark:text-stone-100">
-        Welcome to George's Slop Garden
-      </h1>
-
-      <div class="prose prose-stone max-w-none space-y-6 text-lg leading-relaxed text-stone-700 dark:text-stone-300">
-        <p>
-          Hi, I'm George. I build software for a living. I'm a husband and a dad.
-        </p>
-
-        <p>
-          I made this site to host whatever I feel like sharing.
-        </p>
-
-        <p>
-          I have limited free time; don't we all. I'm too impatient to build everything from scratch,
-          so I'm leaning into agentic development. My personal projects aren't production systems
-          that users rely on. I don't care that there's slop under the hood that I didn't write
-          or even review.
-        </p>
-
-        <p>
-          I'm also cheap. For this site, I use free tier LLMs and infrastructure. That lets me
-          avoid unnecessary stress about subscription fees and runaway costs. When I hit free tier
-          limits, I'm reminded to take a break and do something else. It works, and it didn't cost
-          me anything but time; I'm satisfied.
-        </p>
-
-        <p>
-          Contact me at <a href="mailto:prophetzopu@gmail.com" class="underline underline-offset-4 hover:text-stone-900 dark:hover:text-stone-100 transition-colors">prophetzopu@gmail.com</a> if you want.
-          I don't check the inbox frequently, so sorry in advance if it takes me a while to respond.
+<Layout title="Slop Garden — Projects, Games &amp; Log">
+  <div class="max-w-5xl mx-auto px-6 py-12 space-y-8">
+    <header class="pb-6 border-b border-stone-200 dark:border-stone-800 flex flex-wrap items-end justify-between gap-4">
+      <div class="space-y-2 max-w-2xl">
+        <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-stone-900 dark:text-stone-100">
+          Welcome to George's Slop Garden
+        </h1>
+        <p class="text-base text-stone-600 dark:text-stone-400 leading-relaxed">
+          A low-overhead corner of the web for AI-built games, half-baked web toys, tutorials, and dev notes.
         </p>
       </div>
-    </section>
-
-    <section class="mt-20">
       <a
-        href="/log"
-        class="group block p-8 border border-stone-200 dark:border-stone-700 rounded-lg bg-white dark:bg-stone-900 hover:border-stone-400 dark:hover:border-stone-500 transition-colors max-w-xl"
+        href="/about"
+        class="text-sm font-medium text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 underline underline-offset-4 transition-colors shrink-0"
       >
-        <div class="flex items-center gap-3 mb-4">
-          <span class="text-2xl">📋</span>
-          <h2 class="text-xl font-semibold text-stone-900 dark:text-stone-100 group-hover:text-stone-700 dark:group-hover:text-stone-300">
-            The Log
-          </h2>
-        </div>
-        <p class="text-stone-600 dark:text-stone-400 leading-relaxed">
-          Everything I've posted — projects, notes, tutorials, and random thoughts. One stream, sorted by date.
-        </p>
+        About the site &amp; author →
       </a>
-    </section>
+    </header>
+
+    <LogGallery items={items} tagCounts={tagCounts} playableCount={playableCount} defaultView="gallery" />
   </div>
 </Layout>
