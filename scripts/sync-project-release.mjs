@@ -71,6 +71,9 @@ function convertIndexHtmlToAstro(html, slug) {
     }
   );
 
+  // Ensure external <script src=...> tags have is:inline so Astro does not try to bundle public/ assets
+  out = out.replace(/<script(?![^>]*\bis:inline\b)([^>]*\bsrc=[^>]*)>/gi, '<script is:inline$1>');
+
   // Ensure inline <style> blocks have is:global so runtime-injected UI stays styled
   out = out.replace(/<style(?![^>]*\bis:(?:global|inline)\b)([^>]*)>/gi, '<style is:global$1>');
 
@@ -84,7 +87,7 @@ function updateProjectsRegistry(manifest, safeSitePath, astroPagePath) {
     registry = JSON.parse(fs.readFileSync(registryPath, 'utf8'));
   }
 
-  const idx = registry.projects.findIndex((p) => p.slug === manifest.slug || p.repo === manifest.repo);
+  const idx = registry.projects.findIndex((p) => p.slug === manifest.slug);
   const record = {
     slug: manifest.slug,
     log_slug: manifest.log_slug || manifest.slug,
