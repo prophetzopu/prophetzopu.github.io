@@ -32,7 +32,7 @@ const currentEntry = versions.find((v) => !v.data.versionOf);
 
 <Layout title={`${entry.data.title} — Slop Garden Log`}>
   <div class="max-w-3xl mx-auto px-6 py-16">
-    <a href="/" class="inline-flex items-center gap-1 text-sm text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 transition-colors mb-8">
+    <a href="/" class="inline-flex items-center gap-1 text-sm text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 transition-colors mb-8">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
       </svg>
@@ -49,7 +49,7 @@ const currentEntry = versions.find((v) => !v.data.versionOf);
     )}
 
     {versions.length > 1 && (
-      <div class="mb-8 flex flex-wrap items-center gap-2 text-sm text-stone-500 dark:text-stone-400">
+      <div class="mb-8 flex flex-wrap items-center gap-2 text-sm text-stone-600 dark:text-stone-400">
         <span class="font-medium">Versions:</span>
         {versions.map((v, i) => {
           const slug = entrySlug(v);
@@ -74,7 +74,7 @@ const currentEntry = versions.find((v) => !v.data.versionOf);
       <header class="mb-8">
         <h1 class="text-4xl font-bold tracking-tight text-stone-900 dark:text-stone-100 mb-3">{entry.data.title}</h1>
         <div class="flex flex-wrap items-center gap-3">
-          <time class="text-sm text-stone-500 dark:text-stone-500" datetime={entry.data.date.toISOString()}>
+          <time class="text-sm text-stone-600 dark:text-stone-400" datetime={entry.data.date.toISOString()}>
             {entry.data.date.toLocaleDateString('en-US', {
               year: 'numeric',
               month: 'long',
@@ -82,7 +82,7 @@ const currentEntry = versions.find((v) => !v.data.versionOf);
             })}
           </time>
           {entry.data.updated && (
-            <span class="text-sm text-stone-400 dark:text-stone-500">
+            <span class="text-sm text-stone-600 dark:text-stone-400">
               Updated {new Date(entry.data.updated).toLocaleDateString('en-US', {
                 year: 'numeric',
                 month: 'long',
@@ -127,7 +127,7 @@ const currentEntry = versions.find((v) => !v.data.versionOf);
             </div>
             <a
               href={meta.playUrl}
-              class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-stone-900 text-stone-50 dark:bg-stone-100 dark:text-stone-950 hover:opacity-90 transition-opacity"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-stone-900 hover:bg-stone-700 text-stone-50 dark:bg-stone-200 dark:hover:bg-stone-100 dark:text-stone-950 transition-colors"
             >
               <span>▶</span>
               <span>{meta.playLabel} →</span>
@@ -136,7 +136,7 @@ const currentEntry = versions.find((v) => !v.data.versionOf);
         </div>
       )}
 
-      <div class="prose prose-stone dark:prose-invert max-w-none text-stone-700 dark:text-stone-300 leading-relaxed space-y-4">
+      <div class="prose prose-stone dark:prose-invert max-w-none text-stone-700 dark:text-stone-300 leading-relaxed space-y-4 prose-a:underline-offset-4">
         <Content />
       </div>
     </article>

@@ -49,7 +49,7 @@ function formatShortDate(iso: string): string {
           type="search"
           placeholder="Search titles, summaries, tags…"
           aria-label="Search posts"
-          class="w-full sm:w-64 px-3.5 py-2 rounded-lg text-sm border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-stone-400 dark:focus:ring-stone-500 transition-colors"
+          class="w-full sm:w-64 px-3.5 py-2 rounded-lg text-sm border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 placeholder-stone-500 dark:placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-400 dark:focus:ring-stone-500 transition-colors"
         />
         <div class="inline-flex rounded-lg p-1 bg-stone-100 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-xs">
           <button
@@ -66,7 +66,7 @@ function formatShortDate(iso: string): string {
             data-view-btn="list"
             title="Compact list view"
             aria-label="Compact list view"
-            class="view-btn px-2.5 py-1.5 rounded-md transition-colors cursor-pointer text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100"
+            class="view-btn px-2.5 py-1.5 rounded-md transition-colors cursor-pointer text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100"
           >
             ☰
           </button>
@@ -77,7 +77,7 @@ function formatShortDate(iso: string): string {
     <!-- Visible Clickable Tag Filter Bar -->
     {tagCounts.length > 0 && (
       <div class="flex flex-wrap items-center gap-1.5" id="tag-filter-bar">
-        <span class="text-xs font-medium text-stone-500 dark:text-stone-500 mr-1">Tags:</span>
+        <span class="text-xs font-medium text-stone-600 dark:text-stone-400 mr-1">Tags:</span>
         {tagCounts.map(({ tag, count }, idx) => (
           <button
             type="button"
@@ -90,14 +90,14 @@ function formatShortDate(iso: string): string {
             ]}
           >
             <span>#{tag}</span>
-            <span class="opacity-60">{count}</span>
+            <span class="opacity-75">{count}</span>
           </button>
         ))}
         {tagCounts.length > INITIAL_VISIBLE_TAGS && (
           <button
             type="button"
             id="toggle-more-tags"
-            class="px-2 py-1 text-xs text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 underline underline-offset-2 cursor-pointer"
+            class="px-2 py-1 text-xs text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 underline underline-offset-2 cursor-pointer"
           >
             +{tagCounts.length - INITIAL_VISIBLE_TAGS} more
           </button>
@@ -106,7 +106,7 @@ function formatShortDate(iso: string): string {
     )}
 
     <!-- Status + Sort Bar -->
-    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500 dark:text-stone-400">
+    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-600 dark:text-stone-400">
       <div class="flex items-center gap-3">
         <span>
           Showing <strong id="visible-count" class="text-stone-900 dark:text-stone-100">{items.length}</strong> of {items.length} entries
@@ -168,7 +168,7 @@ function formatShortDate(iso: string): string {
                   <span class="text-xs font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-stone-200/80 dark:bg-stone-800 text-stone-600 dark:text-stone-300">
                     {primaryTag}
                   </span>
-                  <span class="text-xs text-stone-500 dark:text-stone-400">note</span>
+                  <span class="text-xs text-stone-600 dark:text-stone-400">note</span>
                 </div>
                 <div class="text-base font-semibold text-stone-900 dark:text-stone-100 line-clamp-2 leading-snug">
                   {item.title}
@@ -193,7 +193,7 @@ function formatShortDate(iso: string): string {
           <!-- Card Content -->
           <div class="p-4 flex-1 flex flex-col justify-between gap-3">
             <div class="space-y-2">
-              <div class="flex items-center justify-between gap-2 text-xs text-stone-500 dark:text-stone-400">
+              <div class="flex items-center justify-between gap-2 text-xs text-stone-600 dark:text-stone-400">
                 <time datetime={item.updated ?? item.date}>{displayDate}</time>
                 {item.updated && (
                   <span class="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300">
@@ -233,7 +233,7 @@ function formatShortDate(iso: string): string {
                   <>
                     <a
                       href={item.playUrl}
-                      class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-900 text-stone-50 dark:bg-stone-100 dark:text-stone-950 hover:opacity-90 transition-opacity"
+                      class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-900 hover:bg-stone-700 text-stone-50 dark:bg-stone-200 dark:hover:bg-stone-100 dark:text-stone-950 transition-colors"
                     >
                       <span>▶</span>
                       <span>{item.playLabel}</span>
@@ -288,7 +288,7 @@ function formatShortDate(iso: string): string {
               >
                 {item.title}
               </a>
-              <time class="text-xs text-stone-500 dark:text-stone-400" datetime={item.updated ?? item.date}>
+              <time class="text-xs text-stone-600 dark:text-stone-400" datetime={item.updated ?? item.date}>
                 {displayDate}
               </time>
               {item.updated && (
@@ -316,7 +316,7 @@ function formatShortDate(iso: string): string {
             {item.playUrl && (
               <a
                 href={item.playUrl}
-                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-900 text-stone-50 dark:bg-stone-100 dark:text-stone-950 hover:opacity-90 transition-opacity"
+                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-900 hover:bg-stone-700 text-stone-50 dark:bg-stone-200 dark:hover:bg-stone-100 dark:text-stone-950 transition-colors"
               >
                 <span>▶</span>
                 <span>Play</span>
@@ -337,7 +337,7 @@ function formatShortDate(iso: string): string {
   <!-- Empty State -->
   <div
     id="gallery-empty"
-    class="hidden py-14 text-center rounded-xl border border-dashed border-stone-300 dark:border-stone-700 text-stone-500 dark:text-stone-400 space-y-3"
+    class="hidden py-14 text-center rounded-xl border border-dashed border-stone-300 dark:border-stone-700 text-stone-600 dark:text-stone-400 space-y-3"
   >
     <p class="text-sm">No entries match those filters.</p>
     <button
@@ -464,7 +464,7 @@ function formatShortDate(iso: string): string {
         btn.classList.toggle('text-stone-900', active);
         btn.classList.toggle('dark:text-stone-100', active);
         btn.classList.toggle('shadow-xs', active);
-        btn.classList.toggle('text-stone-500', !active);
+        btn.classList.toggle('text-stone-600', !active);
         btn.classList.toggle('dark:text-stone-400', !active);
       }
 
@@ -495,6 +495,12 @@ function formatShortDate(iso: string): string {
         btn.classList.toggle('text-stone-50', active);
         btn.classList.toggle('dark:bg-stone-100', active);
         btn.classList.toggle('dark:text-stone-950', active);
+        btn.classList.toggle('bg-stone-100', !active);
+        btn.classList.toggle('text-stone-600', !active);
+        btn.classList.toggle('hover:bg-stone-200', !active);
+        btn.classList.toggle('dark:bg-stone-800', !active);
+        btn.classList.toggle('dark:text-stone-400', !active);
+        btn.classList.toggle('dark:hover:bg-stone-700', !active);
       }
 
       if (sortBtn) {
