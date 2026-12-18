@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cgeo } from './Resources.js';
 
 export const POWER_COLORS = [
   0xd0d8e8, // 0: Daggers (Silver)
@@ -42,7 +43,7 @@ export class MeshFactory {
 
       // Cloak / chassis
       const cloak = new THREE.Mesh(
-        new THREE.ConeGeometry(0.65, 1.45, 7),
+        cgeo(THREE.ConeGeometry, 0.65, 1.45, 7),
         matStd(bodyColor, bodyColor, 0.15, 0.35, 0.65)
       );
       cloak.position.y = 0.72;
@@ -51,7 +52,7 @@ export class MeshFactory {
 
       // Shoulders
       const shoulder = new THREE.Mesh(
-        new THREE.BoxGeometry(1.15, 0.26, 0.65),
+        cgeo(THREE.BoxGeometry, 1.15, 0.26, 0.65),
         matStd(isRes ? 0x8a1428 : 0x1b2838, trimColor, 0.15, 0.3, 0.75)
       );
       shoulder.position.y = 1.25;
@@ -60,7 +61,7 @@ export class MeshFactory {
 
       // Hood / Helmet
       const head = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.42, 1),
+        cgeo(THREE.OctahedronGeometry, 0.42, 1),
         matStd(isRes ? 0x450615 : 0x0b1018, 0x000000, 0, 0.3, 0.8)
       );
       head.position.y = 1.56;
@@ -69,7 +70,7 @@ export class MeshFactory {
 
       // Visor slit
       const visor = new THREE.Mesh(
-        new THREE.BoxGeometry(0.56, 0.13, 0.28),
+        cgeo(THREE.BoxGeometry, 0.56, 0.13, 0.28),
         matGlow(trimColor, 2.2)
       );
       visor.position.set(0, 1.56, 0.28);
@@ -79,7 +80,7 @@ export class MeshFactory {
       // Resonant halo
       if (isRes) {
         const halo = new THREE.Mesh(
-          new THREE.TorusGeometry(0.7, 0.045, 8, 24),
+          cgeo(THREE.TorusGeometry, 0.7, 0.045, 8, 24),
           matGlow(accentColor, 2.0)
         );
         halo.rotation.x = Math.PI / 2;
@@ -90,7 +91,7 @@ export class MeshFactory {
 
       // Wings (toggleable via upgrade or Resonant)
       const wingsGroup = new THREE.Group();
-      const wingGeo = new THREE.BoxGeometry(0.85, 0.08, 0.42);
+      const wingGeo = cgeo(THREE.BoxGeometry, 0.85, 0.08, 0.42);
       const wingMat = matGlow(trimColor, 1.4, 0.85);
       const leftWing = new THREE.Mesh(wingGeo, wingMat);
       leftWing.position.set(-0.78, 1.25, -0.2);
@@ -107,19 +108,19 @@ export class MeshFactory {
       const skinMat = matStd(0x2eb85c, 0x0a3818, 0.2, 0.55, 0.1);
       const bellyMat = matStd(0x88e898, 0x000000, 0, 0.6, 0.05);
 
-      const torso = new THREE.Mesh(new THREE.SphereGeometry(0.52, 12, 10), skinMat);
+      const torso = new THREE.Mesh(cgeo(THREE.SphereGeometry, 0.52, 12, 10), skinMat);
       torso.scale.set(1.05, 0.85, 1.15);
       torso.position.y = 0.55;
       torso.castShadow = true;
       root.add(torso);
 
-      const belly = new THREE.Mesh(new THREE.SphereGeometry(0.38, 10, 8), bellyMat);
+      const belly = new THREE.Mesh(cgeo(THREE.SphereGeometry, 0.38, 10, 8), bellyMat);
       belly.position.set(0, 0.46, 0.18);
       root.add(belly);
 
       // Cybernetic copper wire collar
       const collar = new THREE.Mesh(
-        new THREE.TorusGeometry(0.42, 0.055, 6, 16),
+        cgeo(THREE.TorusGeometry, 0.42, 0.055, 6, 16),
         matStd(0xd87a2c, 0xff6600, 0.35, 0.3, 0.85)
       );
       collar.rotation.x = Math.PI / 2;
@@ -130,15 +131,15 @@ export class MeshFactory {
       const eyeMat = matGlow(0xffdd44, 1.3);
       const pupilMat = matStd(0x05080a);
       [-0.24, 0.24].forEach((ex) => {
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), eyeMat);
+        const eye = new THREE.Mesh(cgeo(THREE.SphereGeometry, 0.16, 8, 8), eyeMat);
         eye.position.set(ex, 0.96, 0.28);
-        const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 6), pupilMat);
+        const pupil = new THREE.Mesh(cgeo(THREE.SphereGeometry, 0.08, 6, 6), pupilMat);
         pupil.position.set(ex, 0.97, 0.4);
         root.add(eye, pupil);
       });
 
       // Hind legs
-      const legGeo = new THREE.BoxGeometry(0.22, 0.42, 0.36);
+      const legGeo = cgeo(THREE.BoxGeometry, 0.22, 0.42, 0.36);
       const legL = new THREE.Mesh(legGeo, skinMat);
       legL.position.set(-0.46, 0.24, -0.15);
       const legR = new THREE.Mesh(legGeo, skinMat);
@@ -150,9 +151,9 @@ export class MeshFactory {
       // Wings slot if unlocked via upgrade
       const wingsGroup = new THREE.Group();
       const wingMat = matGlow(0x00ffaa, 1.1, 0.75);
-      const lw = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.06, 0.3), wingMat);
+      const lw = new THREE.Mesh(cgeo(THREE.BoxGeometry, 0.65, 0.06, 0.3), wingMat);
       lw.position.set(-0.62, 0.85, -0.2);
-      const rw = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.06, 0.3), wingMat);
+      const rw = new THREE.Mesh(cgeo(THREE.BoxGeometry, 0.65, 0.06, 0.3), wingMat);
       rw.position.set(0.62, 0.85, -0.2);
       wingsGroup.add(lw, rw);
       wingsGroup.visible = false;
@@ -163,16 +164,16 @@ export class MeshFactory {
     // Horsefly mount attachment (hidden unless riding)
     const mountGroup = new THREE.Group();
     const mBody = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.55, 1.1, 6, 10),
+      cgeo(THREE.CapsuleGeometry, 0.55, 1.1, 6, 10),
       matStd(0x3a2c22, 0xffaa22, 0.2, 0.35, 0.7)
     );
     mBody.rotation.x = Math.PI / 2;
     mBody.position.y = 0.25;
     mountGroup.add(mBody);
     const wingMat = matGlow(0xffcc55, 1.3, 0.6);
-    const mwL = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.05, 0.55), wingMat);
+    const mwL = new THREE.Mesh(cgeo(THREE.BoxGeometry, 1.4, 0.05, 0.55), wingMat);
     mwL.position.set(-0.9, 0.6, 0);
-    const mwR = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.05, 0.55), wingMat);
+    const mwR = new THREE.Mesh(cgeo(THREE.BoxGeometry, 1.4, 0.05, 0.55), wingMat);
     mwR.position.set(0.9, 0.6, 0);
     mountGroup.add(mwL, mwR);
     mountGroup.visible = false;
@@ -183,7 +184,7 @@ export class MeshFactory {
 
     // Plating orbital shield visual
     const shieldRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.95, 0.04, 6, 24),
+      cgeo(THREE.TorusGeometry, 0.95, 0.04, 6, 24),
       matGlow(0x44ccff, 1.4, 0.65)
     );
     shieldRing.rotation.x = Math.PI / 2;
@@ -202,7 +203,7 @@ export class MeshFactory {
 
     if (type === 'frog' || type === 'jumper' || type === 'burrower') {
       const body = new THREE.Mesh(
-        new THREE.SphereGeometry(0.55, 10, 8),
+        cgeo(THREE.SphereGeometry, 0.55, 10, 8),
         matStd(0x287842, 0x092410, 0.25, 0.5, 0.25)
       );
       body.scale.set(1.1, 0.78, 1.15);
@@ -212,7 +213,7 @@ export class MeshFactory {
 
       // Cybernetic back-node showing vulnerability color
       const core = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.24, 0),
+        cgeo(THREE.OctahedronGeometry, 0.24, 0),
         matGlow(vulnColor, 1.9)
       );
       core.position.set(0, 0.88, -0.08);
@@ -220,13 +221,13 @@ export class MeshFactory {
 
       const eyeMat = matGlow(0xff3344, 1.5);
       [-0.22, 0.22].forEach((x) => {
-        const e = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), eyeMat);
+        const e = new THREE.Mesh(cgeo(THREE.SphereGeometry, 0.11, 6, 6), eyeMat);
         e.position.set(x, 0.76, 0.38);
         root.add(e);
       });
     } else if (type === 'armored') {
       const shell = new THREE.Mesh(
-        new THREE.DodecahedronGeometry(0.68, 0),
+        cgeo(THREE.DodecahedronGeometry, 0.68, 0),
         matStd(0x485264, 0x111822, 0.2, 0.25, 0.85)
       );
       shell.scale.set(1.1, 0.8, 1.1);
@@ -235,7 +236,7 @@ export class MeshFactory {
       root.add(shell);
 
       const seam = new THREE.Mesh(
-        new THREE.TorusGeometry(0.55, 0.06, 6, 12),
+        cgeo(THREE.TorusGeometry, 0.55, 0.06, 6, 12),
         matGlow(0xffaa22, 1.6)
       );
       seam.rotation.x = Math.PI / 2;
@@ -244,7 +245,7 @@ export class MeshFactory {
     } else if (type === 'scavenger' || type === 'windfly') {
       const isWind = type === 'windfly';
       const body = new THREE.Mesh(
-        new THREE.ConeGeometry(0.38, 1.0, 6),
+        cgeo(THREE.ConeGeometry, 0.38, 1.0, 6),
         matStd(isWind ? 0x185566 : 0x5c4228, isWind ? 0x00ffff : 0xff6600, 0.3, 0.35, 0.65)
       );
       body.rotation.x = Math.PI / 2;
@@ -253,13 +254,13 @@ export class MeshFactory {
       root.add(body);
 
       const wMat = matGlow(isWind ? 0x44ffff : 0xffaa44, 1.4, 0.65);
-      const w1 = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.04, 0.32), wMat);
+      const w1 = new THREE.Mesh(cgeo(THREE.BoxGeometry, 1.4, 0.04, 0.32), wMat);
       w1.position.y = 1.2;
       root.add(w1);
       root.userData.rotor = w1;
     } else if (type === 'chronoguard') {
       const body = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.32, 0.45, 1.3, 8),
+        cgeo(THREE.CylinderGeometry, 0.32, 0.45, 1.3, 8),
         matStd(0xd8e0ee, 0xffe066, 0.35, 0.15, 0.95)
       );
       body.position.y = 0.85;
@@ -267,7 +268,7 @@ export class MeshFactory {
       root.add(body);
 
       const halo = new THREE.Mesh(
-        new THREE.TorusGeometry(0.58, 0.05, 6, 18),
+        cgeo(THREE.TorusGeometry, 0.58, 0.05, 6, 18),
         matGlow(0xffd45a, 2.2)
       );
       halo.position.y = 1.4;
@@ -277,7 +278,7 @@ export class MeshFactory {
       const isElite = type === 'elite';
       const cColor = isElite ? 0xaa8822 : 0x00f0ff;
       const body = new THREE.Mesh(
-        new THREE.ConeGeometry(0.58, 1.4, 6),
+        cgeo(THREE.ConeGeometry, 0.58, 1.4, 6),
         matStd(isElite ? 0x2b1640 : 0x0b1a24, cColor, 0.55, 0.25, 0.8)
       );
       body.position.y = 0.72;
@@ -285,14 +286,14 @@ export class MeshFactory {
       root.add(body);
 
       const visor = new THREE.Mesh(
-        new THREE.BoxGeometry(0.55, 0.14, 0.28),
+        cgeo(THREE.BoxGeometry, 0.55, 0.14, 0.28),
         matGlow(isElite ? 0xffd45a : 0xff00ff, 2.2)
       );
       visor.position.set(0, 1.28, 0.25);
       root.add(visor);
     } else if (type === 'mercenary') {
       const body = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.52, 0),
+        cgeo(THREE.OctahedronGeometry, 0.52, 0),
         matStd(0x243428, 0x00ff88, 0.4, 0.3, 0.7)
       );
       body.position.y = 0.8;
@@ -302,7 +303,7 @@ export class MeshFactory {
     // Vulnerability ring on floor
     if (vulnPower !== null && vulnPower !== undefined) {
       const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.62, 0.78, 20),
+        cgeo(THREE.RingGeometry, 0.62, 0.78, 20),
         new THREE.MeshBasicMaterial({
           color: vulnColor,
           side: THREE.DoubleSide,
@@ -327,7 +328,7 @@ export class MeshFactory {
       // Colossal 4-lobed merged Fly Council Matrix!
       const coreColors = [0x00ffff, 0xff00ff, 0x00ff88, 0xff8800];
       const hub = new THREE.Mesh(
-        new THREE.IcosahedronGeometry(1.7, 1),
+        cgeo(THREE.IcosahedronGeometry, 1.7, 1),
         matStd(0x160a22, 0xff2266, 0.45, 0.2, 0.85)
       );
       hub.position.y = 2.2;
@@ -338,7 +339,7 @@ export class MeshFactory {
       coreColors.forEach((col, i) => {
         const ang = (i / 4) * Math.PI * 2 + Math.PI / 4;
         const orb = new THREE.Mesh(
-          new THREE.OctahedronGeometry(0.65, 0),
+          cgeo(THREE.OctahedronGeometry, 0.65, 0),
           matGlow(col, 2.3)
         );
         orb.position.set(Math.cos(ang) * 2.5, 2.2, Math.sin(ang) * 2.5);
@@ -350,7 +351,7 @@ export class MeshFactory {
     } else if (bossType === 'swatter') {
       // Towering white-and-steel Swatter Mech!
       const chassis = new THREE.Mesh(
-        new THREE.BoxGeometry(2.0, 2.4, 1.6),
+        cgeo(THREE.BoxGeometry, 2.0, 2.4, 1.6),
         matStd(0xdce6f2, 0xff2244, 0.2, 0.25, 0.85)
       );
       chassis.position.y = 1.6;
@@ -358,14 +359,14 @@ export class MeshFactory {
       root.add(chassis);
 
       const visor = new THREE.Mesh(
-        new THREE.BoxGeometry(1.4, 0.3, 0.3),
+        cgeo(THREE.BoxGeometry, 1.4, 0.3, 0.3),
         matGlow(0xff2244, 2.5)
       );
       visor.position.set(0, 2.1, 0.75);
       root.add(visor);
 
       const arm = new THREE.Mesh(
-        new THREE.BoxGeometry(0.45, 2.6, 1.2),
+        cgeo(THREE.BoxGeometry, 0.45, 2.6, 1.2),
         matStd(0x8899aa, 0xff8800, 0.3, 0.2, 0.9)
       );
       arm.position.set(1.5, 2.0, 0.5);
@@ -374,7 +375,7 @@ export class MeshFactory {
     } else {
       // Giant Biomechanical Boss Frog
       const body = new THREE.Mesh(
-        new THREE.SphereGeometry(1.35, 14, 10),
+        cgeo(THREE.SphereGeometry, 1.35, 14, 10),
         matStd(0x1f4f2b, 0x0a2210, 0.25, 0.4, 0.45)
       );
       body.scale.set(1.2, 0.85, 1.2);
@@ -383,7 +384,7 @@ export class MeshFactory {
       root.add(body);
 
       const crown = new THREE.Mesh(
-        new THREE.TorusGeometry(0.95, 0.14, 8, 16),
+        cgeo(THREE.TorusGeometry, 0.95, 0.14, 8, 16),
         matGlow(vulnColor, 1.8)
       );
       crown.rotation.x = Math.PI / 2;
@@ -392,14 +393,14 @@ export class MeshFactory {
       root.userData.crown = crown;
 
       [-0.55, 0.55].forEach((x) => {
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 8), matGlow(0xff2244, 2.0));
+        const eye = new THREE.Mesh(cgeo(THREE.SphereGeometry, 0.28, 8, 8), matGlow(0xff2244, 2.0));
         eye.position.set(x, 1.85, 0.95);
         root.add(eye);
       });
     }
 
     const ring = new THREE.Mesh(
-      new THREE.RingGeometry(1.7, 2.05, 32),
+      cgeo(THREE.RingGeometry, 1.7, 2.05, 32),
       new THREE.MeshBasicMaterial({
         color: vulnColor,
         side: THREE.DoubleSide,
@@ -417,7 +418,7 @@ export class MeshFactory {
   static createFlyMesh(color = 0x88ff44) {
     const g = new THREE.Group();
     const core = new THREE.Mesh(
-      new THREE.SphereGeometry(0.22, 6, 6),
+      cgeo(THREE.SphereGeometry, 0.22, 6, 6),
       matGlow(color, 2.1)
     );
     const wingMat = new THREE.MeshBasicMaterial({
@@ -426,7 +427,7 @@ export class MeshFactory {
       opacity: 0.6,
       side: THREE.DoubleSide,
     });
-    const wl = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 0.16), wingMat);
+    const wl = new THREE.Mesh(cgeo(THREE.PlaneGeometry, 0.35, 0.16), wingMat);
     wl.position.set(-0.22, 0.1, 0);
     wl.rotation.x = -Math.PI / 2;
     const wr = wl.clone();
@@ -439,12 +440,12 @@ export class MeshFactory {
   static createPickupMesh(labelColor = 0x00ffaa) {
     const g = new THREE.Group();
     const gem = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.45, 0),
+      cgeo(THREE.OctahedronGeometry, 0.45, 0),
       matGlow(labelColor, 2.2)
     );
     gem.position.y = 0.8;
     const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(0.62, 0.05, 6, 20),
+      cgeo(THREE.TorusGeometry, 0.62, 0.05, 6, 20),
       matGlow(labelColor, 1.5)
     );
     ring.rotation.x = Math.PI / 2;
@@ -458,19 +459,19 @@ export class MeshFactory {
     const g = new THREE.Group();
     if (!grown) {
       const pod = new THREE.Mesh(
-        new THREE.ConeGeometry(0.32, 0.45, 6),
+        cgeo(THREE.ConeGeometry, 0.32, 0.45, 6),
         matGlow(0x44ff77, 1.3)
       );
       pod.position.y = 0.25;
       g.add(pod);
     } else {
       const stem = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.18, 0.28, 1.1, 8),
+        cgeo(THREE.CylinderGeometry, 0.18, 0.28, 1.1, 8),
         matStd(0x1b7a38, 0x00ff66, 0.25)
       );
       stem.position.y = 0.55;
       const jawTop = new THREE.Mesh(
-        new THREE.SphereGeometry(0.85, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+        cgeo(THREE.SphereGeometry, 0.85, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2),
         matStd(0xcc2255, 0xff2266, 0.45)
       );
       jawTop.position.y = 1.15;

@@ -2,9 +2,11 @@ import * as THREE from 'three';
 import { CHAPTERS } from '../data/chapters.js';
 import { SECTORS } from '../data/sectors.js';
 import { UPGRADES } from '../data/upgrades.js';
+import { UI_THEME, applyUiTheme, triggerHaptic } from './uiTheme.js';
+import { initUiDebug } from './uiDebug.js';
 
 const POWER_LABELS = ['DAGGERS', 'LIGHTNING', 'INFERNO', 'TOXIN'];
-const POWER_HEX = ['#d0d8e8', '#00f0ff', '#ff5522', '#e033ff'];
+const POWER_HEX = UI_THEME.powers;
 
 const RIDDLE_BANK = {
   water: [
@@ -83,7 +85,23 @@ export class UIManager {
       hintRift: document.getElementById('hint-rift'),
       fpsBadge: document.getElementById('hud-fps'),
       fxBtn: document.getElementById('btn-hud-fx'),
+      muteBtn: document.getElementById('btn-hud-mute'),
       powers: document.querySelectorAll('.power-slot'),
+      touchControls: document.getElementById('touch-controls'),
+      touchMoveZone: document.getElementById('touch-move-zone'),
+      touchMoveKnob: document.getElementById('touch-move-knob'),
+      touchAimZone: document.getElementById('touch-aim-zone'),
+      touchAimKnob: document.getElementById('touch-aim-knob'),
+      btnTouchJump: document.getElementById('btn-touch-jump'),
+      btnTouchDash: document.getElementById('btn-touch-dash'),
+      btnTouchTongue: document.getElementById('btn-touch-tongue'),
+      btnTouchRift: document.getElementById('btn-touch-rift'),
+      btnPauseTouch: document.getElementById('btn-pause-touch'),
+      btnPauseHandedness: document.getElementById('btn-pause-handedness'),
+      btnPauseFx: document.getElementById('btn-pause-fx'),
+      legendDesktop: document.getElementById('controls-legend-desktop'),
+      legendTouch: document.getElementById('controls-legend-touch'),
+      dialogueHint: document.getElementById('dialogue-hint'),
 
       screenTitle: document.getElementById('screen-title'),
       screenNexus: document.getElementById('screen-nexus'),
@@ -126,8 +144,31 @@ export class UIManager {
     this.toastTimer = null;
     this.activePopups = [];
     this._hudCache = {};
+    this.touchEnabled = this.sceneMgr.isMobile;
+    this._manualTouchOverride = false;
+    this.handedness = 'right';
+
+    applyUiTheme();
+    initUiDebug({ onHandednessChange: (side) => this.setHandedness(side) });
 
     this._bindButtons();
+    this._bindTouchControls();
+    this._bindTactileFeedback();
+    this._bindBottomSheetDrag();
+    this._syncFxLabels(this.sceneMgr.bloomEnabled);
+    this.setTouchEnabled(this.touchEnabled);
+  }
+
+  _syncFxLabels(on) {
+    this._setHudBtnLabel(this.el.fxBtn, on ? '✨' : '⚡', on ? 'BLOOM' : 'DIRECT');
+    if (this.el.btnPauseFx) {
+      this.el.btnPauseFx.textContent = on ? 'BLOOM: ON' : 'BLOOM: OFF';
+    }
+  }
+
+  _setHudBtnLabel(btn, icon, text) {
+    if (!btn) return;
+    btn.innerHTML = `${icon} <span class="btn-label">${text}</span>`;
   }
 
   _bindButtons() {
@@ -142,15 +183,15 @@ export class UIManager {
     document.getElementById('btn-loadout-back').onclick = () => this.showScreen('title');
     document.getElementById('btn-soundroom-back').onclick = () => this.showScreen('title');
 
-    document.getElementById('btn-hud-fx').onclick = (e) => {
+    document.getElementById('btn-hud-fx').onclick = () => {
       const on = this.sceneMgr.toggleBloom();
-      e.target.textContent = on ? '✨ BLOOM' : '⚡ DIRECT';
+      this._syncFxLabels(on);
     };
     document.getElementById('btn-hud-pause').onclick = () => this.handlers.onTogglePause();
     document.getElementById('btn-hud-restart').onclick = () => this.handlers.onRestart();
-    document.getElementById('btn-hud-mute').onclick = (e) => {
+    document.getElementById('btn-hud-mute').onclick = () => {
       const m = this.sound.toggleMute();
-      e.target.textContent = m ? '🔇 MUTED' : '🔊 AUDIO';
+      this._setHudBtnLabel(this.el.muteBtn, m ? '🔇' : '🔊', m ? 'MUTED' : 'AUDIO');
     };
 
     this.el.powers.forEach((btn) => {
@@ -169,6 +210,23 @@ export class UIManager {
     document.getElementById('btn-pause-resume').onclick = () => this.handlers.onTogglePause();
     document.getElementById('btn-pause-restart').onclick = () => this.handlers.onRestart();
     document.getElementById('btn-pause-nexus').onclick = () => this.handlers.onOpenNexus();
+    if (this.el.btnPauseTouch) {
+      this.el.btnPauseTouch.onclick = () => {
+        this._manualTouchOverride = true;
+        this.setTouchEnabled(!this.touchEnabled);
+      };
+    }
+    if (this.el.btnPauseHandedness) {
+      this.el.btnPauseHandedness.onclick = () => {
+        this.setHandedness(this.handedness === 'right' ? 'left' : 'right');
+      };
+    }
+    if (this.el.btnPauseFx) {
+      this.el.btnPauseFx.onclick = () => {
+        const on = this.sceneMgr.toggleBloom();
+        this._syncFxLabels(on);
+      };
+    }
     document.getElementById('btn-pause-menu').onclick = () => this.handlers.onReturnTitle();
 
     document.getElementById('btn-clear-next').onclick = () => this.handlers.onNextSector();
@@ -188,6 +246,245 @@ export class UIManager {
     });
 
     this.el.btnEndingMenu.onclick = () => this.handlers.onReturnTitle();
+
+    window.addEventListener(
+      'touchstart',
+      () => {
+        this.sound.init();
+        if (!this._manualTouchOverride && !this.touchEnabled) {
+          this.setTouchEnabled(true);
+        }
+      },
+      { passive: true, once: true }
+    );
+  }
+
+  setTouchEnabled(enabled) {
+    this.touchEnabled = !!enabled;
+    document.body.classList.toggle('touch-mode', this.touchEnabled);
+    if (this.el.touchControls) {
+      this.el.touchControls.classList.toggle('hidden', !this.touchEnabled);
+    }
+    if (this.el.legendDesktop && this.el.legendTouch) {
+      this.el.legendDesktop.classList.toggle('hidden', this.touchEnabled);
+      this.el.legendTouch.classList.toggle('hidden', !this.touchEnabled);
+    }
+    if (this.el.dialogueHint) {
+      this.el.dialogueHint.textContent = this.touchEnabled ? 'TAP TO CONTINUE' : '[SPACE / CLICK] CONTINUE';
+    }
+    if (this.el.btnPauseTouch) {
+      this.el.btnPauseTouch.textContent = this.touchEnabled ? 'TOUCH: ON' : 'TOUCH: OFF';
+    }
+    if (!this.touchEnabled) {
+      this.resetTouchVisuals();
+    }
+    this.handlers.onTouchMode?.(this.touchEnabled);
+  }
+
+  setHandedness(side) {
+    this.handedness = side === 'left' ? 'left' : 'right';
+    document.body.classList.toggle('handed-left', this.handedness === 'left');
+    if (this.el.btnPauseHandedness) {
+      this.el.btnPauseHandedness.textContent = `HANDED: ${this.handedness.toUpperCase()}`;
+    }
+    this.handlers.onHandednessChange?.(this.handedness);
+  }
+
+  _bindTactileFeedback() {
+    const clearPressed = () => {
+      document.querySelectorAll('.is-pressed').forEach((el) => el.classList.remove('is-pressed'));
+    };
+
+    document.addEventListener('pointerdown', (e) => {
+      const target = e.target?.closest?.('button, .toggle-pill, .touch-btn');
+      if (!target) return;
+
+      target.classList.add('is-pressed');
+
+      if (target.classList.contains('locked') || target.disabled) {
+        target.classList.remove('ui-shake');
+        void target.offsetWidth;
+        target.classList.add('ui-shake');
+        triggerHaptic('error');
+        setTimeout(() => target.classList.remove('ui-shake'), 140);
+        return;
+      }
+
+      const rect = target.getBoundingClientRect();
+      const size = Math.max(rect.width, rect.height);
+      const ripple = document.createElement('span');
+      ripple.className = 'ui-ripple';
+      ripple.style.width = `${size}px`;
+      ripple.style.height = `${size}px`;
+      ripple.style.left = `${e.clientX - rect.left}px`;
+      ripple.style.top = `${e.clientY - rect.top}px`;
+      target.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 280);
+
+      let kind = 'tap';
+      if (target.classList.contains('btn-primary') || target.classList.contains('touch-btn-primary')) {
+        kind = 'primary';
+      } else if (target.classList.contains('btn-destructive') || target.classList.contains('btn-destructive-ghost')) {
+        kind = 'destructive';
+      } else if (target.classList.contains('toggle-pill') || target.classList.contains('power-slot')) {
+        kind = 'toggle';
+      }
+      triggerHaptic(kind);
+    }, { passive: true });
+
+    window.addEventListener('pointerup', clearPressed, { passive: true });
+    window.addEventListener('pointercancel', clearPressed, { passive: true });
+  }
+
+  _bindBottomSheetDrag() {
+    const attach = (screenEl, onDismiss) => {
+      if (!screenEl) return;
+      const sheet = screenEl.querySelector('.panel-modal');
+      const handle = screenEl.querySelector('.sheet-handle');
+      const header = screenEl.querySelector('.modal-header');
+      if (!sheet) return;
+
+      let dragging = false;
+      let startY = 0;
+      let startTime = 0;
+
+      const onDown = (e) => {
+        if (window.innerWidth > 768) return;
+        if (e.target.closest('button, input, label')) return;
+        dragging = true;
+        startY = e.clientY;
+        startTime = performance.now();
+        sheet.style.transition = 'none';
+      };
+
+      const onMove = (e) => {
+        if (!dragging) return;
+        const rawDy = e.clientY - startY;
+        const dy = rawDy < 0 ? rawDy * 0.22 : rawDy;
+        sheet.style.transform = `translateY(${dy.toFixed(1)}px)`;
+      };
+
+      const onUp = (e) => {
+        if (!dragging) return;
+        dragging = false;
+        const dy = e.clientY - startY;
+        const dt = Math.max(1, performance.now() - startTime);
+        const velocity = dy / dt;
+        sheet.style.transition = '';
+
+        if (dy >= sheet.offsetHeight * 0.3 || (dy > 32 && velocity > 0.5)) {
+          sheet.style.transform = '';
+          onDismiss();
+        } else {
+          sheet.style.transform = '';
+        }
+      };
+
+      [handle, header].forEach((zone) => {
+        if (!zone) return;
+        zone.addEventListener('pointerdown', onDown, { passive: true });
+      });
+      window.addEventListener('pointermove', onMove, { passive: true });
+      window.addEventListener('pointerup', onUp, { passive: true });
+      window.addEventListener('pointercancel', onUp, { passive: true });
+    };
+
+    attach(this.el.screenNexus, () => this.showScreen('title'));
+    attach(this.el.screenLoadout, () => this.showScreen('title'));
+    attach(this.el.screenSoundroom, () => this.showScreen('title'));
+    attach(this.el.screenPause, () => this.handlers.onTogglePause());
+  }
+
+  resetTouchVisuals() {
+    if (this.el.touchMoveKnob) this.el.touchMoveKnob.style.transform = 'translate(0px, 0px)';
+    if (this.el.touchAimKnob) this.el.touchAimKnob.style.transform = 'translate(0px, 0px)';
+    this.handlers.onTouchMove?.(0, 0);
+    this.handlers.onTouchAim?.(0, 0, false, false);
+  }
+
+  _bindTouchControls() {
+    const bindStick = (zone, knob, deadzone, onUpdate) => {
+      if (!zone || !knob) return;
+      const base = zone.querySelector('.touch-stick-base') || zone;
+      let activeId = null;
+
+      const updateFromEvent = (e) => {
+        const rect = base.getBoundingClientRect();
+        const cx = rect.left + rect.width * 0.5;
+        const cy = rect.top + rect.height * 0.5;
+        const maxR = Math.max(24, rect.width * 0.42);
+        let dx = e.clientX - cx;
+        let dy = e.clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxR) {
+          dx = (dx / dist) * maxR;
+          dy = (dy / dist) * maxR;
+        }
+        knob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+        const nx = dx / maxR;
+        const ny = dy / maxR;
+        const mag = Math.hypot(nx, ny);
+        if (mag < deadzone) {
+          onUpdate(0, 0, mag, true);
+        } else {
+          onUpdate(nx, ny, mag, true);
+        }
+      };
+
+      const reset = (e) => {
+        if (activeId === null || (e && e.pointerId !== activeId)) return;
+        activeId = null;
+        knob.style.transform = 'translate(0px, 0px)';
+        onUpdate(0, 0, 0, false);
+      };
+
+      zone.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && !this.touchEnabled) return;
+        e.preventDefault();
+        e.stopPropagation();
+        this.sound.init();
+        activeId = e.pointerId;
+        zone.setPointerCapture?.(e.pointerId);
+        updateFromEvent(e);
+      });
+
+      zone.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== activeId) return;
+        e.preventDefault();
+        updateFromEvent(e);
+      });
+
+      zone.addEventListener('pointerup', reset);
+      zone.addEventListener('pointercancel', reset);
+    };
+
+    bindStick(this.el.touchMoveZone, this.el.touchMoveKnob, 0.12, (nx, ny) => {
+      this.handlers.onTouchMove?.(nx, ny);
+    });
+
+    bindStick(this.el.touchAimZone, this.el.touchAimKnob, 0.15, (nx, ny, mag, active) => {
+      this.handlers.onTouchAim?.(nx, ny, active, active && mag > 0.25);
+    });
+
+    const bindActionBtn = (btn, handler) => {
+      if (!btn || !handler) return;
+      const release = () => btn.classList.remove('pressed');
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.sound.init();
+        btn.classList.add('pressed');
+        handler();
+      });
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointercancel', release);
+      btn.addEventListener('pointerleave', release);
+    };
+
+    bindActionBtn(this.el.btnTouchJump, this.handlers.onJump);
+    bindActionBtn(this.el.btnTouchDash, this.handlers.onDash);
+    bindActionBtn(this.el.btnTouchTongue, this.handlers.onTongue);
+    bindActionBtn(this.el.btnTouchRift, this.handlers.onTimeShift);
   }
 
   showScreen(name) {
@@ -203,6 +500,10 @@ export class UIManager {
       this.el.screenMinigame,
       this.el.screenDraft,
     ].forEach((s) => s.classList.add('hidden'));
+
+    if (name !== 'game') {
+      this.resetTouchVisuals();
+    }
 
     if (name === 'title') {
       this.el.hud.classList.add('hidden');
@@ -301,7 +602,7 @@ export class UIManager {
       const card = document.createElement('button');
       card.className = `upgrade-card ${equipped ? 'equipped' : ''} ${unlocked ? '' : 'locked'}`;
       card.innerHTML = `
-        <div class="upgrade-name" style="color:${u.color}">${u.name}</div>
+        <div class="upgrade-name" style="color:${u.color || 'var(--ui-text-primary)'}">${u.name}</div>
         <div class="upgrade-desc">${u.desc}</div>
         <div class="upgrade-state">${!unlocked ? `UNLOCKS AT SECTOR ${u.unlockSector}` : equipped ? 'EQUIPPED [CLICK TO TOGGLE]' : 'AVAILABLE [CLICK TO EQUIP]'}</div>
       `;
@@ -337,9 +638,9 @@ export class UIManager {
     }
   }
 
-  updateFps(fps, avgMs) {
+  updateFps(fps, avgMs, stats) {
     if (!this.el.fpsBadge) return;
-    this._setText('fps', this.el.fpsBadge, `${fps} FPS · ${avgMs.toFixed(1)}ms`);
+    this._setText('fps', this.el.fpsBadge, `${fps} FPS · ${avgMs.toFixed(1)}ms${stats ? ` · ${stats.calls}dc ${stats.geos}g` : ''}`);
   }
 
   updateHud({ dt = 0.016, chapter, sector, player, state, boss, classic, powerName, enemiesRemaining }) {
@@ -368,8 +669,15 @@ export class UIManager {
       obj = `BUG ZAPPER VAPORIZATIONS: ${state.zapperKills} / ${sector.params.swarmGoal}`;
     } else if (sector.mode === 'market' && sector.params.nectarGoal) {
       obj = `${sector.objective} (${state.nectar} / ${sector.params.nectarGoal})`;
+    } else if (sector.mode === 'finale' && state.finale.phase === 2) {
+      const secs = Math.ceil(Math.max(0, state.finale.phase2Timer));
+      obj = this.touchEnabled
+        ? `PHASE 2: DODGE SWATTERS (${secs}s) — MOVE · JUMP · DASH`
+        : `PHASE 2: DODGE SWATTERS (${secs}s) — [A/D] MOVE · [W/SPACE] JUMP · [SHIFT] DASH`;
     } else if (sector.mode === 'finale' && state.finale.phase === 3) {
-      obj = `RIP ALL 4 COUNCIL CORES WITH TONGUE [RMB/E]: ${state.finale.coresRipped} / 4`;
+      obj = this.touchEnabled
+        ? `RIP ALL 4 COUNCIL CORES WITH TONGUE: ${state.finale.coresRipped} / 4`
+        : `RIP ALL 4 COUNCIL CORES WITH TONGUE [RMB/E]: ${state.finale.coresRipped} / 4`;
     }
     this._setText('obj', this.el.objText, obj);
 
@@ -378,6 +686,7 @@ export class UIManager {
       this._hudCache.isChronos = isChronos;
       this.el.timePill.classList.toggle('hidden', !isChronos);
       this.el.hintRift.classList.toggle('hidden', !isChronos);
+      this.el.btnTouchRift?.classList.toggle('hidden', !isChronos);
     }
     if (isChronos) this._setText('era', this.el.eraVal, state.chronos.era.toUpperCase());
 
@@ -468,6 +777,7 @@ export class UIManager {
 
   // ---------------- DIALOGUE WITH PROCEDURAL PORTRAIT ----------------
   showDialogue(dlg, onDone) {
+    this.resetTouchVisuals();
     this.dialogueState = { dlg, idx: 0, onDone };
     this.el.screenDialogue.classList.remove('hidden');
     this.el.dlgSpeaker.textContent = dlg.speaker;
@@ -544,6 +854,7 @@ export class UIManager {
 
   // ---------------- INTERACTIVE MINIGAMES (CARDS & RIDDLES) ----------------
   showMinigame(sector, onComplete) {
+    this.resetTouchVisuals();
     this.el.screenMinigame.classList.remove('hidden');
     const p = sector.params || {};
 
@@ -560,9 +871,9 @@ export class UIManager {
         ];
         this.el.minigameBody.innerHTML = `
           <p>Win ${p.targetWins} rounds to claim clearance! (Score: ${wins} / ${p.targetWins})</p>
-          <p style="color:#ffaa22">${p.opponent} plays power: <strong>${oppPower}</strong> (or bluffing!)</p>
+          <p style="color:var(--ui-warning)">${p.opponent} plays power: <strong>${oppPower}</strong> (or bluffing!)</p>
           <div class="card-duel-row">
-            ${hand.map((c, i) => `<button class="space-card" data-i="${i}"><strong>${c.name}</strong><span style="font-size:24px;color:#00ff88">${c.val}</span></button>`).join('')}
+            ${hand.map((c, i) => `<button class="space-card" data-i="${i}"><strong>${c.name}</strong><span style="font-size:24px;color:var(--ui-success)">${c.val}</span></button>`).join('')}
           </div>
           <p id="card-res" style="min-height:20px"></p>
         `;
@@ -595,11 +906,11 @@ export class UIManager {
       const renderQ = () => {
         const item = bank[idx];
         this.el.minigameBody.innerHTML = `
-          <p style="font-size:15px;color:#00ffaa">${item.q}</p>
+          <p style="font-size:15px;color:var(--ui-success)">${item.q}</p>
           <div style="display:flex;flex-direction:column;gap:8px">
             ${item.opts.map((o, i) => `<button class="btn-secondary" data-i="${i}">${o}</button>`).join('')}
           </div>
-          <p id="riddle-msg" style="color:#ff4455;min-height:20px"></p>
+          <p id="riddle-msg" style="color:var(--ui-danger);min-height:20px"></p>
         `;
         this.el.minigameBody.querySelectorAll('button').forEach((btn) => {
           btn.onclick = () => {
@@ -628,8 +939,8 @@ export class UIManager {
     this.showScreen('clear');
     const sec = elapsed.toFixed(1);
     let rank = 'B';
-    if (deaths === 0 && elapsed < 38) rank = 'S';
-    else if (deaths <= 1 && elapsed < 65) rank = 'A';
+    if (deaths === 0 && elapsed < 52) rank = 'S';
+    else if (deaths <= 1 && elapsed < 85) rank = 'A';
     else if (deaths > 2) rank = 'C';
 
     this.el.clearTitle.textContent = `SECTOR ${sector.code} — ${sector.name.toUpperCase()}`;
@@ -654,13 +965,14 @@ export class UIManager {
   }
 
   showDraft(choices, onPick) {
+    this.resetTouchVisuals();
     this.el.screenDraft.classList.remove('hidden');
     this.el.draftCards.innerHTML = '';
     choices.forEach((u) => {
       const card = document.createElement('button');
       card.className = 'upgrade-card equipped';
       card.innerHTML = `
-        <div class="upgrade-name" style="color:${u.color}">${u.name}</div>
+        <div class="upgrade-name" style="color:${u.color || 'var(--ui-text-primary)'}">${u.name}</div>
         <div class="upgrade-desc">${u.desc}</div>
         <div class="upgrade-state">SELECT MODULE</div>
       `;

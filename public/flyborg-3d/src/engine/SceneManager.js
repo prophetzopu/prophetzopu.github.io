@@ -3,6 +3,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { disposeObject } from './Resources.js';
 
 export class SceneManager {
   constructor(canvas) {
@@ -11,28 +12,38 @@ export class SceneManager {
     this.scene.background = new THREE.Color(0x060b10);
     this.scene.fog = new THREE.FogExp2(0x060b10, 0.016);
 
+    this.isMobile =
+      typeof window !== 'undefined' &&
+      ((window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 0);
+
+    const aspect = window.innerWidth / Math.max(1, window.innerHeight);
     this.camera = new THREE.PerspectiveCamera(
-      52,
-      window.innerWidth / window.innerHeight,
+      54,
+      aspect,
       0.1,
-      260
+      520
     );
+    this._updateCameraFov(aspect);
 
     this.renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: true,
+      // Desktop renders through the composer (MSAA is applied on its render targets), so the
+      // default framebuffer AA would be wasted. Mobile uses the direct path and needs it.
+      antialias: this.isMobile,
       powerPreference: 'high-performance',
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    this._applyPixelRatio();
     this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.enabled = !this.isMobile;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.1;
 
     // Post-processing with half-res UnrealBloom (75% less GPU fragment work) + direct fast-path toggle
-    this.bloomEnabled = true;
+    this.bloomEnabled = !this.isMobile;
     this.composer = new EffectComposer(this.renderer);
+    this.composer.renderTarget1.samples = 4;
+    this.composer.renderTarget2.samples = 4;
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(Math.max(1, Math.floor(window.innerWidth * 0.5)), Math.max(1, Math.floor(window.innerHeight * 0.5))),
@@ -58,8 +69,8 @@ export class SceneManager {
     this.dirLight.castShadow = true;
     this.dirLight.shadow.mapSize.set(512, 512);
     this.dirLight.shadow.camera.near = 2;
-    this.dirLight.shadow.camera.far = 90;
-    const d = 28;
+    this.dirLight.shadow.camera.far = 110;
+    const d = 34;
     this.dirLight.shadow.camera.left = -d;
     this.dirLight.shadow.camera.right = d;
     this.dirLight.shadow.camera.top = d;
@@ -76,6 +87,9 @@ export class SceneManager {
     this.scene.add(this.backdropParticles);
 
     // Camera state
+    this.qualityLevel = 0;
+    this.autoQuality = true;
+    this._prScale = 1;
     this.camMode = 'topdown'; // 'topdown' | 'sidescroll' | 'isometric' | 'flight'
     this.camTarget = new THREE.Vector3(0, 0, 0);
     this.camCurrentPos = new THREE.Vector3(0, 22, 15);
@@ -95,16 +109,38 @@ export class SceneManager {
     this._aimHit = new THREE.Vector3();
     this._projVec = new THREE.Vector3();
 
-    window.addEventListener('resize', () => this.onResize());
+    this._onResizeBound = () => this.onResize();
+    window.addEventListener('resize', this._onResizeBound);
+    window.addEventListener('orientationchange', this._onResizeBound);
+    window.visualViewport?.addEventListener('resize', this._onResizeBound);
+  }
+
+  // Cap pixel ratio by device class and total pixel budget (keeps 4K/HiDPI displays playable).
+  _applyPixelRatio() {
+    const cap = (this.isMobile ? 1.25 : 1.5) * (this._prScale || 1);
+    const dpr = window.devicePixelRatio || 1;
+    const budget = (this.isMobile ? 1.6e6 : 3.2e6) * (this._prScale || 1) * (this._prScale || 1);
+    const area = Math.max(1, window.innerWidth * window.innerHeight);
+    const pr = Math.max(0.75, Math.min(dpr, cap, Math.sqrt(budget / area)));
+    if (Math.abs(pr - (this._pr || 0)) > 0.01) {
+      this._pr = pr;
+      this.renderer.setPixelRatio(pr);
+      this.composer?.setPixelRatio(pr);
+    }
+  }
+
+  _updateCameraFov(aspect) {
+    this.camera.fov = aspect < 1 ? Math.min(74, 54 + (1 - aspect) * 32) : 54;
+    this.camera.updateProjectionMatrix();
   }
 
   _createBackdrop() {
-    const count = 420;
+    const count = 540;
     const positions = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
-      positions[i * 3] = (Math.random() - 0.5) * 140;
-      positions[i * 3 + 1] = Math.random() * 45 - 8;
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 140;
+      positions[i * 3] = (Math.random() - 0.5) * 260;
+      positions[i * 3 + 1] = Math.random() * 65 - 10;
+      positions[i * 3 + 2] = (Math.random() - 0.5) * 260;
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
@@ -119,15 +155,65 @@ export class SceneManager {
 
   onResize() {
     const w = window.innerWidth;
-    const h = window.innerHeight;
-    this.camera.aspect = w / h;
-    this.camera.updateProjectionMatrix();
+    const h = Math.max(1, window.innerHeight);
+    const aspect = w / h;
+    this.camera.aspect = aspect;
+    this._updateCameraFov(aspect);
+    this._applyPixelRatio();
     this.renderer.setSize(w, h);
     this.composer.setSize(w, h);
     this.bloomPass.setSize(Math.max(1, Math.floor(w * 0.5)), Math.max(1, Math.floor(h * 0.5)));
   }
 
+  // ---- Adaptive quality: 0 = full, 1 = no bloom, 2 = no shadows, 3 = reduced resolution ----
+  setQualityLevel(level) {
+    level = Math.max(0, Math.min(3, level | 0));
+    this.qualityLevel = level;
+    this.bloomEnabled = !this.isMobile && level < 1;
+    this.dirLight.castShadow = !this.isMobile && level < 2;
+    this._prScale = level >= 3 ? 0.75 : 1;
+    this._pr = 0;
+    this._applyPixelRatio();
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.composer.setSize(window.innerWidth, window.innerHeight);
+    return level;
+  }
+
+  /** Feed real frame times (ms) while playing; steps quality down/up with hysteresis. */
+  updateAdaptiveQuality(frameMs, nowMs) {
+    if (!this.autoQuality) return;
+    this._emaMs = this._emaMs ? this._emaMs * 0.95 + frameMs * 0.05 : frameMs;
+    if (!this._aqSince) this._aqSince = nowMs;
+    if (nowMs - this._aqSince < 2500) return; // warm-up / settle after each change
+
+    const maxLevel = this.isMobile ? 3 : 3;
+    if (this._emaMs > 25 && this.qualityLevel < maxLevel) {
+      // A drop shortly after raising quality means the higher tier is too heavy: stop trying.
+      if (this._lastUp && nowMs - this._lastUp < 20000) this._upLocked = true;
+      this.setQualityLevel(this.qualityLevel + 1);
+      this._aqSince = nowMs;
+      this._emaMs = 0;
+      this._goodSince = 0;
+    } else if (this._emaMs < 17.5 && this.qualityLevel > this._minLevel() && !this._upLocked) {
+      if (!this._goodSince) this._goodSince = nowMs;
+      if (nowMs - this._goodSince > 10000) {
+        this.setQualityLevel(this.qualityLevel - 1);
+        this._lastUp = nowMs;
+        this._aqSince = nowMs;
+        this._emaMs = 0;
+        this._goodSince = 0;
+      }
+    } else {
+      this._goodSince = 0;
+    }
+  }
+
+  _minLevel() {
+    return this.isMobile ? 2 : 0;
+  }
+
   toggleBloom() {
+    this.autoQuality = false; // manual choice overrides auto quality
     this.bloomEnabled = !this.bloomEnabled;
     return this.bloomEnabled;
   }
@@ -153,8 +239,9 @@ export class SceneManager {
   clearDynamicGroups() {
     const clearGroup = (g) => {
       while (g.children.length > 0) {
-        const obj = g.children.pop();
+        const obj = g.children[g.children.length - 1];
         g.remove(obj);
+        disposeObject(obj);
       }
     };
     clearGroup(this.worldGroup);
@@ -162,20 +249,20 @@ export class SceneManager {
     clearGroup(this.fxGroup);
   }
 
-  updateCamera(dt, targetPos) {
+  updateCamera(dt, targetPos, sideLeadX = 0) {
     const desiredPos = this._desiredPos;
     const lookTarget = this._lookTarget.set(targetPos.x, targetPos.y + 0.8, targetPos.z);
 
     if (this.camMode === 'sidescroll') {
-      desiredPos.set(targetPos.x + 2.5, targetPos.y + 4.8, targetPos.z + 20);
-      lookTarget.set(targetPos.x + 1.5, targetPos.y + 2.2, targetPos.z);
+      desiredPos.set(targetPos.x + sideLeadX, targetPos.y + 5.2, targetPos.z + 21);
+      lookTarget.set(targetPos.x + sideLeadX * 0.65, targetPos.y + 2.4, targetPos.z);
     } else if (this.camMode === 'isometric') {
-      desiredPos.set(targetPos.x + 16, targetPos.y + 18, targetPos.z + 16);
+      desiredPos.set(targetPos.x + 17, targetPos.y + 18.5, targetPos.z + 17);
     } else if (this.camMode === 'flight') {
-      desiredPos.set(targetPos.x, targetPos.y + 24, targetPos.z + 19);
+      desiredPos.set(targetPos.x, targetPos.y + 25, targetPos.z + 24);
     } else {
-      // Action 3/4 Top-Down
-      desiredPos.set(targetPos.x, targetPos.y + 21, targetPos.z + 14.5);
+      // Action 3/4 Top-Down with open horizon sightline
+      desiredPos.set(targetPos.x, targetPos.y + 19.2, targetPos.z + 18.5);
     }
 
     const lerpRate = 1 - Math.exp(-8 * dt);

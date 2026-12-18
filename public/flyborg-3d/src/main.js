@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SceneManager } from './engine/SceneManager.js?v=2';
+import { SceneManager } from './engine/SceneManager.js?v=4';
 import { SoundEngine } from './audio/SoundEngine.js';
 import { GameEngine } from './game/GameEngine.js';
 import { UIManager } from './ui/UIManager.js';
@@ -19,6 +19,7 @@ function loadSave() {
     unlockedUpgrades: ['wings'],
     equippedUpgrades: ['wings'],
     allAccess: false,
+    handedness: 'right',
   };
 }
 
@@ -36,6 +37,7 @@ const sceneMgr = new SceneManager(canvas);
 const sound = new SoundEngine();
 
 let currentSectorId = 1;
+let engine = null;
 
 const ui = new UIManager(sceneMgr, sound, {
   getSave: () => save,
@@ -74,7 +76,20 @@ const ui = new UIManager(sceneMgr, sound, {
     engine.startTitleShowcase();
     ui.openNexus();
   },
-  onSelectPower: (idx) => engine.setPower(idx),
+  onSelectPower: (idx) => engine?.setPower(idx),
+  onTouchMode: (enabled) => {
+    engine?.setTouchMode(enabled);
+  },
+  onHandednessChange: (side) => {
+    save.handedness = side;
+    persistSave(save);
+  },
+  onTouchMove: (x, z) => engine?.setTouchMove(x, z),
+  onTouchAim: (x, y, active, firing) => engine?.setTouchAim(x, y, active, firing),
+  onJump: () => engine?.jump(),
+  onDash: () => engine?.dash(),
+  onTongue: () => engine?.useTongue(),
+  onTimeShift: () => engine?.toggleTimeEra(),
   onToggleAllAccess: (checked) => {
     save.allAccess = checked;
     persistSave(save);
@@ -88,7 +103,7 @@ const ui = new UIManager(sceneMgr, sound, {
   },
 });
 
-const engine = new GameEngine(sceneMgr, sound, {
+engine = new GameEngine(sceneMgr, sound, {
   onHud: (data) => ui.updateHud(data),
   onPopup: (pos, text, color) => ui.spawnPopup(pos, text, color),
   onToast: (msg) => ui.showToast(msg),
@@ -131,6 +146,9 @@ const engine = new GameEngine(sceneMgr, sound, {
   },
 });
 
+engine.setTouchMode(ui.touchEnabled);
+ui.setHandedness(save.handedness || 'right');
+
 function launchSector(id) {
   currentSectorId = id;
   ui.showScreen('game');
@@ -150,11 +168,11 @@ window.addEventListener('keydown', (e) => {
   } else if (e.code === 'KeyM') {
     const m = sound.toggleMute();
     const btn = document.getElementById('btn-hud-mute');
-    if (btn) btn.textContent = m ? '🔇 MUTED' : '🔊 AUDIO';
+    if (btn) btn.innerHTML = `${m ? '🔇' : '🔊'} <span class="btn-label">${m ? 'MUTED' : 'AUDIO'}</span>`;
   } else if (e.code === 'KeyB') {
     const on = sceneMgr.toggleBloom();
     const btn = document.getElementById('btn-hud-fx');
-    if (btn) btn.textContent = on ? '✨ BLOOM' : '⚡ DIRECT';
+    if (btn) btn.innerHTML = `${on ? '✨' : '⚡'} <span class="btn-label">${on ? 'BLOOM' : 'DIRECT'}</span>`;
   }
 });
 
@@ -162,14 +180,24 @@ window.addEventListener('keydown', (e) => {
 engine.startTitleShowcase();
 ui.showScreen('title');
 
+sceneMgr.renderer.info.autoReset = false;
+const perfStats = (i) => ({ calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries, texs: i.memory.textures, progs: i.programs ? i.programs.length : 0 });
+window.__perf = () => perfStats(sceneMgr.renderer.info);
 let lastTime = performance.now();
 let fpsFrames = 0;
 let fpsAccum = 0;
 let workAccum = 0;
 function loop(now) {
-  const dt = (now - lastTime) / 1000;
+  // Title/menu/paused screens: cap at ~30 fps to save GPU/battery (gameplay stays uncapped).
+  if ((!engine.running || engine.paused) && now - lastTime < 32) {
+    requestAnimationFrame(loop);
+    return;
+  }
+  const dt = Math.min((now - lastTime) / 1000, 0.25);
+  if (engine.running && !engine.paused && !document.hidden) sceneMgr.updateAdaptiveQuality(dt * 1000, now);
   lastTime = now;
 
+  sceneMgr.renderer.info.reset();
   const t0 = performance.now();
   engine.update(dt);
   const workMs = performance.now() - t0;
@@ -180,7 +208,8 @@ function loop(now) {
   if (fpsAccum >= 0.5) {
     const fps = Math.round(fpsFrames / fpsAccum);
     const avgMs = workAccum / fpsFrames;
-    ui.updateFps(fps, avgMs);
+    const inf = sceneMgr.renderer.info;
+    ui.updateFps(fps, avgMs, perfStats(inf));
     fpsFrames = 0;
     fpsAccum = 0;
     workAccum = 0;
