@@ -60,7 +60,19 @@ export const UI_THEME = {
         pressMs: '60ms',
         reboundCurve: 'cubic-bezier(0.22, 1, 0.36, 1)',
         reboundMs: '180ms',
+        collapseMs: '180ms',
         sheetMs: '240ms'
+    },
+    coverage: {
+        maxRestRatio: 0.15
+    },
+    idle: {
+        fadeMs: 3500,
+        opacity: 0.4
+    },
+    detents: {
+        peek: 0.3,
+        expanded: 0.72
     }
 };
 export function applyUiThemeVars(root = document.documentElement) {
@@ -105,7 +117,11 @@ export function applyUiThemeVars(root = document.documentElement) {
     s.setProperty('--ui-press-ms', UI_THEME.motion.pressMs);
     s.setProperty('--ui-rebound-curve', UI_THEME.motion.reboundCurve);
     s.setProperty('--ui-rebound-ms', UI_THEME.motion.reboundMs);
+    s.setProperty('--ui-collapse-ms', UI_THEME.motion.collapseMs);
     s.setProperty('--ui-sheet-ms', UI_THEME.motion.sheetMs);
+    s.setProperty('--ui-idle-opacity', String(UI_THEME.idle.opacity));
+    s.setProperty('--ui-detent-peek', `${Math.round(UI_THEME.detents.peek * 100)}dvh`);
+    s.setProperty('--ui-detent-expanded', `${Math.round(UI_THEME.detents.expanded * 100)}dvh`);
 }
 const HAPTIC_PATTERNS = {
     tap: 10,
@@ -344,6 +360,41 @@ export function installUiDebug(onHandednessChange) {
         },
         setReducedTransparency(enabled) {
             document.documentElement.dataset.reducedTransparency = enabled ? 'true' : 'false';
+        },
+        setPanelState(state) {
+            document.documentElement.dataset.panelState = state;
+            window.dispatchEvent(new CustomEvent('ui-debug-panel-state', { detail: state }));
+        },
+        setIdleRecede(enabled) {
+            if (enabled) {
+                document.documentElement.dataset.idleRecede = 'true';
+                document.documentElement.dataset.idleRecedeForced = 'true';
+            }
+            else {
+                delete document.documentElement.dataset.idleRecedeForced;
+                delete document.documentElement.dataset.idleRecede;
+            }
+        },
+        getViewportCoverage() {
+            const vw = Math.max(1, window.innerWidth);
+            const vh = Math.max(1, window.innerHeight);
+            const vpArea = vw * vh;
+            const chromeSelectors = ['.vn-topbar', '.vn-bottom-dock', '.dialogue-panel', '.choices-stack'];
+            let coveredArea = 0;
+            for (const sel of chromeSelectors) {
+                const el = document.querySelector(sel);
+                if (el instanceof HTMLElement && isVisible(el)) {
+                    const r = el.getBoundingClientRect();
+                    coveredArea += Math.max(0, r.width) * Math.max(0, r.height);
+                }
+            }
+            const ratio = Math.min(1, coveredArea / vpArea);
+            const percent = Math.round(ratio * 1000) / 10;
+            const exceedsBudget = ratio > UI_THEME.coverage.maxRestRatio;
+            if (exceedsBudget) {
+                console.warn(`%c[UI Coverage] ${percent}% exceeds ${UI_THEME.coverage.maxRestRatio * 100}% budget`, `color: ${UI_THEME.accents.danger}; font-weight: bold;`);
+            }
+            return { ratio, percent, exceedsBudget };
         }
     };
     // Optional URL query parameter triggers for automated screenshot verification
