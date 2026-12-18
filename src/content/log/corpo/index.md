@@ -8,6 +8,7 @@ tags:
   - stealth
   - typescript
   - prototype
+versionOf: bizcorp
 ---
 
 I built Corpo as a tactical stealth prototype focusing on line-of-sight mechanics, quiet movement, and quick, responsive input loops. The core objective is simple: infiltrate secure facilities, evade corporate guards, and extract data without triggering alarms. 

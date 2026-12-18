@@ -1,23 +1,18 @@
 ---
 title: Robot Butcher
-date: 2026-12-18
+date: 2026-12-10
 updated: 2026-12-18
-summary: I isolated the visual novel stage from the HUD chrome and refined the mobile UI to hit version 1.0.5.
+summary: A 3D story-driven stealth prototype about a deli robot who glitches, escapes the factory, and seeks a quieter life.
 tags:
   - game
+  - threejs
+  - story
   - prototype
-  - typescript
 ---
 
-I built Robot Butcher, a visual novel and narrative experience focused on isolating the stage from the HUD chrome. 
+Built and deployed **Robot Butcher** (*Cleaver to Clover — Extended Director's Cut*), a 3D story-driven stealth prototype about a deli robot having an inconvenient awakening.
 
-In this latest update (v1.0.5), I tackled layout and UI scaling issues to make sure the interface holds together cleanly, especially on smaller screens. 
-
-### Core Features & Technical Choices
-
-- **Stage Isolation**: Separated the main visual novel stage elements from the surrounding HUD chrome to prevent layout overlapping and keep the narrative focus sharp.
-- **Mobile UI Refinements**: Adjusted touch targets, font scaling, and container positioning to ensure readable text and responsive controls on mobile devices.
-- **TypeScript Foundation**: Built with strict typing to keep state management predictable across dialogue trees and UI state changes.
+Play through the escape arc: start as a "Happy Cleaver" unit doing grim deli work, glitch out when the scanner starts reading living things a little too clearly, dodge the foreman's drones, and escape toward a quieter farm life.
 
 [Play Robot Butcher →](/robot-butcher)
 

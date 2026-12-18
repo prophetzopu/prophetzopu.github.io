@@ -8,6 +8,7 @@ tags:
   - stealth
   - prototype
   - ai
+versionOf: the-corn-bandit
 ---
 
 Built and deployed **The Corn Bandit**, a cartoony top-down stealth-heist prototype with a very serious mission: steal buttered corn from the rich and feed the poor sprouts.

@@ -1,21 +1,18 @@
 ---
 title: The Corn Bandit
-date: 2026-12-18
+date: 2026-12-10
 updated: 2026-12-18
-summary: I built a local Node.js application powered by the Gemini API to run the core interactive loop.
+summary: A cartoony 2D stealth-heist game about stealing buttered corn, dodging scarecrow guards, and feeding the Root Village.
 tags:
-  - ai
+  - game
+  - canvas
+  - stealth
   - prototype
-  - tool
 ---
 
-I built The Corn Bandit, a local application powered by the Gemini API that sets up an interactive loop right in your local environment. 
+Built and deployed **The Corn Bandit**, a cartoony 2D top-down stealth-heist game with a very serious mission: steal buttered corn from Lord Kettle and feed the Root Village.
 
-## Features & Technical Choices
-
-- **Local Node.js Runtime:** Built to run directly on your machine with standard npm dependency management.
-- **Gemini API Integration:** Uses secure environment configuration (`.env.local`) to hook up your `GEMINI_API_KEY` for live generation and logic.
-- **Quick Development Loop:** Set up with standard local dev scripts for fast iteration and testing.
+Sneak through corn mazes, hide in tall stalks, toss pop-kernel distractions, slide on butter pats, and dodge scarecrow guards and security cameras across escalating levels.
 
 [Play The Corn Bandit →](/the-corn-bandit)
 

@@ -8,6 +8,7 @@ tags:
   - story
   - prototype
   - ai
+versionOf: robot-butcher
 ---
 
 Built and deployed **Cleaver to Clover**, a short single-file 3D story prototype about a deli robot having a very inconvenient awakening.
