@@ -10,7 +10,7 @@ import { Stage } from './components/Stage.js';
 import { TitleScreen } from './components/TitleScreen.js';
 import { TopBar } from './components/TopBar.js';
 import { CLUE_ORDER } from './data/gameData.js';
-import { applyUiThemeVars, installTactileFeedback, installUiDebug, triggerHaptic } from './ui/uiTheme.js';
+import { applyUiThemeVars, installTactileFeedback, installUiDebug, triggerHaptic, UI_THEME } from './ui/uiTheme.js';
 import { createInitialSceneState, deleteSaveSlot, InkEngine, loadAllSaves, loadMetaProgress, saveMetaProgress, writeSaveSlot } from './engine/inkRuntime.js';
 const HANDEDNESS_KEY = 'ctc_ui_handedness';
 const SHADER_NAMES = {
@@ -46,6 +46,7 @@ export const App = () => {
     const [canRollback, setCanRollback] = React.useState(false);
     const [history, setHistory] = React.useState([]);
     const [activeModal, setActiveModal] = React.useState('none');
+    const [sheetDetent, setSheetDetent] = React.useState('expanded');
     const [autoPlay, setAutoPlay] = React.useState(false);
     const [isTyping, setIsTyping] = React.useState(false);
     const [revealNonce, setRevealNonce] = React.useState(0);
@@ -78,6 +79,50 @@ export const App = () => {
     React.useEffect(() => {
         document.documentElement.dataset.handedness = handedness;
     }, [handedness]);
+    // Debug panel state listener (collapsed / peek / expanded)
+    React.useEffect(() => {
+        const onPanelState = (e) => {
+            const state = e.detail;
+            if (state === 'collapsed') {
+                setActiveModal('none');
+            }
+            else if (state === 'peek' || state === 'expanded') {
+                setSheetDetent(state);
+                setActiveModal((prev) => (prev === 'none' ? 'menu' : prev));
+            }
+        };
+        window.addEventListener('ui-debug-panel-state', onPanelState);
+        return () => window.removeEventListener('ui-debug-panel-state', onPanelState);
+    }, []);
+    // Idle Auto-Recede / Quiet Mode for non-essential chrome
+    React.useEffect(() => {
+        const clearIdle = () => {
+            if (document.documentElement.dataset.idleRecedeForced !== 'true') {
+                delete document.documentElement.dataset.idleRecede;
+            }
+        };
+        if (!inGame || activeModal !== 'none' || choices.length > 0 || scene.pendingInvestigation || scene.ending) {
+            clearIdle();
+            return;
+        }
+        let timer = window.setTimeout(() => {
+            document.documentElement.dataset.idleRecede = 'true';
+        }, UI_THEME.idle.fadeMs);
+        const wake = () => {
+            clearIdle();
+            window.clearTimeout(timer);
+            timer = window.setTimeout(() => {
+                document.documentElement.dataset.idleRecede = 'true';
+            }, UI_THEME.idle.fadeMs);
+        };
+        window.addEventListener('pointerdown', wake, { passive: true });
+        window.addEventListener('keydown', wake, { passive: true });
+        return () => {
+            window.clearTimeout(timer);
+            window.removeEventListener('pointerdown', wake);
+            window.removeEventListener('keydown', wake);
+        };
+    }, [inGame, activeModal, choices.length, scene.pendingInvestigation, scene.ending, scene.text]);
     const toggleHandedness = React.useCallback(() => {
         triggerHaptic('toggle');
         setHandedness((prev) => {
@@ -432,26 +477,31 @@ export const App = () => {
                 if (mostRecentSave)
                     handleLoadSlot(mostRecentSave.slotId);
             }, onOpenLoadModal: () => setActiveModal('save') })) : (React.createElement("div", { className: "vn-shell" },
-            React.createElement(TopBar, { chapter: scene.chapter, palette: scene.palette, vars: vars, canRollback: canRollback, autoPlay: autoPlay, settings: meta.settings, clueCount: clueCount, onRollback: handleRollback, onToggleAuto: () => setAutoPlay((p) => !p), onCycleShader: cycleShader, onToggleMusic: toggleMusic, onOpenCaseboard: () => setActiveModal('caseboard'), onOpenHistory: () => setActiveModal('history'), onOpenSaveLoad: () => setActiveModal('save'), onReturnTitle: () => {
-                    setAutoPlay(false);
-                    setInGame(false);
-                } }),
             React.createElement(Stage, { scene: scene, onApplyInvestigation: handleApplyInvestigation, onFinishInvestigation: handleFinishInvestigation, onStageTap: handleStageTap, onSwipeRollback: canRollback ? handleRollback : undefined }),
-            React.createElement(DialogueBox, { speaker: scene.speaker, text: scene.text, choices: choices, canContinue: canContinue, investigationActive: Boolean(scene.pendingInvestigation), settings: meta.settings, toastClue: toastClue, revealNonce: revealNonce, onTypingChange: setIsTyping, onAdvance: handleAdvance, onChoose: handleChoose, onQuickSave: () => handleSaveSlot('quicksave'), onQuickLoad: () => handleLoadSlot('quicksave'), hasQuickSave: Boolean(saves['quicksave']) }),
-            React.createElement("nav", { className: "vn-bottom-dock", "aria-label": "Thumb Controls" },
-                React.createElement("button", { type: "button", className: "hud-btn dock-btn", onClick: handleRollback, disabled: !canRollback, "aria-label": "Rollback" }, "\u23EA BACK"),
-                React.createElement("button", { type: "button", className: "hud-btn dock-btn", onClick: () => setActiveModal('caseboard'), "aria-label": "Caseboard" },
-                    "\uD83D\uDDC2\uFE0F ",
-                    clueCount,
-                    "/6"),
-                React.createElement("button", { type: "button", className: "hud-btn dock-btn", onClick: () => setActiveModal('save'), "aria-label": "Save or Load" }, "\uD83D\uDCBE SAVE"),
-                React.createElement("button", { type: "button", className: `hud-btn dock-btn dock-menu-btn ${activeModal === 'menu' ? 'active' : ''}`, onClick: () => setActiveModal((m) => (m === 'menu' ? 'none' : 'menu')), "aria-expanded": activeModal === 'menu', "aria-label": "Open menu" }, "\u2630 MENU")),
+            React.createElement("div", { className: "vn-hud-layer" },
+                React.createElement(TopBar, { chapter: scene.chapter, palette: scene.palette, vars: vars, canRollback: canRollback, autoPlay: autoPlay, settings: meta.settings, clueCount: clueCount, onRollback: handleRollback, onToggleAuto: () => setAutoPlay((p) => !p), onCycleShader: cycleShader, onToggleMusic: toggleMusic, onOpenCaseboard: () => setActiveModal('caseboard'), onOpenHistory: () => setActiveModal('history'), onOpenSaveLoad: () => setActiveModal('save'), onReturnTitle: () => {
+                        setAutoPlay(false);
+                        setInGame(false);
+                    } }),
+                React.createElement("div", { className: "vn-bottom-chrome" },
+                    React.createElement(DialogueBox, { speaker: scene.speaker, text: scene.text, choices: choices, canContinue: canContinue, investigationActive: Boolean(scene.pendingInvestigation), settings: meta.settings, toastClue: toastClue, revealNonce: revealNonce, onTypingChange: setIsTyping, onAdvance: handleAdvance, onChoose: handleChoose, onQuickSave: () => handleSaveSlot('quicksave'), onQuickLoad: () => handleLoadSlot('quicksave'), hasQuickSave: Boolean(saves['quicksave']) }),
+                    React.createElement("nav", { className: "vn-bottom-dock", "aria-label": "Thumb Controls" },
+                        React.createElement("button", { type: "button", className: "hud-btn dock-btn", onClick: handleRollback, disabled: !canRollback, "aria-label": "Rollback" }, "\u23EA BACK"),
+                        React.createElement("button", { type: "button", className: "hud-btn dock-btn", onClick: () => setActiveModal('caseboard'), "aria-label": "Caseboard" },
+                            "\uD83D\uDDC2\uFE0F ",
+                            clueCount,
+                            "/6"),
+                        React.createElement("button", { type: "button", className: "hud-btn dock-btn", onClick: () => setActiveModal('save'), "aria-label": "Save or Load" }, "\uD83D\uDCBE SAVE"),
+                        React.createElement("button", { type: "button", className: `hud-btn dock-btn dock-menu-btn ${activeModal === 'menu' ? 'active' : ''}`, onClick: () => {
+                                setSheetDetent('expanded');
+                                setActiveModal((m) => (m === 'menu' ? 'none' : 'menu'));
+                            }, "aria-expanded": activeModal === 'menu', "aria-label": "Open menu" }, "\u2630 MENU")))),
             scene.ending && (React.createElement(EndingScreen, { endingId: scene.ending, vars: vars, unlockedEndings: meta.unlockedEndings, canRollback: canRollback, onRollback: handleRollback, onNewGame: handleNewGame, onReturnTitle: () => setInGame(false) })))),
         statusBanner && React.createElement("div", { className: "status-banner" }, statusBanner),
         activeModal === 'save' && (React.createElement(SaveLoadModal, { saves: saves, canSave: inGame && !scene.ending, onSaveToSlot: handleSaveSlot, onLoadFromSlot: handleLoadSlot, onDeleteSlot: handleDeleteSlot, onClose: () => setActiveModal('none') })),
         activeModal === 'history' && (React.createElement(HistoryModal, { entries: history, onClose: () => setActiveModal('none') })),
         activeModal === 'caseboard' && (React.createElement(CaseboardModal, { vars: vars, onClose: () => setActiveModal('none') })),
-        activeModal === 'menu' && (React.createElement(BottomSheet, { title: "\u2630 FIELD CONTROLS", ariaLabel: "Field Controls Menu", onClose: () => setActiveModal('none'), wide: false },
+        activeModal === 'menu' && (React.createElement(BottomSheet, { title: "\u2630 FIELD CONTROLS", ariaLabel: "Field Controls Menu", onClose: () => setActiveModal('none'), wide: false, detent: sheetDetent },
             React.createElement("div", { className: "menu-sheet-list" },
                 React.createElement("button", { type: "button", className: "hud-btn sheet-action-btn", onClick: () => {
                         setActiveModal('none');

@@ -54,7 +54,13 @@
   --ui-press-ms: 60ms;
   --ui-rebound-curve: cubic-bezier(0.22, 1, 0.36, 1);
   --ui-rebound-ms: 180ms;
+  --ui-collapse-ms: 180ms;
   --ui-sheet-ms: 240ms;
+  --ui-idle-opacity: 0.4;
+  --ui-detent-peek: 30dvh;
+  --ui-detent-expanded: 72dvh;
+  --ui-topbar-reserve: 64px;
+  --ui-stage-bottom-reserve: 168px;
 
   /* 2.5% Monochrome Procedural Noise Texture */
   --ui-noise-bg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
@@ -506,18 +512,39 @@ button:disabled,
 /* Main In-Game Shell */
 .vn-shell {
   position: relative;
-  z-index: 10;
-  display: flex;
-  flex-direction: column;
   width: 100%;
   height: 100%;
   height: 100dvh;
+  overflow: hidden;
+}
+
+/* Floating HUD Overlay Layer (isolated from .vn-stage) */
+.vn-hud-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.vn-bottom-chrome {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
 }
 
 /* Top HUD Bar (Red Zone: Read-Only Telemetry on Mobile) */
 .vn-topbar {
-  position: relative;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
   z-index: 30;
+  pointer-events: auto;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -528,7 +555,7 @@ button:disabled,
   backdrop-filter: var(--ui-blur-glass);
   border-bottom: 1px solid var(--ui-border-subtle);
   box-shadow: var(--ui-shadow-elev1);
-  flex-shrink: 0;
+  transition: opacity 120ms ease-out;
 }
 
 .topbar-left {
@@ -624,11 +651,13 @@ button:disabled,
   color: #FCA5A5;
 }
 
-/* Stage */
+/* Stage (Elevation 0 — Full-Bleed, Isolated from HUD) */
 .vn-stage {
-  position: relative;
-  flex: 1 1 auto;
-  min-height: 0;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
   overflow: hidden;
   filter: var(--stage-filter);
   transition: filter 0.6s ease;
@@ -658,7 +687,7 @@ button:disabled,
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
   align-items: end;
-  padding: 12px 4% 0;
+  padding: calc(var(--ui-topbar-reserve) + env(safe-area-inset-top)) 4% var(--ui-stage-bottom-reserve);
   pointer-events: none;
 }
 
@@ -709,7 +738,7 @@ button:disabled,
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 12px max(var(--ui-safe-edge), env(safe-area-inset-right)) 12px max(var(--ui-safe-edge), env(safe-area-inset-left));
+  padding: calc(var(--ui-topbar-reserve) + env(safe-area-inset-top) + 8px) max(var(--ui-safe-edge), env(safe-area-inset-right)) calc(var(--ui-stage-bottom-reserve) + 8px) max(var(--ui-safe-edge), env(safe-area-inset-left));
   background: rgba(7, 10, 18, 0.28);
 }
 
@@ -909,6 +938,13 @@ button:disabled,
   flex-direction: column;
   align-items: center;
   gap: var(--ui-gap-std);
+  pointer-events: none;
+}
+
+.clue-toast,
+.choices-stack,
+.dialogue-panel {
+  pointer-events: auto;
 }
 
 .clue-toast {
@@ -1069,6 +1105,11 @@ button:disabled,
 }
 
 @media (max-width: 768px) {
+  :root {
+    --ui-topbar-reserve: 44px;
+    --ui-stage-bottom-reserve: 176px;
+  }
+
   .topbar-actions-desktop {
     display: none;
   }
@@ -1080,6 +1121,7 @@ button:disabled,
   .vn-bottom-dock {
     position: relative;
     z-index: 26;
+    pointer-events: auto;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: var(--ui-gap-std);
@@ -1090,6 +1132,39 @@ button:disabled,
     border-top: 1px solid var(--ui-border-highlight);
     box-shadow: var(--ui-shadow-elev1);
     flex-shrink: 0;
+  }
+
+  .vn-bottom-dock .dock-btn {
+    transition: opacity 120ms ease-out, transform var(--ui-rebound-ms) var(--ui-rebound-curve), box-shadow var(--ui-press-ms) ease-out;
+  }
+
+  /* Compact single-row TopBar <= 44px on mobile */
+  .vn-topbar {
+    padding: calc(6px + env(safe-area-inset-top)) max(var(--ui-safe-edge), env(safe-area-inset-right)) 6px max(var(--ui-safe-edge), env(safe-area-inset-left));
+    min-height: calc(40px + env(safe-area-inset-top));
+  }
+
+  .topbar-left {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .chapter-pill {
+    font-size: 12px;
+    flex: 1 1 auto;
+  }
+
+  .telemetry-row {
+    flex-shrink: 0;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .dialogue-footer {
+    display: none;
   }
 
   :root[data-handedness='left'] .vn-bottom-dock {
@@ -1157,11 +1232,21 @@ button:disabled,
 
   .bottom-sheet {
     width: 100%;
-    max-height: 84dvh;
+    max-height: var(--ui-detent-expanded);
     border-radius: var(--ui-radius-sheet-top) var(--ui-radius-sheet-top) 0 0;
     padding: 10px max(var(--ui-safe-edge), env(safe-area-inset-right)) max(var(--ui-safe-bottom), env(safe-area-inset-bottom)) max(var(--ui-safe-edge), env(safe-area-inset-left));
     animation: sheetSpringUp var(--ui-sheet-ms) var(--ui-rebound-curve);
-    transition: transform var(--ui-sheet-ms) var(--ui-rebound-curve);
+    transition: transform var(--ui-collapse-ms) ease-in, max-height var(--ui-sheet-ms) var(--ui-rebound-curve);
+  }
+
+  .bottom-sheet.detent-peek {
+    height: var(--ui-detent-peek);
+    max-height: 35dvh;
+  }
+
+  .modal-backdrop.is-peek {
+    background: transparent;
+    backdrop-filter: none;
   }
 
   .bottom-sheet.is-dragging {
@@ -1496,9 +1581,6 @@ button:disabled,
 
 /* Mobile & Handheld Responsive Adjustments */
 @media (max-width: 720px) {
-  .vn-topbar {
-    padding: calc(8px + env(safe-area-inset-top)) max(var(--ui-safe-edge), env(safe-area-inset-right)) 8px max(var(--ui-safe-edge), env(safe-area-inset-left));
-  }
   .portrait-wrap {
     width: min(170px, 31vw);
   }
@@ -1584,6 +1666,13 @@ button:disabled,
   backdrop-filter: none !important;
   background-color: var(--ui-surface-base-solid) !important;
   border-color: var(--ui-border-subtle-solid) !important;
+}
+
+/* Idle Auto-Recede / Quiet Mode */
+:root[data-idle-recede='true'] .vn-topbar,
+:root[data-idle-recede='true'] .vn-bottom-dock .dock-btn:not(.dock-menu-btn) {
+  opacity: var(--ui-idle-opacity);
+  transition: opacity 240ms ease;
 }
 
 /* Backdrop test hides stage art so HUD contrast can be tested against #F2F4F8 / #0D1117 */

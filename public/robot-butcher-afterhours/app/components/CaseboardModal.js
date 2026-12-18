@@ -1,12 +1,12 @@
 import React from 'react';
 import { BottomSheet } from './BottomSheet.js';
-import { CLUE_ORDER, CLUES } from '../data/gameData.js';
+import { CHARACTERS, CLUE_ORDER, CLUES } from '../data/gameData.js';
 export const CaseboardModal = ({ vars, onClose }) => {
     const bonds = [
-        { name: 'Slicerina', role: 'Prep Ally', val: vars.bond_slicerina, color: '#38bdf8' },
-        { name: 'Gordy', role: 'Deli Regular', val: vars.bond_gordy, color: '#fb923c' },
-        { name: 'Barnaby', role: 'Escaped Piglet', val: vars.bond_barnaby, color: '#ff9ebb' },
-        { name: 'Clerk Clara', role: 'Intake Auditor', val: vars.bond_clara, color: '#cbd5e1' }
+        { name: 'Slicerina', role: 'Prep Ally', val: vars.bond_slicerina, color: CHARACTERS.SLICERINA.color },
+        { name: 'Gordy', role: 'Deli Regular', val: vars.bond_gordy, color: CHARACTERS.GORDY.color },
+        { name: 'Barnaby', role: 'Escaped Piglet', val: vars.bond_barnaby, color: CHARACTERS.BARNABY.color },
+        { name: 'Clerk Clara', role: 'Intake Auditor', val: vars.bond_clara, color: CHARACTERS['CLERK CLARA'].color }
     ];
     return (React.createElement(BottomSheet, { title: "\uD83D\uDDC2\uFE0F CASEBOARD & ALLIANCES", ariaLabel: "Caseboard", onClose: onClose },
         React.createElement("div", { className: "caseboard-section" },

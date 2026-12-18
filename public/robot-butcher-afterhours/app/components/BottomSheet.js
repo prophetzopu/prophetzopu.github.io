@@ -1,6 +1,6 @@
 import React from 'react';
 import { triggerHaptic } from '../ui/uiTheme.js';
-export const BottomSheet = ({ title, ariaLabel, onClose, children, wide = true }) => {
+export const BottomSheet = ({ title, ariaLabel, onClose, children, wide = true, detent = 'expanded' }) => {
     const sheetRef = React.useRef(null);
     const [dragY, setDragY] = React.useState(0);
     const [dragging, setDragging] = React.useState(false);
@@ -54,11 +54,11 @@ export const BottomSheet = ({ title, ariaLabel, onClose, children, wide = true }
             setDragY(0);
         }
     };
-    return (React.createElement("div", { className: "modal-backdrop", role: "dialog", "aria-modal": "true", "aria-label": ariaLabel, onClick: (e) => {
+    return (React.createElement("div", { className: `modal-backdrop ${detent === 'peek' ? 'is-peek' : ''}`, role: "dialog", "aria-modal": "true", "aria-label": ariaLabel, onClick: (e) => {
             if (e.target === e.currentTarget)
                 onClose();
         } },
-        React.createElement("div", { ref: sheetRef, className: `modal-card bottom-sheet ${wide ? 'modal-wide' : ''} ${dragging ? 'is-dragging' : ''}`, style: dragY !== 0 ? { transform: `translateY(${dragY}px)` } : undefined },
+        React.createElement("div", { ref: sheetRef, className: `modal-card bottom-sheet detent-${detent} ${wide ? 'modal-wide' : ''} ${dragging ? 'is-dragging' : ''}`, style: dragY !== 0 ? { transform: `translateY(${dragY}px)` } : undefined },
             React.createElement("div", { className: "sheet-drag-zone", onPointerDown: handlePointerDown, onPointerMove: handlePointerMove, onPointerUp: handlePointerUp, onPointerCancel: handlePointerUp },
                 React.createElement("div", { className: "sheet-handle", "aria-hidden": "true" }),
                 React.createElement("div", { className: "modal-header" },

@@ -68,8 +68,8 @@ export const DialogueBox = ({ speaker, text, choices, canContinue, investigation
             ch.hint && React.createElement("span", { className: "choice-hint" }, ch.hint)))))),
         React.createElement("div", { className: `dialogue-panel ${isNarrator ? 'is-narrator' : ''}`, onClick: handleBoxClick },
             !isNarrator && (React.createElement("div", { className: "speaker-tag", style: {
-                    borderColor: speakerMeta ? speakerMeta.color : '#4ef2d2',
-                    color: speakerMeta ? speakerMeta.color : '#4ef2d2'
+                    borderColor: speakerMeta ? speakerMeta.color : 'var(--ui-accent-hover)',
+                    color: speakerMeta ? speakerMeta.color : 'var(--ui-accent-hover)'
                 } }, speaker)),
             React.createElement("div", { className: "dialogue-text" },
                 investigationActive
