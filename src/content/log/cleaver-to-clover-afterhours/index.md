@@ -21,6 +21,10 @@ Instead of the 3D single-file deli escape prototype, *Afterhours* leans into bra
 
 
 
+
+<!-- release-note:v2026.12.18-e164b3f -->
+### v2026.12.18-e164b3f (2026-12-18)
+- e164b3f chore: bump version to 1.0.6
 <!-- release-note:v1.0.6 -->
 ### v1.0.6 (2026-12-18)
 - e164b3f chore: bump version to 1.0.6
