@@ -19,3 +19,9 @@ This release focuses entirely on cleaning up the player experience and reducing 
 - Collapsed non-essential controls into an expandable menu, keeping the screen clean during active play sessions.
 
 [Play Proto Legend →](/proto-legend)
+
+## Changelog
+
+<!-- release-note:v2026.12.18-b5af316 -->
+### v2026.12.18-b5af316 (2026-12-18)
+- b5af316 feat(ci): add force_republish input to release workflow
