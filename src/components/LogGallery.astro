@@ -9,7 +9,6 @@ export interface Props {
 }
 
 const { items, tagCounts, playableCount, defaultView = 'gallery' } = Astro.props;
-const INITIAL_VISIBLE_TAGS = 12;
 
 function formatShortDate(iso: string): string {
   return new Date(iso).toLocaleDateString('en-US', {
@@ -42,16 +41,47 @@ function formatShortDate(iso: string): string {
         </button>
       </div>
 
-      <!-- Search + View Switcher -->
+      <!-- Search + Tags Toggle + View Switcher -->
       <div class="flex items-center gap-2 flex-1 sm:flex-initial justify-end min-w-[220px]">
         <input
           id="gallery-search"
           type="search"
           placeholder="Search titles, summaries, tags…"
           aria-label="Search posts"
-          class="w-full sm:w-64 px-3.5 py-2 rounded-lg text-sm border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 placeholder-stone-500 dark:placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-400 dark:focus:ring-stone-500 transition-colors"
+          class="w-full sm:w-56 px-3.5 py-2 rounded-lg text-sm border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 placeholder-stone-500 dark:placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-400 dark:focus:ring-stone-500 transition-colors"
         />
-        <div class="inline-flex rounded-lg p-1 bg-stone-100 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-xs">
+        {tagCounts.length > 0 && (
+          <button
+            type="button"
+            id="toggle-tags-drawer"
+            aria-expanded="false"
+            aria-controls="tag-filter-bar"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-300 hover:border-stone-400 dark:hover:border-stone-600 transition-colors cursor-pointer shrink-0"
+          >
+            <span>Tags</span>
+            <span
+              id="active-tags-badge"
+              class="hidden px-1.5 py-0.5 rounded-full text-[11px] leading-none font-semibold bg-stone-900 text-stone-50 dark:bg-stone-100 dark:text-stone-950"
+            >
+              0
+            </span>
+            <svg
+              data-tags-chevron
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 20 20"
+              fill="currentColor"
+              class="w-3.5 h-3.5 transition-transform duration-150"
+              aria-hidden="true"
+            >
+              <path
+                fill-rule="evenodd"
+                d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
+                clip-rule="evenodd"
+              />
+            </svg>
+          </button>
+        )}
+        <div class="inline-flex rounded-lg p-1 bg-stone-100 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-xs shrink-0">
           <button
             type="button"
             data-view-btn="gallery"
@@ -74,43 +104,32 @@ function formatShortDate(iso: string): string {
       </div>
     </div>
 
-    <!-- Visible Clickable Tag Filter Bar -->
+    <!-- Collapsible Tag Filter Bar -->
     {tagCounts.length > 0 && (
-      <div class="flex flex-wrap items-center gap-1.5" id="tag-filter-bar">
-        <span class="text-xs font-medium text-stone-600 dark:text-stone-400 mr-1">Tags:</span>
-        {tagCounts.map(({ tag, count }, idx) => (
+      <div
+        id="tag-filter-bar"
+        class="hidden flex-wrap items-center gap-1.5 p-3 rounded-lg bg-stone-50 dark:bg-stone-900/60 border border-stone-200 dark:border-stone-800"
+      >
+        {tagCounts.map(({ tag, count }) => (
           <button
             type="button"
             data-filter-tag={tag}
-            data-extra-tag={idx >= INITIAL_VISIBLE_TAGS ? 'true' : undefined}
-            class:list={[
-              'tag-filter-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer',
-              'bg-stone-100 dark:bg-stone-900 text-stone-600 dark:text-stone-400 border-stone-200 dark:border-stone-800 hover:border-stone-400 dark:hover:border-stone-600',
-              idx >= INITIAL_VISIBLE_TAGS && 'hidden',
-            ]}
+            class="tag-filter-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-400 border-stone-200 dark:border-stone-800 hover:border-stone-400 dark:hover:border-stone-600"
           >
             <span>#{tag}</span>
             <span class="opacity-75">{count}</span>
           </button>
         ))}
-        {tagCounts.length > INITIAL_VISIBLE_TAGS && (
-          <button
-            type="button"
-            id="toggle-more-tags"
-            class="px-2 py-1 text-xs text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 underline underline-offset-2 cursor-pointer"
-          >
-            +{tagCounts.length - INITIAL_VISIBLE_TAGS} more
-          </button>
-        )}
       </div>
     )}
 
     <!-- Status + Sort Bar -->
     <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-600 dark:text-stone-400">
-      <div class="flex items-center gap-3">
+      <div class="flex flex-wrap items-center gap-2">
         <span>
           Showing <strong id="visible-count" class="text-stone-900 dark:text-stone-100">{items.length}</strong> of {items.length} entries
         </span>
+        <div id="active-tag-chips" class="hidden flex-wrap items-center gap-1"></div>
         <button
           type="button"
           id="clear-filters"
@@ -361,7 +380,11 @@ function formatShortDate(iso: string): string {
     const clearBtn = document.getElementById('clear-filters');
     const emptyResetBtn = document.getElementById('empty-reset');
     const sortBtn = document.getElementById('sort-toggle');
-    const moreTagsBtn = document.getElementById('toggle-more-tags');
+    const tagsDrawerBtn = document.getElementById('toggle-tags-drawer');
+    const tagFilterBar = document.getElementById('tag-filter-bar');
+    const activeTagsBadge = document.getElementById('active-tags-badge');
+    const activeTagChipsEl = document.getElementById('active-tag-chips');
+    const tagsChevron = tagsDrawerBtn?.querySelector<SVGElement>('[data-tags-chevron]');
 
     const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-entry-card]'));
     const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-entry-row]'));
@@ -386,7 +409,7 @@ function formatShortDate(iso: string): string {
           ? 'gallery'
           : (root.dataset.defaultView as 'gallery' | 'list') || 'gallery';
     let sortBy: 'activity' | 'published' = params.get('sort') === 'published' ? 'published' : 'activity';
-    let showAllTags = false;
+    let tagsDrawerOpen = false;
 
     if (searchInput && query) searchInput.value = query;
 
@@ -471,21 +494,59 @@ function formatShortDate(iso: string): string {
       for (const btn of tagFilterBtns) {
         const tag = btn.dataset.filterTag ?? '';
         const active = selectedTags.has(tag);
-        if (btn.dataset.extraTag === 'true') {
-          btn.classList.toggle('hidden', !showAllTags && !active);
-        }
         btn.classList.toggle('bg-stone-900', active);
         btn.classList.toggle('text-stone-50', active);
         btn.classList.toggle('border-stone-900', active);
         btn.classList.toggle('dark:bg-stone-100', active);
         btn.classList.toggle('dark:text-stone-950', active);
         btn.classList.toggle('dark:border-stone-100', active);
-        btn.classList.toggle('bg-stone-100', !active);
+        btn.classList.toggle('bg-white', !active);
         btn.classList.toggle('text-stone-600', !active);
         btn.classList.toggle('border-stone-200', !active);
         btn.classList.toggle('dark:bg-stone-900', !active);
         btn.classList.toggle('dark:text-stone-400', !active);
         btn.classList.toggle('dark:border-stone-800', !active);
+      }
+
+      if (tagFilterBar) {
+        tagFilterBar.classList.toggle('hidden', !tagsDrawerOpen);
+        tagFilterBar.classList.toggle('flex', tagsDrawerOpen);
+      }
+      if (tagsDrawerBtn) {
+        tagsDrawerBtn.setAttribute('aria-expanded', String(tagsDrawerOpen));
+        const highlighted = tagsDrawerOpen || selectedTags.size > 0;
+        tagsDrawerBtn.classList.toggle('border-stone-500', highlighted);
+        tagsDrawerBtn.classList.toggle('dark:border-stone-500', highlighted);
+        tagsDrawerBtn.classList.toggle('text-stone-900', highlighted);
+        tagsDrawerBtn.classList.toggle('dark:text-stone-100', highlighted);
+      }
+      if (tagsChevron) {
+        tagsChevron.classList.toggle('rotate-180', tagsDrawerOpen);
+      }
+      if (activeTagsBadge) {
+        activeTagsBadge.textContent = String(selectedTags.size);
+        activeTagsBadge.classList.toggle('hidden', selectedTags.size === 0);
+      }
+      if (activeTagChipsEl) {
+        activeTagChipsEl.replaceChildren();
+        const hasSelected = selectedTags.size > 0;
+        activeTagChipsEl.classList.toggle('hidden', !hasSelected);
+        activeTagChipsEl.classList.toggle('flex', hasSelected);
+        for (const tag of selectedTags) {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className =
+            'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-stone-900 text-stone-50 dark:bg-stone-100 dark:text-stone-950 hover:opacity-85 transition-opacity cursor-pointer';
+          chip.setAttribute('aria-label', `Remove tag filter ${tag}`);
+          const label = document.createElement('span');
+          label.textContent = `#${tag}`;
+          const close = document.createElement('span');
+          close.textContent = '×';
+          close.setAttribute('aria-hidden', 'true');
+          chip.append(label, close);
+          chip.addEventListener('click', () => toggleTag(tag));
+          activeTagChipsEl.appendChild(chip);
+        }
       }
 
       for (const btn of cardTagBtns) {
@@ -561,10 +622,8 @@ function formatShortDate(iso: string): string {
       updateUI();
     });
 
-    moreTagsBtn?.addEventListener('click', () => {
-      showAllTags = !showAllTags;
-      const extraCount = tagFilterBtns.filter((b) => b.dataset.extraTag === 'true').length;
-      moreTagsBtn.textContent = showAllTags ? 'Less' : `+${extraCount} more`;
+    tagsDrawerBtn?.addEventListener('click', () => {
+      tagsDrawerOpen = !tagsDrawerOpen;
       updateUI();
     });
 
