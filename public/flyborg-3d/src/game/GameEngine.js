@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { MeshFactory, POWER_COLORS } from '../engine/MeshFactory.js';
-import { ParticleSystem } from '../engine/ParticleSystem.js?v=2';
+import { ParticleSystem } from '../engine/ParticleSystem.js?v=3';
+import { EnvironmentBuilder } from '../engine/EnvironmentBuilder.js';
 import { LevelBuilder } from './LevelBuilder.js';
 import { CHAPTERS } from '../data/chapters.js';
 import { getSectorById } from '../data/sectors.js';
 import { UPGRADES } from '../data/upgrades.js';
+import { getSharedGeometry, getSharedBasicMaterial, disposeObject } from '../engine/Resources.js';
 
 const POWER_NAMES = ['DAGGERS', 'LIGHTNING', 'INFERNO', 'TOXIN'];
 
@@ -20,11 +22,30 @@ export class GameEngine {
 
     this.keys = {};
     this.mouseNdc = { x: 0, y: 0 };
+    this.mouseAimActive = false;
     this.mouseDown = false;
     this.aimPoint = new THREE.Vector3(0, 0, -4);
+    this.touchInput = {
+      active: false,
+      moveX: 0,
+      moveZ: 0,
+      aimX: 0,
+      aimY: 0,
+      aimActive: false,
+      firing: false,
+      lastDirX: 0,
+      lastDirZ: -1,
+    };
+    this._lastTouchTime = 0;
 
     this.equippedUpgrades = new Set();
     this.allAccess = false;
+
+    // Scratch objects reused in hot loops (avoid per-frame GC allocations)
+    this._zero = new THREE.Vector3();
+    this._v1 = new THREE.Vector3();
+    this._v2 = new THREE.Vector3();
+    this._v3 = new THREE.Vector3();
 
     // Classic mode state
     this.classicState = { active: false, wave: 1, biomassGoal: 20, bossSpawned: false, kills: 0 };
@@ -55,13 +76,19 @@ export class GameEngine {
     });
 
     window.addEventListener('mousemove', (e) => {
-      this.mouseNdc.x = (e.clientX / window.innerWidth) * 2 - 1;
-      this.mouseNdc.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      if (performance.now() - this._lastTouchTime < 800) return;
+      const nx = (e.clientX / window.innerWidth) * 2 - 1;
+      const ny = -(e.clientY / window.innerHeight) * 2 + 1;
+      if (Math.hypot(nx - this.mouseNdc.x, ny - this.mouseNdc.y) > 0.002) {
+        this.mouseAimActive = true;
+      }
+      this.mouseNdc.x = nx;
+      this.mouseNdc.y = ny;
     });
 
     window.addEventListener('mousedown', (e) => {
       if (!this.running || this.paused) return;
-      if (e.target.closest('button, .overlay-screen, .hud-powers, .hud-top-right')) return;
+      if (e.target.closest('button, .overlay-screen, .hud-powers, .hud-top-right, .touch-controls')) return;
       this.sound.init();
       if (e.button === 0) this.mouseDown = true;
       if (e.button === 2) this.useTongue();
@@ -80,6 +107,36 @@ export class GameEngine {
       const dir = e.deltaY > 0 ? 1 : -1;
       this.setPower((this.player.power + dir + 4) % 4);
     });
+  }
+
+  setTouchMode(enabled) {
+    this.touchInput.active = !!enabled;
+    if (!enabled) this.resetTouchInput();
+  }
+
+  setTouchMove(x, z) {
+    this.touchInput.moveX = THREE.MathUtils.clamp(x, -1, 1);
+    this.touchInput.moveZ = THREE.MathUtils.clamp(z, -1, 1);
+    this.touchInput.active = true;
+    this._lastTouchTime = performance.now();
+  }
+
+  setTouchAim(x, y, active, firing) {
+    this.touchInput.aimX = THREE.MathUtils.clamp(x, -1, 1);
+    this.touchInput.aimY = THREE.MathUtils.clamp(y, -1, 1);
+    this.touchInput.aimActive = !!active;
+    this.touchInput.firing = !!firing;
+    this.touchInput.active = true;
+    this._lastTouchTime = performance.now();
+  }
+
+  resetTouchInput() {
+    this.touchInput.moveX = 0;
+    this.touchInput.moveZ = 0;
+    this.touchInput.aimX = 0;
+    this.touchInput.aimY = 0;
+    this.touchInput.aimActive = false;
+    this.touchInput.firing = false;
   }
 
   setUpgrades(upgradeSet) {
@@ -115,22 +172,26 @@ export class GameEngine {
     const ch = CHAPTERS[0];
     this.sceneMgr.setBiomeAtmosphere({
       bg: ch.palette.bg,
-      fogDensity: 0.015,
+      fogDensity: 0.0052,
       ambient: 0x88ccff,
       particleColor: 0x00f0ff,
-      bloom: 0.55,
+      bloom: 0.52,
     });
     this.sceneMgr.setCameraMode('topdown');
 
-    const floor = new THREE.Mesh(
-      new THREE.BoxGeometry(30, 0.8, 30),
-      new THREE.MeshStandardMaterial({ color: ch.palette.floor, roughness: 0.7 })
+    const showcaseState = {
+      bounds: { shape: 'circle', rx: 26, rz: 26 },
+      floorMesh: null,
+      envController: null,
+    };
+    this.showcaseEnvCtrl = EnvironmentBuilder.build(
+      this.sceneMgr.worldGroup,
+      ch,
+      { id: 1, envType: 'marsh_planet', params: {} },
+      showcaseState,
+      { hasAbyss: false }
     );
-    floor.position.y = -0.4;
-    this.sceneMgr.worldGroup.add(floor);
-    const grid = new THREE.GridHelper(30, 15, 0x00ff88, 0x103020);
-    grid.position.y = 0.02;
-    this.sceneMgr.worldGroup.add(grid);
+    this.showcaseElapsed = 0;
 
     const hero = MeshFactory.createPlayerMesh('robed');
     hero.userData.parts.wings.visible = true;
@@ -154,9 +215,11 @@ export class GameEngine {
       name: 'Endless Purgatory',
       subtitle: 'Wave 1',
       mode: 'purge',
+      envType: 'marsh_planet',
+      boundShape: 'circle',
       mechTag: 'ENDLESS ARCADE',
       objective: 'Collect 18 Biomass to summon the Boss Frog',
-      params: { arena: 28, enemies: 8, enemyTypes: ['frog', 'armored'], flies: 14 },
+      params: { arena: 58, enemies: 8, enemyTypes: ['frog', 'armored'], flies: 18 },
     };
     this._bootLevel(CHAPTERS[0], pseudoSector);
   }
@@ -169,6 +232,8 @@ export class GameEngine {
   }
 
   _bootLevel(chapter, sector) {
+    this.resetTouchInput();
+    this.mouseDown = false;
     this.chapter = chapter;
     this.sector = sector;
     this.sceneMgr.clearDynamicGroups();
@@ -182,7 +247,7 @@ export class GameEngine {
     const p = sector.params || {};
     this.sceneMgr.setBiomeAtmosphere({
       bg: chapter.palette.bg,
-      fogDensity: p.smog ? 0.042 : chapter.palette.fog,
+      fogDensity: p.smog ? 0.020 : chapter.palette.fog,
       ambient: chapter.id === 10 ? 0xdde8f5 : 0x99bbdd,
       particleColor: chapter.palette.accent,
       bloom: chapter.id === 4 || chapter.id === 9 || chapter.id === 11 ? 0.58 : 0.42,
@@ -222,6 +287,8 @@ export class GameEngine {
       upgradePickups: [],
       exitPortal: null,
       floorMesh: null,
+      bounds: { shape: 'rect', rx: 13, rz: 13 },
+      envController: null,
       chronos: {
         era: 'present',
         seedsHeld: 0,
@@ -298,6 +365,8 @@ export class GameEngine {
       invulnTimer: 0.8,
       grounded: true,
       trailTimer: 0,
+      facing: 1,
+      aimFaceTimer: 0,
     };
 
     // Entity pools
@@ -320,6 +389,7 @@ export class GameEngine {
     // Handle minigame sectors right away
     if (sector.mode === 'minigame_cards') {
       this.paused = true;
+      this.resetTouchInput();
       this.cb.onMinigame(sector, () => {
         this.paused = false;
         this._completeSector();
@@ -331,6 +401,7 @@ export class GameEngine {
     // Intro dialogue if present
     if (sector.intro) {
       this.paused = true;
+      this.resetTouchInput();
       this.cb.onDialogue(sector.intro, () => {
         this.paused = false;
         this.player.invulnTimer = 1.4;
@@ -342,15 +413,26 @@ export class GameEngine {
 
   _populateSectorEntities() {
     const p = this.sector.params || {};
-    const size = p.arena || 26;
-    const half = size / 2 - 2.5;
-    const isSide = (this.sector.camera || this.chapter.camera) === 'sidescroll';
+    const b = this.state.bounds;
+    const half = Math.max(4, b.rx - 2.5);
+    const isSide = this.sceneMgr.camMode === 'sidescroll';
 
-    // Spawn initial flies
+    // Spawn initial flies inside bounds
     const flyCount = p.flies || 6;
     for (let i = 0; i < flyCount; i++) {
-      const fx = isSide ? (Math.random() - 0.3) * (p.length || 40) * 0.7 : (Math.random() - 0.5) * half * 1.7;
-      const fz = isSide ? 0 : (Math.random() - 0.5) * half * 1.7;
+      let fx, fz;
+      if (isSide) {
+        fx = (Math.random() - 0.5) * Math.max(24, b.rx * 1.75);
+        fz = 0;
+      } else if (b.shape === 'circle') {
+        const ang = Math.random() * Math.PI * 2;
+        const rad = Math.random() * (half * 0.82);
+        fx = Math.cos(ang) * rad;
+        fz = Math.sin(ang) * rad;
+      } else {
+        fx = (Math.random() - 0.5) * (half * 1.64);
+        fz = (Math.random() - 0.5) * (half * 1.64);
+      }
       const fy = isSide ? 1.2 + Math.random() * 2.5 : 0.75;
       this._spawnFly(new THREE.Vector3(fx, fy, fz));
     }
@@ -360,7 +442,7 @@ export class GameEngine {
       const types = p.enemyTypes || ['frog'];
       for (let i = 0; i < p.enemies; i++) {
         const t = types[i % types.length];
-        const pos = this._randomEdgePos(isSide ? 16 : half, isSide);
+        const pos = this._randomEdgePos(isSide ? b.rx : half, isSide);
         this._spawnEnemy(t, pos);
       }
     }
@@ -368,8 +450,10 @@ export class GameEngine {
     // Patrol enemies for stealth/market
     if (p.patrolCount) {
       const t = p.immuneGuards ? 'chronoguard' : 'scavenger';
+      const spanX = Math.min(half * 0.58, 16);
       for (let i = 0; i < p.patrolCount; i++) {
-        const pos = new THREE.Vector3((i - 1) * 5, 0, -4 + (i % 2) * 4);
+        const frac = p.patrolCount === 1 ? 0 : (i / (p.patrolCount - 1)) * 2 - 1;
+        const pos = new THREE.Vector3(frac * spanX, 0, -half * 0.25 + (i % 2) * (half * 0.35));
         const e = this._spawnEnemy(t, pos);
         e.isPatrol = true;
         e.patrolOrigin = pos.clone();
@@ -379,8 +463,10 @@ export class GameEngine {
 
     // Chrono guards
     if (p.chronoGuards) {
+      const spanX = Math.min(half * 0.58, 16);
       for (let i = 0; i < p.chronoGuards; i++) {
-        const pos = new THREE.Vector3((i - 1) * 5.5, 0, -2 + (i % 2) * 3);
+        const frac = p.chronoGuards === 1 ? 0 : (i / (p.chronoGuards - 1)) * 2 - 1;
+        const pos = new THREE.Vector3(frac * spanX, 0, -half * 0.25 + (i % 2) * (half * 0.35));
         const g = this._spawnEnemy('chronoguard', pos);
         g.isPatrol = true;
         g.patrolOrigin = pos.clone();
@@ -396,11 +482,19 @@ export class GameEngine {
 
   _randomEdgePos(half, isSide = false) {
     if (isSide) {
-      return new THREE.Vector3((Math.random() - 0.1) * half, 0.5, 0);
+      const x = half * (-0.35 + Math.random() * 1.23);
+      return new THREE.Vector3(x, 0.5, 0);
     }
-    const ang = Math.random() * Math.PI * 2;
-    const r = Math.max(5, half * (0.65 + Math.random() * 0.3));
-    return new THREE.Vector3(Math.cos(ang) * r, 0, Math.sin(ang) * r);
+    let ang = Math.random() * Math.PI * 2;
+    const r = Math.max(8, half * (0.55 + Math.random() * 0.36));
+    let px = Math.cos(ang) * r;
+    let pz = Math.sin(ang) * r;
+    if (this.state?.spawnPos && Math.hypot(px - this.state.spawnPos.x, pz - this.state.spawnPos.z) < 9.5) {
+      ang += Math.PI;
+      px = Math.cos(ang) * r;
+      pz = Math.sin(ang) * r;
+    }
+    return new THREE.Vector3(px, 0, pz);
   }
 
   _spawnFly(pos, color = 0x88ff44) {
@@ -471,7 +565,11 @@ export class GameEngine {
     const isSide = (this.sector.camera || this.chapter.camera) === 'sidescroll';
     const vuln = Math.floor(Math.random() * 4);
     const mesh = MeshFactory.createBossMesh(bossType, vuln);
-    const startPos = isSide ? new THREE.Vector3(7, 0, 0) : new THREE.Vector3(0, 0, -3.2);
+    const rx = this.state.bounds?.rx || 24;
+    const rz = this.state.bounds?.rz || 24;
+    const startPos = isSide
+      ? new THREE.Vector3(Math.min(rx * 0.42, 13), 0, 0)
+      : new THREE.Vector3(0, 0, -Math.min(rz * 0.32, 9));
     mesh.position.copy(startPos);
     this.sceneMgr.entityGroup.add(mesh);
 
@@ -516,17 +614,31 @@ export class GameEngine {
       return;
     }
     if (p.dashCd > 0) return;
+    const isSide = this.sceneMgr.camMode === 'sidescroll';
+    const kbX = (this.keys['KeyD'] || this.keys['ArrowRight'] ? 1 : 0) - (this.keys['KeyA'] || this.keys['ArrowLeft'] ? 1 : 0);
+    const kbZ = (this.keys['KeyS'] || this.keys['ArrowDown'] ? 1 : 0) - (this.keys['KeyW'] || this.keys['ArrowUp'] ? 1 : 0);
     const dir = new THREE.Vector3(
-      (this.keys['KeyD'] || this.keys['ArrowRight'] ? 1 : 0) - (this.keys['KeyA'] || this.keys['ArrowLeft'] ? 1 : 0),
+      THREE.MathUtils.clamp(kbX + this.touchInput.moveX, -1, 1),
       0,
-      (this.keys['KeyS'] || this.keys['ArrowDown'] ? 1 : 0) - (this.keys['KeyW'] || this.keys['ArrowUp'] ? 1 : 0)
+      isSide ? 0 : THREE.MathUtils.clamp(kbZ + this.touchInput.moveZ, -1, 1)
     );
     if (dir.lengthSq() < 0.01) {
-      dir.subVectors(this.aimPoint, p.pos).setY(0);
+      if (isSide) {
+        dir.set(p.facing || 1, 0, 0);
+      } else {
+        dir.subVectors(this.aimPoint, p.pos).setY(0);
+      }
     }
+    if (dir.lengthSq() < 0.0001) dir.set(1, 0, 0);
     dir.normalize();
     p.vel.x = dir.x * 22;
-    p.vel.z = dir.z * 22;
+    if (isSide) {
+      p.facing = dir.x >= 0 ? 1 : -1;
+      this.mouseAimActive = false;
+      p.vel.z = 0;
+    } else {
+      p.vel.z = dir.z * 22;
+    }
     p.dashTimer = 0.18;
     p.invulnTimer = Math.max(p.invulnTimer, 0.25);
     p.dashCd = this.hasUpgrade('overcharge') ? 0.65 : 0.85;
@@ -543,7 +655,7 @@ export class GameEngine {
     this.particles.ring(this.player.pos, isPast ? 0xffd45a : 0x00f0ff, 6, 0.4);
     this.sceneMgr.setBiomeAtmosphere({
       bg: isPast ? 0x221b06 : 0x061513,
-      fogDensity: 0.013,
+      fogDensity: 0.006,
       ambient: isPast ? 0xffe49e : 0x88bbee,
       particleColor: isPast ? 0xffd45a : 0x00f0ff,
       bloom: 0.48,
@@ -552,6 +664,7 @@ export class GameEngine {
       this.state.floorMesh.material.color.setHex(isPast ? 0x5c4c22 : 0x112a24);
       this.state.floorMesh.material.emissive.setHex(isPast ? 0x2a2008 : 0x051412);
     }
+    this.state.envController?.setEra(isPast);
     this.cb.onPopup(this.player.pos, isPast ? 'ERA: GOLDEN PAST' : 'ERA: RUINED PRESENT', isPast ? '#ffd45a' : '#00f0ff');
     this._syncChronosVisibility();
     this._syncHud();
@@ -580,7 +693,17 @@ export class GameEngine {
     this.sound.playTongue();
 
     const origin = p.pos.clone().add(new THREE.Vector3(0, 0.7, 0));
-    const dir = new THREE.Vector3().subVectors(this.aimPoint, p.pos).normalize();
+    let dir = new THREE.Vector3().subVectors(this.aimPoint, p.pos).normalize();
+    if (this.touchInput.active && !this.touchInput.aimActive) {
+      const smartTarget = this._findBestTongueTarget(p.pos);
+      if (smartTarget) {
+        dir = new THREE.Vector3().subVectors(smartTarget, p.pos).normalize();
+      }
+    }
+    if (this.sceneMgr.camMode === 'sidescroll' && Math.abs(dir.x) > 0.08) {
+      p.facing = dir.x >= 0 ? 1 : -1;
+      p.aimFaceTimer = 0.25;
+    }
     let bestEnd = origin.clone().addScaledVector(dir, 9.5);
     let hitSomething = false;
 
@@ -609,7 +732,7 @@ export class GameEngine {
     for (const lev of this.state.levers) {
       if (lev.pulled) continue;
       const lp = new THREE.Vector3(lev.x, lev.y, lev.z);
-      if (lp.distanceTo(p.pos) < 11.5 && this._inAimCone(p.pos, dir, lp, 0.45)) {
+      if (lp.distanceTo(p.pos) < 12.5 && this._inAimCone(p.pos, dir, lp, 0.45)) {
         this.particles.tongueLine(origin, lp, 0xff55aa, 0.18);
         if (lev.isHook) {
           // Grapple swing across chasm!
@@ -653,7 +776,7 @@ export class GameEngine {
     if (!hitSomething && this.sector.mode === 'enclave_puzzle') {
       for (const m of this.state.enclave.mirrors) {
         const mp = new THREE.Vector3(m.x, 1.0, m.z);
-        if (mp.distanceTo(p.pos) < 11 && this._inAimCone(p.pos, dir, mp, 0.45)) {
+        if (mp.distanceTo(p.pos) < 12 && this._inAimCone(p.pos, dir, mp, 0.45)) {
           m.angle += Math.PI / 4;
           m.mesh.rotation.y = m.angle;
           this.particles.tongueLine(origin, mp, 0xff55aa, 0.16);
@@ -671,7 +794,7 @@ export class GameEngine {
       for (const w of this.state.enclave.weights) {
         if (w.placed) continue;
         const wp = new THREE.Vector3(w.x, 0.6, w.z);
-        if (wp.distanceTo(p.pos) < 11 && this._inAimCone(p.pos, dir, wp, 0.45)) {
+        if (wp.distanceTo(p.pos) < 12 && this._inAimCone(p.pos, dir, wp, 0.45)) {
           w.placed = true;
           w.x = w.targetX;
           w.z = w.targetZ;
@@ -722,6 +845,57 @@ export class GameEngine {
     }
   }
 
+  _findBestTongueTarget(pos) {
+    const pickClosest = (candidates, maxDist) => {
+      let best = null;
+      let bestD = maxDist;
+      for (const c of candidates) {
+        const d = c.distanceTo(pos);
+        if (d < bestD) {
+          bestD = d;
+          best = c;
+        }
+      }
+      return best;
+    };
+
+    if (this.sector.mode === 'finale' && this.state.finale.phase === 3) {
+      const cores = this.state.finale.cores.filter((c) => !c.ripped).map((c) => c.pos);
+      const t = pickClosest(cores, 12);
+      if (t) return t;
+    }
+
+    const levers = this.state.levers
+      .filter((l) => !l.pulled)
+      .map((l) => new THREE.Vector3(l.x, l.y, l.z));
+    let t = pickClosest(levers, 12.5);
+    if (t) return t;
+
+    const nectars = this.state.nectarNodes
+      .filter((n) => !n.collected)
+      .map((n) => new THREE.Vector3(n.x, 0.7, n.z));
+    t = pickClosest(nectars, 10);
+    if (t) return t;
+
+    if (this.sector.mode === 'enclave_puzzle') {
+      const enclavePts = [
+        ...this.state.enclave.mirrors.map((m) => new THREE.Vector3(m.x, 1.0, m.z)),
+        ...this.state.enclave.weights.filter((w) => !w.placed).map((w) => new THREE.Vector3(w.x, 0.6, w.z)),
+      ];
+      t = pickClosest(enclavePts, 12);
+      if (t) return t;
+    }
+
+    const enemies = this.enemies
+      .filter((e) => !e.ally && e.type !== 'chronoguard')
+      .map((e) => e.pos);
+    t = pickClosest(enemies, 9.5);
+    if (t) return t;
+
+    const flies = this.flies.map((f) => f.pos);
+    return pickClosest(flies, 10);
+  }
+
   _inAimCone(origin, dir, target, minDot = 0.45) {
     const to = new THREE.Vector3().subVectors(target, origin);
     to.y = 0;
@@ -740,8 +914,13 @@ export class GameEngine {
 
     const rateMult = this.hasUpgrade('rapid_fire') ? 0.58 : 1.0;
     const dmgMult = this.hasUpgrade('overcharge') ? 1.5 : 1.0;
+    const isSide = this.sceneMgr.camMode === 'sidescroll';
     const dir = new THREE.Vector3().subVectors(this.aimPoint, p.pos);
-    if ((this.sector.camera || this.chapter.camera) !== 'sidescroll') dir.y = 0;
+    if (!isSide) dir.y = 0;
+    else if (Math.abs(this.aimPoint.x - p.pos.x) > 0.15) {
+      p.facing = this.aimPoint.x >= p.pos.x ? 1 : -1;
+      p.aimFaceTimer = 0.25;
+    }
     if (dir.lengthSq() < 0.001) dir.set(0, 0, -1);
     dir.normalize();
 
@@ -756,9 +935,10 @@ export class GameEngine {
       p.fireCd = 0.19 * rateMult;
       this.sound.playDagger();
       const count = this.hasUpgrade('volley') ? 3 : 1;
+      const spreadAxis = isSide ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0);
       for (let i = 0; i < count; i++) {
         const spread = (i - (count - 1) / 2) * 0.18;
-        const d = dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), spread);
+        const d = dir.clone().applyAxisAngle(spreadAxis, spread);
         this._spawnProjectile(p.pos.clone().setY(0.8), d, 24, 7 * dmgMult, 0, POWER_COLORS[0]);
       }
     } else if (p.power === 1) {
@@ -770,7 +950,7 @@ export class GameEngine {
       const hitSet = new Set();
       for (let c = 0; c < maxChain; c++) {
         let best = null;
-        let bestDist = 11.5;
+        let bestDist = 13.5;
         for (const e of this.enemies) {
           if (hitSet.has(e) || e.ally || e.type === 'chronoguard') continue;
           const dist = curPos.distanceTo(e.pos);
@@ -784,7 +964,7 @@ export class GameEngine {
           this.particles.lightningBeam(curPos, best.pos.clone().setY(0.9), POWER_COLORS[1], 0.2);
           this._damageEnemy(best, 9 * dmgMult, 1);
           curPos = best.pos.clone().setY(0.9);
-        } else if (this.boss && !hitSet.has(this.boss) && curPos.distanceTo(this.boss.pos) < 13) {
+        } else if (this.boss && !hitSet.has(this.boss) && curPos.distanceTo(this.boss.pos) < 15) {
           hitSet.add(this.boss);
           this.particles.lightningBeam(curPos, this.boss.pos.clone().setY(1.2), POWER_COLORS[1], 0.2);
           this._damageBoss(9 * dmgMult, 1);
@@ -822,17 +1002,18 @@ export class GameEngine {
       // POISON
       p.fireCd = 0.38 * rateMult;
       this.sound.playPoison();
+      const spreadAxis = isSide ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0);
       for (let i = -1; i <= 1; i++) {
-        const d = dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), i * 0.25);
-        this._spawnProjectile(p.pos.clone().setY(0.75), d, 16, 6 * dmgMult, 3, POWER_COLORS[3], 1.1);
+        const d = dir.clone().applyAxisAngle(spreadAxis, i * 0.25);
+        this._spawnProjectile(p.pos.clone().setY(0.75), d, 16, 6 * dmgMult, 3, POWER_COLORS[3], 1.3);
       }
     }
   }
 
   _spawnProjectile(pos, dir, speed, dmg, powerType, color, life = 1.4) {
     const mesh = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.24, 0),
-      new THREE.MeshBasicMaterial({ color })
+      getSharedGeometry('proj-octa', () => new THREE.OctahedronGeometry(0.24, 0)),
+      getSharedBasicMaterial(color)
     );
     mesh.position.copy(pos);
     this.sceneMgr.fxGroup.add(mesh);
@@ -848,8 +1029,8 @@ export class GameEngine {
 
   _spawnEnemyBullet(pos, dir, speed = 10, color = 0xff3366) {
     const mesh = new THREE.Mesh(
-      new THREE.SphereGeometry(0.26, 6, 6),
-      new THREE.MeshBasicMaterial({ color })
+      getSharedGeometry('bullet-sphere', () => new THREE.SphereGeometry(0.26, 6, 6)),
+      getSharedBasicMaterial(color)
     );
     mesh.position.copy(pos);
     this.sceneMgr.fxGroup.add(mesh);
@@ -865,7 +1046,9 @@ export class GameEngine {
   update(dt) {
     if (this.showcaseHero) {
       this.showcaseHero.rotation.y += dt * 0.45;
-      this.sceneMgr.updateCamera(dt, new THREE.Vector3(0, 0, 0));
+      this.showcaseElapsed = (this.showcaseElapsed || 0) + dt;
+      this.showcaseEnvCtrl?.update(dt, this.showcaseElapsed);
+      this.sceneMgr.updateCamera(dt, this._zero);
       this.sceneMgr.render();
       return;
     }
@@ -889,21 +1072,64 @@ export class GameEngine {
     this._updateBoss(clampedDt);
     this._updateFlies(clampedDt);
     this.particles.update(clampedDt);
+    this.state.envController?.update(clampedDt, this.state.elapsed);
 
     if (this.state.comboTimer > 0) {
       this.state.comboTimer -= clampedDt;
       if (this.state.comboTimer <= 0) this.state.combo = 1.0;
     }
 
-    this.sceneMgr.updateCamera(clampedDt, this.player.pos);
+    const isFinalePhase2 = this.sector.mode === 'finale' && this.state.finale.phase === 2;
+    const sideLeadX =
+      this.sceneMgr.camMode === 'sidescroll'
+        ? isFinalePhase2
+          ? 0
+          : (this.player.facing || 1) * 2.4
+        : 0;
+    this.sceneMgr.updateCamera(clampedDt, this.player.pos, sideLeadX);
     this.sceneMgr.render();
     this._syncHud(clampedDt);
   }
 
   _updateAim() {
-    this.aimPoint = this.sceneMgr.getAimPoint(this.mouseNdc.x, this.mouseNdc.y, this.player.pos);
-    this.player.reticle.position.set(this.aimPoint.x, Math.max(0.08, this.player.pos.y + 0.08), this.aimPoint.z);
-    if (this.mouseDown || this.keys['KeyJ']) {
+    const p = this.player;
+    const isSide = this.sceneMgr.camMode === 'sidescroll';
+
+    if (this.touchInput.active) {
+      const aimMag = Math.hypot(this.touchInput.aimX, this.touchInput.aimY);
+      if (this.touchInput.aimActive && aimMag > 0.12) {
+        const ax = this.touchInput.aimX / aimMag;
+        const ay = this.touchInput.aimY / aimMag;
+        if (isSide) {
+          this.aimPoint.set(p.pos.x + ax * 7, Math.max(0.2, p.pos.y + 0.8 - ay * 6), p.pos.z);
+        } else {
+          this.aimPoint.set(p.pos.x + ax * 7.5, p.pos.y + 0.5, p.pos.z + ay * 7.5);
+          this.touchInput.lastDirX = ax;
+          this.touchInput.lastDirZ = ay;
+        }
+      } else if (isSide) {
+        this.aimPoint.set(p.pos.x + (p.facing || 1) * 7, p.pos.y + 0.8, p.pos.z);
+      } else {
+        this.aimPoint.set(
+          p.pos.x + this.touchInput.lastDirX * 7.5,
+          p.pos.y + 0.5,
+          p.pos.z + this.touchInput.lastDirZ * 7.5
+        );
+      }
+    } else {
+      this.aimPoint = this.sceneMgr.getAimPoint(this.mouseNdc.x, this.mouseNdc.y, p.pos);
+    }
+
+    if (isSide) {
+      p.reticle.visible = !(this.sector.mode === 'finale' && this.state.finale.phase === 2);
+      p.reticle.rotation.x = 0;
+      p.reticle.position.set(this.aimPoint.x, Math.max(0.2, this.aimPoint.y), p.pos.z);
+    } else {
+      p.reticle.visible = true;
+      p.reticle.rotation.x = -Math.PI / 2;
+      p.reticle.position.set(this.aimPoint.x, Math.max(0.08, p.pos.y + 0.08), this.aimPoint.z);
+    }
+    if (this.mouseDown || this.keys['KeyJ'] || this.touchInput.firing) {
       this._firePower();
     }
   }
@@ -914,15 +1140,27 @@ export class GameEngine {
     p.tongueCd = Math.max(0, p.tongueCd - dt);
     p.dashCd = Math.max(0, p.dashCd - dt);
     p.invulnTimer = Math.max(0, p.invulnTimer - dt);
+    p.aimFaceTimer = Math.max(0, p.aimFaceTimer - dt);
 
-    const isSide = (this.sector.camera || this.chapter.camera) === 'sidescroll';
+    const isSide = this.sceneMgr.camMode === 'sidescroll';
     const isHorsefly = this.sector.mode === 'horsefly';
 
     // Movement input
-    const moveX = (this.keys['KeyD'] || this.keys['ArrowRight'] ? 1 : 0) - (this.keys['KeyA'] || this.keys['ArrowLeft'] ? 1 : 0);
-    const moveZ = (this.keys['KeyS'] || this.keys['ArrowDown'] ? 1 : 0) - (this.keys['KeyW'] || this.keys['ArrowUp'] ? 1 : 0);
+    const kbX = (this.keys['KeyD'] || this.keys['ArrowRight'] ? 1 : 0) - (this.keys['KeyA'] || this.keys['ArrowLeft'] ? 1 : 0);
+    const kbZ = (this.keys['KeyS'] || this.keys['ArrowDown'] ? 1 : 0) - (this.keys['KeyW'] || this.keys['ArrowUp'] ? 1 : 0);
+    const moveX = THREE.MathUtils.clamp(kbX + this.touchInput.moveX, -1, 1);
+    const moveZ = THREE.MathUtils.clamp(kbZ + this.touchInput.moveZ, -1, 1);
 
-    let speed = (isHorsefly ? 13.5 : 8.8) * (this.hasUpgrade('wings') ? 1.28 : 1.0);
+    if (isSide && p.aimFaceTimer <= 0) {
+      if (Math.abs(moveX) > 0.15) {
+        p.facing = moveX > 0 ? 1 : -1;
+        this.mouseAimActive = false;
+      } else if (this.mouseAimActive && Math.abs(this.aimPoint.x - p.pos.x) > 0.6) {
+        p.facing = this.aimPoint.x >= p.pos.x ? 1 : -1;
+      }
+    }
+
+    let speed = (isHorsefly ? 15.2 : 8.8) * (this.hasUpgrade('wings') ? 1.28 : 1.0);
     if (this.state.glitch.activeMutator === 'HYPER_SPEED') speed *= 1.45;
 
     // Ash slow zone
@@ -937,14 +1175,19 @@ export class GameEngine {
     } else if (isSide) {
       p.vel.x = moveX * speed;
       p.vel.z = 0;
-      if ((this.keys['KeyW'] || this.keys['ArrowUp']) && p.grounded) {
+      if ((this.keys['KeyW'] || this.keys['ArrowUp'] || this.touchInput.moveZ < -0.55) && p.grounded) {
         this.jump();
       }
     } else {
       const mLen = Math.hypot(moveX, moveZ);
-      if (mLen > 0) {
-        p.vel.x = (moveX / mLen) * speed;
-        p.vel.z = (moveZ / mLen) * speed;
+      if (mLen > 0.01) {
+        const scale = mLen > 1 ? 1 / mLen : 1;
+        p.vel.x = moveX * scale * speed;
+        p.vel.z = moveZ * scale * speed;
+        if (!this.touchInput.aimActive && mLen > 0.15) {
+          this.touchInput.lastDirX = moveX / mLen;
+          this.touchInput.lastDirZ = moveZ / mLen;
+        }
       } else {
         const damp = Math.exp(-18 * dt);
         p.vel.x *= damp;
@@ -970,6 +1213,10 @@ export class GameEngine {
     p.pos.x += p.vel.x * dt;
     p.pos.y += p.vel.y * dt;
     p.pos.z += p.vel.z * dt;
+    if (isSide) {
+      p.pos.z = 0;
+      p.vel.z = 0;
+    }
 
     // Ground & Platform Collision
     let supported = false;
@@ -987,15 +1234,15 @@ export class GameEngine {
       if (!supported && p.pos.y < -6) {
         this._respawnFromPit();
       }
+      const rx = this.state.bounds?.rx || 18;
+      p.pos.x = THREE.MathUtils.clamp(p.pos.x, -rx, rx);
     } else if (isHorsefly) {
       if (p.pos.y < 0.7) {
         p.pos.y = 0.7;
         p.vel.y = 0;
         p.grounded = true;
       }
-      const bound = (this.sector.params.arena || 32) / 2 - 1;
-      p.pos.x = THREE.MathUtils.clamp(p.pos.x, -bound, bound);
-      p.pos.z = THREE.MathUtils.clamp(p.pos.z, -bound, bound);
+      this._clampToBounds(p.pos, 1.0);
     } else {
       for (const pl of this.state.platforms) {
         if (pl.fallen || pl.visible === false) continue;
@@ -1014,10 +1261,8 @@ export class GameEngine {
       if (!supported && p.pos.y < -3.2) {
         this._respawnFromPit();
       }
-      const bound = (this.sector.params.arena || 26) / 2 - 0.8;
       if (this.state.platforms.length <= 2) {
-        p.pos.x = THREE.MathUtils.clamp(p.pos.x, -bound, bound);
-        p.pos.z = THREE.MathUtils.clamp(p.pos.z, -bound, bound);
+        this._clampToBounds(p.pos, 0.7);
       }
     }
 
@@ -1041,6 +1286,10 @@ export class GameEngine {
         p.pos.z = ob.z + (dz / dist) * minD;
       }
     }
+    if (isSide) {
+      p.pos.z = 0;
+      p.vel.z = 0;
+    }
 
     // Hazard zones
     for (const hz of this.state.hazardZones) {
@@ -1063,9 +1312,18 @@ export class GameEngine {
 
     // Sync mesh & rotation
     p.mesh.position.copy(p.pos);
-    const lookAngle = Math.atan2(this.aimPoint.x - p.pos.x, this.aimPoint.z - p.pos.z);
-    if (!isSide) p.mesh.rotation.y = lookAngle;
-    else p.mesh.rotation.y = this.aimPoint.x >= p.pos.x ? Math.PI / 2 : -Math.PI / 2;
+    if (!isSide) {
+      const lookAngle = Math.atan2(this.aimPoint.x - p.pos.x, this.aimPoint.z - p.pos.z);
+      p.mesh.rotation.y = lookAngle;
+    } else {
+      const targetYaw = p.facing >= 0 ? Math.PI / 2 : -Math.PI / 2;
+      const cur = Math.atan2(Math.sin(p.mesh.rotation.y), Math.cos(p.mesh.rotation.y));
+      const diff =
+        Math.abs(cur) <= Math.PI / 2 + 0.05
+          ? targetYaw - cur
+          : Math.atan2(Math.sin(targetYaw - cur), Math.cos(targetYaw - cur));
+      p.mesh.rotation.y = cur + diff * (1 - Math.exp(-22 * dt));
+    }
 
     // Animate wings / horsefly / shield
     const parts = p.mesh.userData.parts;
@@ -1078,8 +1336,31 @@ export class GameEngine {
     if (parts.shield) parts.shield.rotation.z -= dt * 1.4;
   }
 
+  _clampToBounds(pos, margin = 0.7) {
+    const b = this.state.bounds;
+    if (!b) return;
+    if (b.shape === 'circle') {
+      const maxR = Math.max(2, b.rx - margin);
+      const dist = Math.hypot(pos.x, pos.z);
+      if (dist > maxR && dist > 0.0001) {
+        const s = maxR / dist;
+        pos.x *= s;
+        pos.z *= s;
+      }
+    } else {
+      const mx = Math.max(2, b.rx - margin);
+      const mz = Math.max(2, b.rz - margin);
+      pos.x = THREE.MathUtils.clamp(pos.x, -mx, mx);
+      pos.z = THREE.MathUtils.clamp(pos.z, -mz, mz);
+    }
+  }
+
   _respawnFromPit() {
-    this.player.pos.copy(this.state.spawnPos);
+    if (this.sceneMgr.camMode === 'sidescroll' && this.sector.mode === 'finale') {
+      this.player.pos.set(0, 0.5, 0);
+    } else {
+      this.player.pos.copy(this.state.spawnPos);
+    }
     this.player.vel.set(0, 0, 0);
     this._damagePlayer(15);
     this.cb.onPopup(this.player.pos, 'RESPAWNED!', '#ffaa22');
@@ -1237,6 +1518,7 @@ export class GameEngine {
               this.sound.playCritBreak();
               this.cb.onPopup(e.pos, 'VENUS TRAP DEVOURED GUARD!', '#00ff88');
               this.sceneMgr.entityGroup.remove(e.mesh);
+              disposeObject(e.mesh);
               this.enemies.splice(i, 1);
               s.kills++;
             }
@@ -1259,7 +1541,8 @@ export class GameEngine {
       if (n.collected) continue;
       if (n.speed) {
         n.x += n.speed * dt;
-        if (n.x > 11) n.x = -11;
+        const wrapX = Math.max(11, this.state.bounds.rx - 3);
+        if (n.x > wrapX) n.x = -wrapX;
         n.mesh.position.x = n.x;
       }
       if (Math.hypot(p.pos.x - n.x, p.pos.z - n.z) < 1.45) {
@@ -1317,6 +1600,7 @@ export class GameEngine {
               this.sound.playLightning();
               this.cb.onPopup(e.pos, 'ZAPPED!', '#00ffff');
               this.sceneMgr.entityGroup.remove(e.mesh);
+              disposeObject(e.mesh);
               this.enemies.splice(ei, 1);
               s.zapperKills++;
             }
@@ -1325,14 +1609,14 @@ export class GameEngine {
       }
       // Keep spawning swarm bugs until goal!
       if (this.sector.params.swarmGoal && this.enemies.length < 6 && s.zapperKills < this.sector.params.swarmGoal) {
-        this._spawnEnemy('scavenger', this._randomEdgePos(12));
+        this._spawnEnemy('scavenger', this._randomEdgePos(Math.max(12, this.state.bounds.rx - 2.5)));
       }
     }
 
     // Horsefly Flight Rings
     if (this.sector.mode === 'horsefly') {
       for (const r of s.flightRings) {
-        if (!r.passed && Math.hypot(p.pos.x - r.x, p.pos.z - r.z) < 2.6) {
+        if (!r.passed && Math.hypot(p.pos.x - r.x, p.pos.z - r.z) < 3.4) {
           r.passed = true;
           r.mesh.material.color.setHex(0xffd45a);
           this.sound.playCollect();
@@ -1503,9 +1787,11 @@ export class GameEngine {
 
       // Hit enemies
       if (!hit) {
-        for (const e of [...this.enemies]) {
+        const ppx = pr.pos.x, ppy = pr.pos.y - 0.8, ppz = pr.pos.z;
+        for (const e of this.enemies) {
           if (e.ally) continue;
-          if (pr.pos.distanceTo(e.pos.clone().setY(0.8)) < 1.1) {
+          const dx = ppx - e.pos.x, dz = ppz - e.pos.z;
+          if (dx * dx + ppy * ppy + dz * dz < 1.21) {
             this._damageEnemy(e, pr.dmg, pr.powerType);
             hit = true;
             break;
@@ -1515,7 +1801,8 @@ export class GameEngine {
 
       // Hit boss
       if (!hit && this.boss && !this.boss.burrowed) {
-        if (pr.pos.distanceTo(this.boss.pos.clone().setY(1.2)) < 2.1) {
+        const bx = pr.pos.x - this.boss.pos.x, by = pr.pos.y - 1.2, bz = pr.pos.z - this.boss.pos.z;
+        if (bx * bx + by * by + bz * bz < 4.41) {
           this._damageBoss(pr.dmg, pr.powerType);
           hit = true;
         }
@@ -1523,8 +1810,6 @@ export class GameEngine {
 
       if (hit) {
         this.sceneMgr.fxGroup.remove(pr.mesh);
-        pr.mesh.geometry.dispose();
-        pr.mesh.material.dispose();
         this.projectiles.splice(i, 1);
       }
     }
@@ -1537,14 +1822,13 @@ export class GameEngine {
       b.mesh.position.copy(b.pos);
 
       let hit = b.life <= 0;
-      if (!hit && b.pos.distanceTo(this.player.pos.clone().setY(0.8)) < 0.85) {
+      const qx = b.pos.x - this.player.pos.x, qy = b.pos.y - 0.8, qz = b.pos.z - this.player.pos.z;
+      if (!hit && qx * qx + qy * qy + qz * qz < 0.7225) {
         this._damagePlayer(12);
         hit = true;
       }
       if (hit) {
         this.sceneMgr.fxGroup.remove(b.mesh);
-        b.mesh.geometry.dispose();
-        b.mesh.material.dispose();
         this.enemyBullets.splice(i, 1);
       }
     }
@@ -1556,6 +1840,7 @@ export class GameEngine {
     this.particles.burst(w.mesh.position, 0xffaa22, 6, 5, 0.25);
     if (w.hp <= 0) {
       this.sceneMgr.worldGroup.remove(w.mesh);
+      disposeObject(w.mesh);
       this.state.breakWalls.splice(idx, 1);
       this.sound.playCritBreak();
     }
@@ -1587,6 +1872,7 @@ export class GameEngine {
       const idx = this.enemies.indexOf(e);
       if (idx !== -1) this.enemies.splice(idx, 1);
       this.sceneMgr.entityGroup.remove(e.mesh);
+      disposeObject(e.mesh);
       this.particles.burst(e.pos, 0x00ff88, 16, 7, 0.45);
       this._spawnFly(e.pos.clone().setY(0.75));
       this.state.kills++;
@@ -1625,6 +1911,7 @@ export class GameEngine {
       this.particles.burst(b.pos, 0xffd45a, 34, 12, 0.7, 1.4);
       this.sceneMgr.addShake(0.8, 0.35);
       this.sceneMgr.entityGroup.remove(b.mesh);
+      disposeObject(b.mesh);
       this.boss = null;
 
       if (this.classicState.active) {
@@ -1646,7 +1933,7 @@ export class GameEngine {
       if (pickedId) this.equippedUpgrades.add(pickedId);
       this.paused = false;
       for (let i = 0; i < 6 + this.classicState.wave * 2; i++) {
-        this._spawnEnemy(i % 3 === 0 ? 'armored' : 'frog', this._randomEdgePos(12));
+        this._spawnEnemy(i % 3 === 0 ? 'armored' : 'frog', this._randomEdgePos(Math.max(13, this.state.bounds.rx - 2.5)));
       }
     });
   }
@@ -1701,14 +1988,15 @@ export class GameEngine {
         }
       } else if (e.isPatrol) {
         e.patrolPhase += dt * 1.4;
-        targetPos = new THREE.Vector3(
-          e.patrolOrigin.x + Math.cos(e.patrolPhase) * 4,
+        const pr = Math.min(7.5, (this.state.bounds?.rx || 16) * 0.25);
+        targetPos = this._v2.set(
+          e.patrolOrigin.x + Math.cos(e.patrolPhase) * pr,
           0,
-          e.patrolOrigin.z + Math.sin(e.patrolPhase) * 3
+          e.patrolOrigin.z + Math.sin(e.patrolPhase) * pr * 0.75
         );
       }
 
-      const dir = new THREE.Vector3().subVectors(targetPos, e.pos).setY(0);
+      const dir = this._v1.subVectors(targetPos, e.pos).setY(0);
       if ((this.sector.camera || this.chapter.camera) === 'sidescroll') dir.z = 0;
       const dist = dir.length();
       if (dist > 0.2) {
@@ -1722,10 +2010,10 @@ export class GameEngine {
       // Ranged clones / elites / windflies shoot
       if (!e.ally && (e.type === 'clone' || e.type === 'elite' || e.type === 'windfly')) {
         e.shootCd -= dt;
-        if (e.shootCd <= 0 && dist < 14) {
+        if (e.shootCd <= 0 && dist < 20) {
           e.shootCd = e.type === 'clone' ? 1.8 : 2.3;
-          const bDir = new THREE.Vector3().subVectors(p.pos, e.pos).setY(0).normalize();
-          this._spawnEnemyBullet(e.pos.clone().setY(0.85), bDir, 11, e.type === 'clone' ? 0x00f0ff : 0xff4488);
+          const bDir = this._v3.subVectors(p.pos, e.pos).setY(0).normalize();
+          this._spawnEnemyBullet(this._v2.copy(e.pos).setY(0.85), bDir, 11, e.type === 'clone' ? 0x00f0ff : 0xff4488);
         }
       }
 
@@ -1738,7 +2026,7 @@ export class GameEngine {
     // Classic mode continuous spawns
     if (this.classicState.active && !this.classicState.bossSpawned && this.enemies.length < 10 + this.classicState.wave * 2) {
       if (Math.random() < dt * 1.2) {
-        this._spawnEnemy(Math.random() < 0.3 ? 'armored' : 'frog', this._randomEdgePos(13));
+        this._spawnEnemy(Math.random() < 0.3 ? 'armored' : 'frog', this._randomEdgePos(Math.max(13, this.state.bounds.rx - 2.5)));
       }
     }
   }
@@ -1830,12 +2118,21 @@ export class GameEngine {
     f.phase = 2;
     f.phase2Timer = 14;
     this.boss.mesh.visible = false;
+    for (const b of this.enemyBullets) {
+      this.sceneMgr.fxGroup.remove(b.mesh);
+    }
+    this.enemyBullets = [];
     this.sceneMgr.setCameraMode('sidescroll');
     this.sceneMgr.addShake(0.8, 0.4);
     this.cb.onToast('PHASE 2: MATRIX SMASHES THE FLOOR! DODGE THE HYDRAULIC SWATTERS!');
-    // Build temporary side platform for phase 2
-    this.state.sidePlatforms = [{ x: 0, y: 0, w: 28, h: 1.2 }];
+    // Build temporary side platform covering the full arena width for phase 2
+    const rx = this.state.bounds?.rx || 17;
+    this.state.sidePlatforms = [{ x: 0, y: 0, w: rx * 2 + 2, h: 1.2 }];
     this.player.pos.set(0, 0.5, 0);
+    this.player.vel.set(0, 0, 0);
+    this.player.dashTimer = 0;
+    this.player.aimFaceTimer = 0;
+    this.mouseAimActive = false;
   }
 
   _updateFinalePhase2(dt) {
@@ -1844,7 +2141,8 @@ export class GameEngine {
     f.swatterTimer -= dt;
     if (f.swatterTimer <= 0) {
       f.swatterTimer = 1.35;
-      const sx = this.player.pos.x + (Math.random() - 0.5) * 4;
+      const rx = (this.state.bounds?.rx || 17) - 1.5;
+      const sx = THREE.MathUtils.clamp(this.player.pos.x + (Math.random() - 0.5) * 4, -rx, rx);
       const warn = new THREE.Mesh(
         new THREE.BoxGeometry(2.8, 10, 2),
         new THREE.MeshBasicMaterial({ color: 0xff2244, transparent: true, opacity: 0.35 })
@@ -1866,11 +2164,15 @@ export class GameEngine {
         }
       } else if (sw.timer < -0.25) {
         this.sceneMgr.fxGroup.remove(sw.mesh);
+        disposeObject(sw.mesh);
         f.swatters.splice(i, 1);
       }
     }
     if (f.phase2Timer <= 0) {
-      f.swatters.forEach((sw) => this.sceneMgr.fxGroup.remove(sw.mesh));
+      f.swatters.forEach((sw) => {
+        this.sceneMgr.fxGroup.remove(sw.mesh);
+        disposeObject(sw.mesh);
+      });
       f.swatters = [];
       this._startFinalePhase3();
     }
@@ -1880,7 +2182,10 @@ export class GameEngine {
     const f = this.state.finale;
     f.phase = 3;
     this.sceneMgr.setCameraMode('topdown');
-    this.player.pos.set(0, 0.5, 8);
+    this.player.pos.set(0, 0.5, Math.min((this.state.bounds?.rz || 24) * 0.4, 11));
+    this.player.vel.set(0, 0, 0);
+    this.player.dashTimer = 0;
+    this.player.aimFaceTimer = 0;
     this.boss.mesh.visible = true;
     this.boss.pos.set(0, 0, -2);
     this.boss.mesh.position.copy(this.boss.pos);
@@ -1940,6 +2245,7 @@ export class GameEngine {
   _collectFly(idx) {
     const f = this.flies[idx];
     this.sceneMgr.entityGroup.remove(f.mesh);
+    disposeObject(f.mesh);
     this.flies.splice(idx, 1);
     this.state.biomass++;
     this.player.hp = Math.min(this.player.maxHp, this.player.hp + 7);
