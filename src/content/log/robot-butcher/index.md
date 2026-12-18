@@ -20,3 +20,9 @@ In this latest update (v1.0.5), I tackled layout and UI scaling issues to make s
 - **TypeScript Foundation**: Built with strict typing to keep state management predictable across dialogue trees and UI state changes.
 
 [Play Robot Butcher →](/robot-butcher)
+
+## Changelog
+
+<!-- release-note:v1.0.6 -->
+### v1.0.6 (2026-12-18)
+- e164b3f chore: bump version to 1.0.6
