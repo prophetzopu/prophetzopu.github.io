@@ -167,9 +167,9 @@
       "astro_page": "src/pages/robot-butcher-afterhours.astro",
       "build_command": "npm run build",
       "dist_dir": "dist",
-      "last_release_tag": "v1.0.5",
-      "last_release_sha": "a717546922d3622ecf6858c59fe231189eaaa921",
-      "last_synced_at": "2026-12-18T13:14:29.890Z"
+      "last_release_tag": "v1.0.6",
+      "last_release_sha": "e164b3fa3d9ccbc13ee5fa546e4c0209faa79a02",
+      "last_synced_at": "2026-12-18T14:18:10.710Z"
     }
   ]
 }
