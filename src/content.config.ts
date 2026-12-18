@@ -10,6 +10,8 @@ const log = defineCollection({
     summary: z.string(),
     tags: z.array(z.string()).optional(),
     versionOf: z.string().optional(),
+    cover: z.string().optional(),
+    playUrl: z.string().optional(),
   }),
 });
 
