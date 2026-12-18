@@ -115,9 +115,9 @@
       "astro_page": "src/pages/robot-butcher.astro",
       "build_command": "npm run build",
       "dist_dir": "dist",
-      "last_release_tag": "v1.0.2",
-      "last_release_sha": "5b2a581ac0d3b77f1a95af9e9cb41e99ce17ecee",
-      "last_synced_at": "2026-12-18T04:25:39.640Z"
+      "last_release_tag": "v1.0.3",
+      "last_release_sha": "b9ae737355d3c78d999018269434f2aa003ebd25",
+      "last_synced_at": "2026-12-18T04:43:08.565Z"
     },
     {
       "slug": "the-corn-bandit",
