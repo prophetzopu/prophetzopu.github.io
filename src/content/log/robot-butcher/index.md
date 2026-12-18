@@ -21,6 +21,10 @@ Here are the key features and technical choices that went into the build:
 
 ## Changelog
 
+
+<!-- release-note:v1.0.5 -->
+### v1.0.5 (2026-12-18)
+- a717546 fix(vn): isolate stage from HUD chrome, refine mobile UI, bump to 1.0.5
 <!-- release-note:v1.0.4 -->
 ### v1.0.4 (2026-12-18)
 - 973eb51 fix(vn): output compiled JS to app/ so site gitignore does not omit dist/
