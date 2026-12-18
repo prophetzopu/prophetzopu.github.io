@@ -1,6 +1,7 @@
 ---
 title: Robot Butcher
 date: 2026-12-18
+updated: 2026-12-18
 summary: I built a fast-paced action prototype focused on precision slicing mechanics.
 tags:
   - game
@@ -17,3 +18,9 @@ Here are the key features and technical choices that went into the build:
 * **Lightweight Architecture:** Built as a standalone client-side module with zero external dependencies to keep load times instant.
 
 [Play Robot Butcher →](/robot-butcher)
+
+## Changelog
+
+<!-- release-note:v1.0.4 -->
+### v1.0.4 (2026-12-18)
+- 973eb51 fix(vn): output compiled JS to app/ so site gitignore does not omit dist/
