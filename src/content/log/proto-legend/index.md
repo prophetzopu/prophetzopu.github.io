@@ -1,6 +1,7 @@
 ---
 title: Proto Legend
 date: 2026-12-18
+updated: 2026-12-18
 summary: I built Proto Legend to experiment with rapid prototyping mechanics and classic action-adventure systems.
 tags:
   - game
@@ -19,3 +20,10 @@ Notable technical choices include:
 - Modular asset management for quick swapping of sprites, maps, and audio cues during rapid iteration.
 
 [Play Proto Legend →](/proto-legend)
+
+## Changelog
+
+<!-- release-note:v0.1.3 -->
+### v0.1.3 (2026-12-18)
+- 8c22b91 chore: bump version to 0.1.3
+- 6a519df Declutter in-game HUD and collapse non-essential controls
