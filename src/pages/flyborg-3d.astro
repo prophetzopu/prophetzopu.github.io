@@ -5,14 +5,17 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#121620" />
   <title>FLYBORG // RESONANT EDITION</title>
   <link rel="stylesheet" href="/flyborg-3d/styles/main.css" />
   <script type="importmap">
     {
       "imports": {
-        "three": "/flyborg-3d/vendor/three/build/three.module.js",
-        "three/addons/": "/flyborg-3d/vendor/three/examples/jsm/"
+        "three": "./vendor/three/build/three.module.js",
+        "three/addons/": "./vendor/three/examples/jsm/"
       }
     }
   </script>
@@ -29,65 +32,69 @@
 
     <!-- In-Game HUD -->
     <div id="hud" class="hud hidden">
-      <div class="hud-top-left">
-        <div class="hud-sector-badge">
-          <span id="hud-chapter-tag" class="hud-chapter-tag">CH.1 // THE GOLDEN CAGE</span>
-          <span id="hud-sector-name" class="hud-sector-name">1.1 THE MARSH</span>
-        </div>
-        <div class="hud-stat-card">
-          <div class="hud-bar-header">
-            <span id="hud-hp-label" class="hud-label">BIOMASS INTEGRITY</span>
-            <span id="hud-hp-val" class="hud-val">100 / 100</span>
+      <div class="hud-top-zone">
+        <div class="hud-top-row">
+          <div class="hud-top-left">
+            <div class="hud-sector-badge">
+              <span id="hud-chapter-tag" class="hud-chapter-tag">CH.1 // THE GOLDEN CAGE</span>
+              <span id="hud-sector-name" class="hud-sector-name">1.1 THE MARSH</span>
+            </div>
+            <div class="hud-stat-card">
+              <div class="hud-bar-header">
+                <span id="hud-hp-label" class="hud-label">BIOMASS INTEGRITY</span>
+                <span id="hud-hp-val" class="hud-val">100 / 100</span>
+              </div>
+              <div class="hud-bar-track">
+                <div id="hud-hp-fill" class="hud-bar-fill hp-fill"></div>
+              </div>
+              <div class="hud-sub-stats">
+                <div class="hud-pill">
+                  <span id="hud-fly-label" class="pill-key">BIOMASS</span>
+                  <span id="hud-fly-val" class="pill-val">0</span>
+                </div>
+                <div class="hud-pill">
+                  <span class="pill-key">COMBO</span>
+                  <span id="hud-combo-val" class="pill-val">x1.0</span>
+                </div>
+                <div class="hud-pill">
+                  <span id="hud-fps" class="pill-val">-- FPS</span>
+                </div>
+                <div class="hud-pill hidden" id="hud-time-pill">
+                  <span class="pill-key">ERA</span>
+                  <span id="hud-era-val" class="pill-val">PRESENT</span>
+                </div>
+                <div class="hud-pill hidden" id="hud-nectar-pill">
+                  <span class="pill-key">NECTAR</span>
+                  <span id="hud-nectar-val" class="pill-val">0</span>
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="hud-bar-track">
-            <div id="hud-hp-fill" class="hud-bar-fill hp-fill"></div>
-          </div>
-          <div class="hud-sub-stats">
-            <div class="hud-pill">
-              <span id="hud-fly-label" class="pill-key">BIOMASS</span>
-              <span id="hud-fly-val" class="pill-val">0</span>
-            </div>
-            <div class="hud-pill">
-              <span class="pill-key">COMBO</span>
-              <span id="hud-combo-val" class="pill-val">x1.0</span>
-            </div>
-            <div class="hud-pill">
-              <span id="hud-fps" class="pill-val" style="color:var(--green)">-- FPS</span>
-            </div>
-            <div class="hud-pill hidden" id="hud-time-pill">
-              <span class="pill-key">ERA</span>
-              <span id="hud-era-val" class="pill-val">PRESENT</span>
-            </div>
-            <div class="hud-pill hidden" id="hud-nectar-pill">
-              <span class="pill-key">NECTAR</span>
-              <span id="hud-nectar-val" class="pill-val">0</span>
-            </div>
-          </div>
-        </div>
-      </div>
 
-      <div class="hud-top-center">
-        <div id="hud-objective-box" class="hud-objective-box">
-          <span class="obj-prefix">DIRECTIVE //</span>
-          <span id="hud-objective-text">PURGE ORGANIC DEVIANTS</span>
-        </div>
-        <div id="hud-boss-bar" class="hud-boss-bar hidden">
-          <div class="boss-header">
-            <span id="hud-boss-name">OVERLORD ENFORCER</span>
-            <span id="hud-boss-vuln" class="boss-vuln-tag">VULN: DAGGERS</span>
-          </div>
-          <div class="boss-track">
-            <div id="hud-boss-fill" class="boss-fill"></div>
+          <div class="hud-top-right">
+            <button id="btn-hud-fx" class="hud-icon-btn hud-btn-secondary" title="Toggle Bloom Post-FX (B)">✨ <span class="btn-label">BLOOM</span></button>
+            <button id="btn-hud-restart" class="hud-icon-btn hud-btn-secondary" title="Quick Restart (R)">↻ <span class="btn-label">RETRY</span></button>
+            <button id="btn-hud-mute" class="hud-icon-btn" title="Toggle Audio (M)">🔊 <span class="btn-label">AUDIO</span></button>
+            <button id="btn-hud-pause" class="hud-icon-btn" title="Pause (ESC)">II <span class="btn-label">PAUSE</span></button>
           </div>
         </div>
-        <div id="hud-glitch-banner" class="hud-glitch-banner hidden"></div>
-      </div>
 
-      <div class="hud-top-right">
-        <button id="btn-hud-fx" class="hud-icon-btn" title="Toggle Bloom Post-FX (B)">✨ BLOOM</button>
-        <button id="btn-hud-pause" class="hud-icon-btn" title="Pause (ESC)">II PAUSE</button>
-        <button id="btn-hud-restart" class="hud-icon-btn" title="Quick Restart (R)">↻ RETRY</button>
-        <button id="btn-hud-mute" class="hud-icon-btn" title="Toggle Audio (M)">🔊 AUDIO</button>
+        <div class="hud-top-center">
+          <div id="hud-objective-box" class="hud-objective-box">
+            <span class="obj-prefix">DIRECTIVE //</span>
+            <span id="hud-objective-text">PURGE ORGANIC DEVIANTS</span>
+          </div>
+          <div id="hud-boss-bar" class="hud-boss-bar hidden">
+            <div class="boss-header">
+              <span id="hud-boss-name">OVERLORD ENFORCER</span>
+              <span id="hud-boss-vuln" class="boss-vuln-tag">VULN: DAGGERS</span>
+            </div>
+            <div class="boss-track">
+              <div id="hud-boss-fill" class="boss-fill"></div>
+            </div>
+          </div>
+          <div id="hud-glitch-banner" class="hud-glitch-banner hidden"></div>
+        </div>
       </div>
 
       <div class="hud-bottom-center">
@@ -124,11 +131,36 @@
       </div>
 
       <div id="hud-prompt-toast" class="hud-prompt-toast hidden"></div>
+
+      <!-- Mobile Touch Controls -->
+      <div id="touch-controls" class="touch-controls hidden">
+        <div id="touch-move-zone" class="touch-stick-zone touch-left">
+          <div class="touch-stick-base">
+            <div id="touch-move-knob" class="touch-stick-knob"></div>
+            <span class="touch-stick-label">MOVE</span>
+          </div>
+        </div>
+        <div class="touch-right-cluster">
+          <div class="touch-action-btns">
+            <button id="btn-touch-rift" class="touch-btn touch-btn-rift hidden" type="button">ERA</button>
+            <button id="btn-touch-dash" class="touch-btn touch-btn-dash" type="button">DASH</button>
+            <button id="btn-touch-tongue" class="touch-btn touch-btn-tongue" type="button">TONGUE</button>
+            <button id="btn-touch-jump" class="touch-btn touch-btn-jump touch-btn-primary" type="button">JUMP</button>
+          </div>
+          <div id="touch-aim-zone" class="touch-stick-zone touch-aim">
+            <div class="touch-stick-base aim-base">
+              <div id="touch-aim-knob" class="touch-stick-knob aim-knob"></div>
+              <span class="touch-stick-label">AIM / FIRE</span>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- Title / Main Menu Overlay -->
     <div id="screen-title" class="overlay-screen">
       <div class="title-card">
+        <div class="sheet-handle" aria-hidden="true"><span></span></div>
         <div class="title-eyebrow">NEURAL INTERFACE // YEAR 20XX</div>
         <h1 class="title-logo">FLYBORG</h1>
         <div class="title-subtitle">RESONANT EDITION &mdash; 11 CHAPTERS &bull; 99 SECTORS</div>
@@ -162,6 +194,7 @@
     <!-- 11-Chapter / 99-Sector Nexus Map -->
     <div id="screen-nexus" class="overlay-screen hidden">
       <div class="panel-modal nexus-modal">
+        <div class="sheet-handle" aria-hidden="true"><span></span></div>
         <div class="modal-header">
           <div>
             <div class="modal-eyebrow">CAMPAIGN CODEX</div>
@@ -188,6 +221,7 @@
     <!-- Loadout & Upgrades Screen -->
     <div id="screen-loadout" class="overlay-screen hidden">
       <div class="panel-modal loadout-modal">
+        <div class="sheet-handle" aria-hidden="true"><span></span></div>
         <div class="modal-header">
           <div>
             <div class="modal-eyebrow">CEREBRO-ROBE HARDWARE</div>
@@ -203,6 +237,7 @@
     <!-- Synth Archive / Sound Room -->
     <div id="screen-soundroom" class="overlay-screen hidden">
       <div class="panel-modal soundroom-modal">
+        <div class="sheet-handle" aria-hidden="true"><span></span></div>
         <div class="modal-header">
           <div>
             <div class="modal-eyebrow">PROCEDURAL WEB AUDIO SYNTH</div>
@@ -217,6 +252,7 @@
     <!-- Council / Story / Terminal Dialogue Overlay -->
     <div id="screen-dialogue" class="overlay-screen dialogue-overlay hidden">
       <div class="dialogue-box">
+        <div class="sheet-handle" aria-hidden="true"><span></span></div>
         <div class="dialogue-portrait-wrap">
           <canvas id="portrait-canvas" width="128" height="128"></canvas>
         </div>
@@ -225,7 +261,7 @@
           <div id="dialogue-text" class="dialogue-text"></div>
           <div id="dialogue-choices" class="dialogue-choices hidden"></div>
           <div class="dialogue-footer">
-            <span class="dialogue-hint">[SPACE / CLICK] CONTINUE</span>
+            <span id="dialogue-hint" class="dialogue-hint">[SPACE / CLICK] CONTINUE</span>
             <button id="btn-dialogue-skip" class="btn-ghost small">SKIP &gt;&gt;</button>
           </div>
         </div>
@@ -235,6 +271,7 @@
     <!-- Interactive Mini-Game Modal (Card Duel / Riddles / Bio-Scanner) -->
     <div id="screen-minigame" class="overlay-screen hidden">
       <div class="panel-modal minigame-modal">
+        <div class="sheet-handle" aria-hidden="true"><span></span></div>
         <div class="modal-header">
           <div>
             <div id="minigame-eyebrow" class="modal-eyebrow">INTERACTIVE ENCOUNTER</div>
@@ -248,6 +285,7 @@
     <!-- Sector Clear / Results Overlay -->
     <div id="screen-clear" class="overlay-screen hidden">
       <div class="panel-modal clear-modal">
+        <div class="sheet-handle" aria-hidden="true"><span></span></div>
         <div id="clear-eyebrow" class="modal-eyebrow">DIRECTIVE COMPLETE</div>
         <h2 id="clear-title" class="clear-title">SECTOR PURGED</h2>
         <div id="clear-rank" class="clear-rank">S</div>
@@ -264,6 +302,7 @@
     <!-- Classic Mode Upgrade Draft -->
     <div id="screen-upgrade-draft" class="overlay-screen hidden">
       <div class="panel-modal draft-modal">
+        <div class="sheet-handle" aria-hidden="true"><span></span></div>
         <div class="modal-eyebrow">BIOMASS MUTATION READY</div>
         <h2 class="modal-title">SELECT HARDWARE UPGRADE</h2>
         <div id="draft-cards" class="draft-cards"></div>
@@ -273,9 +312,10 @@
     <!-- Pause Overlay -->
     <div id="screen-pause" class="overlay-screen hidden">
       <div class="panel-modal pause-modal">
+        <div class="sheet-handle" aria-hidden="true"><span></span></div>
         <div class="modal-eyebrow">NEURAL LINK SUSPENDED</div>
         <h2 class="modal-title">PAUSED</h2>
-        <div class="controls-legend">
+        <div id="controls-legend-desktop" class="controls-legend">
           <div><kbd>WASD / Arrows</kbd> Move (or Fly on Horsefly)</div>
           <div><kbd>Mouse + Left Click</kbd> Aim &amp; Fire Power</div>
           <div><kbd>1 2 3 4</kbd> or <kbd>Q / Wheel</kbd> Switch Power</div>
@@ -284,11 +324,25 @@
           <div><kbd>T</kbd> Time-Rift Shift (Chapter 5)</div>
           <div><kbd>R</kbd> Instant Sector Restart</div>
         </div>
+        <div id="controls-legend-touch" class="controls-legend hidden">
+          <div><strong>LEFT STICK</strong> &mdash; Move (or Fly on Horsefly)</div>
+          <div><strong>RIGHT STICK</strong> &mdash; Aim &amp; Auto-Fire Power</div>
+          <div><strong>TONGUE</strong> &mdash; Smart Grapple, Pull, Crack Armor &amp; Slurp</div>
+          <div><strong>JUMP / DASH / ERA</strong> &mdash; Jump, Cyber-Dash &amp; Time-Rift Shift</div>
+          <div><strong>BOTTOM BAR</strong> &mdash; Tap to Switch Power</div>
+        </div>
         <div class="pause-actions">
           <button id="btn-pause-resume" class="btn-primary">RESUME</button>
-          <button id="btn-pause-restart" class="btn-secondary">RESTART SECTOR</button>
-          <button id="btn-pause-nexus" class="btn-ghost">SECTOR NEXUS</button>
-          <button id="btn-pause-menu" class="btn-ghost">MAIN MENU</button>
+          <button id="btn-pause-nexus" class="btn-secondary">SECTOR NEXUS</button>
+          <div class="pause-toggles">
+            <button id="btn-pause-touch" class="btn-ghost">TOUCH: AUTO</button>
+            <button id="btn-pause-handedness" class="btn-ghost">HANDED: RIGHT</button>
+            <button id="btn-pause-fx" class="btn-ghost">BLOOM: ON</button>
+          </div>
+          <div class="pause-destructive-group">
+            <button id="btn-pause-restart" class="btn-destructive">↻ RESTART SECTOR</button>
+            <button id="btn-pause-menu" class="btn-destructive-ghost">✕ MAIN MENU</button>
+          </div>
         </div>
       </div>
     </div>
@@ -296,6 +350,7 @@
     <!-- Ending Cinematic Overlay -->
     <div id="screen-ending" class="overlay-screen hidden">
       <div class="ending-card">
+        <div class="sheet-handle" aria-hidden="true"><span></span></div>
         <div class="modal-eyebrow">SIMULATION TERMINATED // FREEDOM ACHIEVED</div>
         <h2 class="ending-title">ABSOLUTE RESONANCE</h2>
         <div id="ending-text" class="ending-text"></div>
