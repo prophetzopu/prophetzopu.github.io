@@ -246,8 +246,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "05685e60c118225254f882e095764dabd467a7b1",
-      "last_synced_at": "2026-12-19T20:37:25.283Z"
+      "last_release_sha": "400fb56fcef0d6cc2d259d8fc975cd71e031601e",
+      "last_synced_at": "2026-12-19T20:56:35.364Z"
     },
     {
       "slug": "mercer-v",

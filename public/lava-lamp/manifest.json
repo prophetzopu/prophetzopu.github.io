@@ -1,0 +1,8 @@
+{
+  "name": "Magma Lumina — Fullscreen Lava Lamp",
+  "short_name": "Lava Lamp",
+  "start_url": "./",
+  "display": "fullscreen",
+  "background_color": "#0d0f17",
+  "theme_color": "#0d0f17"
+}
