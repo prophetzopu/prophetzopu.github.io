@@ -87,11 +87,11 @@
       "repo": "prophet-zopu/robot-butcher",
       "site_path": "public/robot-butcher",
       "astro_page": "src/pages/robot-butcher.astro",
-      "build_command": "npm run build",
-      "dist_dir": "dist",
-      "last_release_tag": "v2026.12.18-e164b3f",
-      "last_release_sha": "e164b3fa3d9ccbc13ee5fa546e4c0209faa79a02",
-      "last_synced_at": "2026-12-18T14:34:36.358Z"
+      "build_command": "true",
+      "dist_dir": "original-game",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "f979268221834c9086569a88090550ef918590fe",
+      "last_synced_at": "2026-12-19T04:26:44.746Z"
     },
     {
       "slug": "the-corn-bandit",
