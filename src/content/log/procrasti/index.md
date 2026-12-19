@@ -1,0 +1,26 @@
+---
+title: Procrasti
+date: 2026-12-19
+summary: I built a single-page HTML game about putting things off until later.
+tags:
+  - game
+  - prototype
+  - tool
+---
+
+I built Procrasti, a single-page HTML game structured around its own self-referential premise: "I'll Finish The Title Later." It is a lightweight web experience contained entirely within a single distribution file.
+
+## Gameplay and Structure
+
+The project is built as a self-contained single-page HTML application located at `dist/index.html`. Because the entire game runs in a single file without external asset dependencies, it loads instantly and runs directly in the browser. 
+
+Notable technical choices include:
+
+- **Single-File Architecture:** All markup, styling, and game logic are bundled into one HTML document for maximum portability.
+- **esbuild Bundling:** I added npm and esbuild bundling to cleanly compile and minify the source code for production.
+
+## Playing the Game
+
+The project integrates directly with my static site deployment pipeline, publishing automatically on every push to main.
+
+[Play Procrasti →](/procrasti)
