@@ -1,6 +1,6 @@
 {
-  "name": "Magma Lumina — Fullscreen Lava Lamp",
-  "short_name": "Lava Lamp",
+  "name": "Magma Lumina — Ambient Focus & Discovery Companion",
+  "short_name": "Magma Lumina",
   "start_url": "./",
   "display": "fullscreen",
   "background_color": "#0d0f17",

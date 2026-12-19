@@ -22,6 +22,13 @@ I built Magma Lumina, a fullscreen 2D and 3D lava lamp designed to run as a sing
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@6acaf69 -->
+### site-latest (6acaf69, 2026-12-19)
+- 6acaf69 feat: rework Magma Lumina into Ambient Focus & Discovery Companion (M0-M4)
+- 400fb56 Add PWA manifest and improve iOS fullscreen fallback
+- 05685e6 Fix mobile fullscreen and apply thumb-ergonomic mobile UI
+
+
 <!-- release-note:site-latest@400fb56 -->
 ### site-latest (400fb56, 2026-12-19)
 - 400fb56 Add PWA manifest and improve iOS fullscreen fallback
