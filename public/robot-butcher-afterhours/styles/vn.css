@@ -1696,3 +1696,55 @@ button:disabled,
     transform: none !important;
   }
 }
+
+/* Reading & Audio Settings Sheet */
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.settings-group:last-child {
+  margin-bottom: 0;
+}
+
+.settings-group h3 {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.9px;
+  color: var(--ui-text-muted);
+}
+
+.settings-segmented {
+  display: flex;
+  gap: var(--ui-gap-std);
+  flex-wrap: wrap;
+}
+
+.seg-btn {
+  flex: 1 1 0;
+  min-width: 72px;
+  justify-content: center;
+  text-align: center;
+}
+
+.settings-toggles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-gap-std);
+}
+
+.toggle-row-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+}
+
+.toggle-row-btn strong {
+  font-size: 11px;
+  letter-spacing: 0.6px;
+}
