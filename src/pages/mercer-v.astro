@@ -1,0 +1,244 @@
+---
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Prototype-01 // Blacklight Host — AAA 3D Look-Dev Rig</title>
+  <script is:inline src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script is:inline src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <style is:global>
+    :root {
+      --bg-dark: #14171d;
+      --panel-bg: rgba(18, 21, 27, 0.82);
+      --panel-border: rgba(143, 175, 214, 0.16);
+      --text-main: #e6eaf0;
+      --text-muted: #93a0b4;
+      --accent: #B83227;
+      --btn-bg: rgba(58, 63, 69, 0.45);
+      --btn-hover: rgba(90, 99, 112, 0.55);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #1d2128; color: var(--text-main);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 12px; line-height: 1.4; touch-action: none;
+    }
+
+    #viewport { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+    #viewport:active { cursor: grabbing; }
+
+    #drop-overlay {
+      position: fixed; inset: 0; z-index: 40; display: none;
+      align-items: center; justify-content: center;
+      background: rgba(18, 21, 27, 0.78);
+      border: 2px dashed #C84032;
+      font-size: 16px; font-weight: 600; color: #fff;
+      pointer-events: none;
+    }
+    #drop-overlay.active { display: flex; }
+
+    #grain-overlay {
+      position: fixed; inset: 0; pointer-events: none; opacity: 0.028; z-index: 2;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    }
+    #vignette-overlay {
+      position: fixed; inset: 0; pointer-events: none; z-index: 3;
+      background: radial-gradient(ellipse at center, rgba(20, 26, 36, 0) 44%, rgba(16, 20, 28, 0.44) 100%);
+    }
+
+    .hud-header {
+      position: fixed; top: 16px; left: 16px; z-index: 10;
+      background: var(--panel-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--panel-border); border-radius: 10px; padding: 11px 13px; max-width: 288px;
+    }
+    .hud-eyebrow { display: flex; align-items: center; gap: 6px; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: #d96459; font-weight: 600; margin-bottom: 3px; }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: #C84032; box-shadow: 0 0 8px rgba(200, 64, 50, 0.85); }
+    .hud-title { font-size: 15px; font-weight: 700; color: var(--text-main); }
+    .hud-subtitle { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .swatch-row { display: flex; align-items: center; gap: 5px; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+    .swatch { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(255, 255, 255, 0.22); }
+    .swatch-label { font-size: 10px; color: var(--text-muted); margin-left: 4px; }
+
+    .hud-panel {
+      position: fixed; top: 16px; right: 16px; z-index: 10; width: 244px;
+      max-height: calc(100vh - 32px); overflow-y: auto;
+      background: var(--panel-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--panel-border); border-radius: 10px; padding: 12px;
+    }
+    .hud-panel.collapsed { width: auto; padding: 8px 12px; }
+    .hud-panel.collapsed .panel-body { display: none; }
+    .panel-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .panel-heading { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
+    .toggle-panel-btn { background: transparent; border: 1px solid rgba(255, 255, 255, 0.14); color: var(--text-main); border-radius: 5px; padding: 2px 7px; font-size: 10px; cursor: pointer; }
+    .toggle-panel-btn:hover { background: rgba(255, 255, 255, 0.1); }
+
+    .control-group { margin-top: 11px; padding-top: 9px; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+    .group-label { display: flex; justify-content: space-between; font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 6px; font-weight: 600; }
+    .group-value { color: var(--text-main); font-variant-numeric: tabular-nums; text-transform: none; }
+    .btn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    .btn-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+    .btn-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
+
+    .ctrl-btn {
+      background: var(--btn-bg); border: 1px solid rgba(255, 255, 255, 0.09); color: #c8d1de;
+      border-radius: 5px; padding: 5px 4px; font-size: 10px; font-weight: 500; cursor: pointer;
+      transition: all 0.15s ease; text-align: center; white-space: nowrap;
+    }
+    .ctrl-btn:hover { background: var(--btn-hover); color: #fff; }
+    .ctrl-btn.active { background: rgba(184, 50, 39, 0.34); border-color: #C84032; color: #fff; box-shadow: inset 0 0 0 1px rgba(200, 64, 50, 0.4); }
+    .ctrl-btn.primary { background: rgba(79, 209, 197, 0.16); border-color: rgba(79, 209, 197, 0.55); color: #d8fffb; }
+    .ctrl-btn.primary:hover { background: rgba(79, 209, 197, 0.28); }
+
+    input[type="range"] { -webkit-appearance: none; width: 100%; height: 4px; background: rgba(255, 255, 255, 0.14); border-radius: 2px; outline: none; margin-top: 2px; }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: #C84032; border: 1.5px solid #fff; cursor: pointer; }
+    .toggle-row { display: flex; gap: 6px; margin-top: 4px; }
+    .toggle-row .ctrl-btn { flex: 1; }
+
+    .hud-stats {
+      position: fixed; bottom: 16px; left: 16px; z-index: 10; display: flex; align-items: center; gap: 12px;
+      background: var(--panel-bg); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--panel-border); border-radius: 8px; padding: 6px 11px;
+      font-size: 10px; color: var(--text-muted); font-variant-numeric: tabular-nums;
+    }
+    .stat-item strong { color: var(--text-main); font-weight: 600; margin-left: 3px; }
+    .controls-hint {
+      position: fixed; bottom: 16px; right: 16px; z-index: 9; font-size: 10px;
+      color: rgba(180, 194, 214, 0.72); background: rgba(18, 21, 27, 0.62);
+      padding: 5px 9px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.06); pointer-events: none;
+    }
+
+    #glbInput { display: none; }
+    .toast {
+      position: fixed; bottom: 52px; left: 16px; z-index: 20;
+      background: rgba(20, 24, 30, 0.92); border: 1px solid rgba(200, 64, 50, 0.55);
+      color: #fff; font-size: 11px; padding: 7px 11px; border-radius: 7px;
+      opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
+    }
+    .toast.show { opacity: 1; }
+
+    @media (max-width: 720px) {
+      .hud-header { top: 10px; left: 10px; padding: 8px 10px; max-width: calc(100% - 104px); }
+      .swatch-row { display: none; }
+      .hud-panel { top: 10px; right: 10px; width: 210px; }
+      .hud-stats { bottom: 10px; left: 10px; gap: 8px; font-size: 9px; }
+      .controls-hint { bottom: 10px; right: 10px; font-size: 9px; padding: 4px 7px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="viewport"></canvas>
+  <div id="drop-overlay">Drop .GLB / .GLTF character model to load into Look-Dev Rig</div>
+  <div id="grain-overlay"></div>
+  <div id="vignette-overlay"></div>
+  <div class="toast" id="toast"></div>
+  <input type="file" id="glbInput" accept=".glb,.gltf" />
+
+  <div class="hud-header">
+    <div class="hud-eyebrow"><span class="status-dot"></span><span>Blacklight Strain // SDF-AO Look-Dev</span></div>
+    <div class="hud-title" id="modelTitle">Mercer-V // Infected Host</div>
+    <div class="hud-subtitle" id="modelSubtitle">Gritty Rain-Worn Leather · Baked Crevice AO</div>
+    <div class="swatch-row" title="60-30-10 Value & Chroma Budget">
+      <span class="swatch" style="background:#3A3F45"></span>
+      <span class="swatch" style="background:#565B63"></span>
+      <span class="swatch" style="background:#322B28"></span>
+      <span class="swatch" style="background:#7C828A"></span>
+      <span class="swatch" style="background:#B83227"></span>
+      <span class="swatch" style="background:#4FD1C5"></span>
+      <span class="swatch-label">60-30-10</span>
+    </div>
+  </div>
+
+  <div class="hud-panel" id="hudPanel">
+    <div class="panel-top">
+      <span class="panel-heading">Look-Dev Rig</span>
+      <button class="toggle-panel-btn" id="togglePanelBtn">Hide</button>
+    </div>
+
+    <div class="panel-body">
+      <div class="control-group">
+        <div class="group-label"><span>Lighting Preset</span><span class="group-value" id="lblLighting">Neutral</span></div>
+        <div class="btn-grid">
+          <button class="ctrl-btn active" data-lighting="neutral">Neutral</button>
+          <button class="ctrl-btn" data-lighting="overcast">Overcast</button>
+          <button class="ctrl-btn" data-lighting="backlit">Backlit</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="group-label"><span>Camera Framing</span><span class="group-value" id="lblCamera">50mm · 3.2m</span></div>
+        <div class="btn-grid">
+          <button class="ctrl-btn active" data-camera="gameplay">Gameplay</button>
+          <button class="ctrl-btn" data-camera="portrait">Portrait</button>
+          <button class="ctrl-btn" data-camera="orbit">Full Orbit</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="group-label"><span>Biomorph Power</span><span class="group-value" id="lblForm">Blade Arm</span></div>
+        <div class="btn-grid cols-2">
+          <button class="ctrl-btn active" data-form="blade">Blade Arm</button>
+          <button class="ctrl-btn" data-form="claws">Razor Claws</button>
+          <button class="ctrl-btn" data-form="gauntlet">Infected Arm</button>
+          <button class="ctrl-btn" data-form="shield">Left Shield</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="group-label"><span>Debug Channel</span><span class="group-value" id="lblView">Final</span></div>
+        <div class="btn-grid">
+          <button class="ctrl-btn active" data-view="final">Final</button>
+          <button class="ctrl-btn" data-view="clay">Clay</button>
+          <button class="ctrl-btn" data-view="albedo">Albedo</button>
+          <button class="ctrl-btn" data-view="roughness">Rough</button>
+          <button class="ctrl-btn" data-view="normal">Normal</button>
+          <button class="ctrl-btn" data-view="wireframe">Wire</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="group-label"><span>LOD Tier</span><span class="group-value" id="lblLOD">LOD 0 (Hero)</span></div>
+        <div class="btn-grid cols-4">
+          <button class="ctrl-btn active" data-lod="0">L0</button>
+          <button class="ctrl-btn" data-lod="1">L1</button>
+          <button class="ctrl-btn" data-lod="2">L2</button>
+          <button class="ctrl-btn" data-lod="3">L3</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="group-label"><span>Turntable Angle</span><span class="group-value" id="lblAngle">0°</span></div>
+        <input type="range" id="angleSlider" min="0" max="360" step="1" value="0" />
+        <div class="toggle-row" style="margin-top:8px;">
+          <button class="ctrl-btn active" id="btnAutoRotate">Spin: On</button>
+          <button class="ctrl-btn active" id="btnIdleMotion">Idle: On</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="group-label"><span>Custom AAA Mesh</span><span class="group-value" id="lblSource">Built-in</span></div>
+        <div class="toggle-row">
+          <button class="ctrl-btn primary" id="btnLoadGLB">Load .GLB / .GLTF</button>
+          <button class="ctrl-btn" id="btnResetModel" style="display:none;">Built-in</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud-stats">
+    <span class="stat-item">Tris:<strong id="statTris">--</strong></span>
+    <span class="stat-item">Tone:<strong>ACES</strong></span>
+    <span class="stat-item">Key/Fill:<strong id="statRatio">5.5:1</strong></span>
+    <span class="stat-item">FPS:<strong id="statFps">--</strong></span>
+  </div>
+
+  <div class="controls-hint">Orbit: Drag · Zoom: Pinch/Wheel · Pan: 2-finger/Shift+Drag · Drop .GLB</div>
+
+  <script is:inline src="/mercer-v/bundle.js"></script>
+</body>
+</html>

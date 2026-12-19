@@ -248,6 +248,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "5a7b6c18d7aeda3e97b93da1b18dec9c6fe84597",
       "last_synced_at": "2026-12-19T18:00:03.360Z"
+    },
+    {
+      "slug": "mercer-v",
+      "log_slug": "mercer-v",
+      "title": "Mercer V",
+      "repo": "prophet-zopu/mercer-v",
+      "site_path": "public/mercer-v",
+      "astro_page": "src/pages/mercer-v.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "a0a9d1883db2e0d79976898a2089c8a9efab3080",
+      "last_synced_at": "2026-12-19T18:00:36.183Z"
     }
   ]
 }
