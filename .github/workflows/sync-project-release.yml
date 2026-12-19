@@ -150,7 +150,7 @@ jobs:
           - Updated \`public/${SLUG}/\` assets (non-project files in \`public/\` untouched)
           - Updated \`src/pages/${SLUG}.astro\`
           - Updated \`projects.json\`
-          - Created/updated log entry under \`src/content/log/\` (skipped on rolling pushes)
+          - Created/updated log entry under \`src/content/log/\` (with collapsible changelog)
           - Updated \`public/previews/\` thumbnail (when captured)"
 
           if [ "$PREFLIGHT_OK" = "true" ]; then

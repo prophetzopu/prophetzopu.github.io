@@ -123,18 +123,34 @@ function deterministicUpdateLogEntry(logPath, manifest) {
     content = content.replace(/^(date:\s*.+)$/m, `$1\nupdated: ${today}`);
   }
 
+  const shortSha = manifest.sha ? String(manifest.sha).slice(0, 7) : '';
+  const isRolling = manifest.tag === 'site-latest' && Boolean(shortSha);
+  const releaseKey = isRolling ? `${manifest.tag}@${shortSha}` : manifest.tag;
+  const heading = isRolling
+    ? `### ${manifest.tag} (${shortSha}, ${today})`
+    : `### ${manifest.tag} (${today})`;
+
   const commitLines = (manifest.commits || []).slice(0, 8).map((c) => `- ${c}`).join('\n');
   const noteBlock = [
-    `<!-- release-note:${manifest.tag} -->`,
-    `### ${manifest.tag} (${today})`,
+    `<!-- release-note:${releaseKey} -->`,
+    heading,
     commitLines || '- Updated build artifacts.',
   ].join('\n');
 
-  if (!content.includes(`<!-- release-note:${manifest.tag} -->`)) {
-    if (!/^##\s+Changelog\s*$/m.test(content)) {
-      content = `${content.trimEnd()}\n\n## Changelog\n\n${noteBlock}\n`;
+  if (!content.includes(`<!-- release-note:${releaseKey} -->`)) {
+    const detailsOpenRe = /(<details(?:\s+class="changelog")?>\s*<summary>Changelog<\/summary>)/i;
+    const legacyHeadingRe = /^##\s+Changelog\s*\n([\s\S]*)$/m;
+
+    if (detailsOpenRe.test(content)) {
+      content = content.replace(detailsOpenRe, `$1\n\n${noteBlock}\n`);
+    } else if (legacyHeadingRe.test(content)) {
+      content = content.replace(legacyHeadingRe, (_, existingBody) => {
+        const trimmedExisting = existingBody.trim();
+        const combined = trimmedExisting ? `${noteBlock}\n\n${trimmedExisting}` : noteBlock;
+        return `<details class="changelog">\n<summary>Changelog</summary>\n\n${combined}\n\n</details>\n`;
+      });
     } else {
-      content = content.replace(/^(##\s+Changelog\s*)$/m, `$1\n\n${noteBlock}`);
+      content = `${content.trimEnd()}\n\n<details class="changelog">\n<summary>Changelog</summary>\n\n${noteBlock}\n\n</details>\n`;
     }
   }
 
@@ -179,17 +195,15 @@ async function main() {
       fs.copyFileSync(previewPath, targetPreview);
     }
 
-    // 5. Create or update log entry (skip on rolling pushes unless major_update is forced)
+    // 5. Create or update log entry (always draft missing entries; update collapsible changelog on all pushes)
     const logDir = path.resolve('src/content/log', logSlug);
     const logPath = path.join(logDir, 'index.md');
+    const logExists = fs.existsSync(logPath);
     const forceMajor =
       process.env.FORCE_MAJOR_UPDATE === 'true' || manifest.major_update === true;
-    const skipChangelog = manifest.skip_changelog === true && !forceMajor;
 
-    if (skipChangelog) {
-      console.log(`Skipping Gemini/changelog update for rolling release "${manifest.tag}".`);
-    } else if (!fs.existsSync(logPath) || forceMajor) {
-      await draftLogEntry({ manifest, logDir, logPath, isUpdate: fs.existsSync(logPath) });
+    if (!logExists || forceMajor) {
+      await draftLogEntry({ manifest, logDir, logPath, isUpdate: logExists });
     } else {
       deterministicUpdateLogEntry(logPath, manifest);
     }
