@@ -115,9 +115,9 @@
       "astro_page": "src/pages/proto-legend.astro",
       "build_command": "npm run build",
       "dist_dir": "dist",
-      "last_release_tag": "v2026.12.18-b5af316",
-      "last_release_sha": "b5af3166fb5f94ed881010b1ff0838e70336fbfd",
-      "last_synced_at": "2026-12-18T16:59:11.351Z"
+      "last_release_tag": "site-latest",
+      "last_release_sha": "a3cae2e8492d19133d5cc33d86f9c12229c3097d",
+      "last_synced_at": "2026-12-19T04:38:12.367Z"
     },
     {
       "slug": "bizcorp",
