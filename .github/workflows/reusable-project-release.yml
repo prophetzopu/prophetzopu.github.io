@@ -141,65 +141,65 @@ jobs:
               --outfile="$DIST_DIR/bundle.js"
             if [ -f "$DIST_DIR/index.html" ]; then
               node - "$DIST_DIR/index.html" <<'JS'
-const fs = require('node:fs');
-const file = process.argv[2];
-let html = fs.readFileSync(file, 'utf8');
-html = html.replace(/src=["'](?:\.\/)?src\/main\.js["']/gi, 'src="./bundle.js"');
-fs.writeFileSync(file, html, 'utf8');
-JS
+          const fs = require('node:fs');
+          const file = process.argv[2];
+          let html = fs.readFileSync(file, 'utf8');
+          html = html.replace(/src=["'](?:\.\/)?src\/main\.js["']/gi, 'src="./bundle.js"');
+          fs.writeFileSync(file, html, 'utf8');
+          JS
             fi
             rm -rf "$DIST_DIR/src"
           elif [ -f "$DIST_DIR/index.html" ]; then
             echo "Checking $DIST_DIR/index.html for inline script to bundle..."
             node - "$DIST_DIR" <<'JS'
-const fs = require('node:fs');
-const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const { execFileSync } = require('node:child_process');
 
-const distDir = process.argv[2];
-const indexPath = path.join(distDir, 'index.html');
-const html = fs.readFileSync(indexPath, 'utf8');
+          const distDir = process.argv[2];
+          const indexPath = path.join(distDir, 'index.html');
+          const html = fs.readFileSync(indexPath, 'utf8');
 
-const scriptRe = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
-let best = null;
-let match;
-while ((match = scriptRe.exec(html)) !== null) {
-  const attrs = match[1] || '';
-  const body = match[2] || '';
-  if (/\bsrc\s*=/i.test(attrs)) continue;
-  const typeMatch = attrs.match(/\btype\s*=\s*["']([^"']+)["']/i);
-  const type = typeMatch ? typeMatch[1].toLowerCase() : '';
-  if (type && type !== 'text/javascript' && type !== 'module') continue;
-  if (body.length <= 200) continue;
-  if (!best || body.length > best.body.length) {
-    best = {
-      start: match.index,
-      end: match.index + match[0].length,
-      isModule: type === 'module',
-      body,
-    };
-  }
-}
+          const scriptRe = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+          let best = null;
+          let match;
+          while ((match = scriptRe.exec(html)) !== null) {
+            const attrs = match[1] || '';
+            const body = match[2] || '';
+            if (/\bsrc\s*=/i.test(attrs)) continue;
+            const typeMatch = attrs.match(/\btype\s*=\s*["']([^"']+)["']/i);
+            const type = typeMatch ? typeMatch[1].toLowerCase() : '';
+            if (type && type !== 'text/javascript' && type !== 'module') continue;
+            if (body.length <= 200) continue;
+            if (!best || body.length > best.body.length) {
+              best = {
+                start: match.index,
+                end: match.index + match[0].length,
+                isModule: type === 'module',
+                body,
+              };
+            }
+          }
 
-if (!best) {
-  console.log('No large inline script found to bundle.');
-  process.exit(0);
-}
+          if (!best) {
+            console.log('No large inline script found to bundle.');
+            process.exit(0);
+          }
 
-const bundlePath = path.join(distDir, 'bundle.js');
-fs.writeFileSync(bundlePath, best.body, 'utf8');
+          const bundlePath = path.join(distDir, 'bundle.js');
+          fs.writeFileSync(bundlePath, best.body, 'utf8');
 
-const args = ['--yes', 'esbuild', bundlePath, '--minify', `--outfile=${bundlePath}`, '--allow-overwrite'];
-if (best.isModule) args.push('--format=esm');
-execFileSync('npx', args, { stdio: 'inherit' });
+          const args = ['--yes', 'esbuild', bundlePath, '--minify', `--outfile=${bundlePath}`, '--allow-overwrite'];
+          if (best.isModule) args.push('--format=esm');
+          execFileSync('npx', args, { stdio: 'inherit' });
 
-const replacement = best.isModule
-  ? '<script type="module" src="./bundle.js"></script>'
-  : '<script src="./bundle.js"></script>';
-const updatedHtml = html.slice(0, best.start) + replacement + html.slice(best.end);
-fs.writeFileSync(indexPath, updatedHtml, 'utf8');
-console.log(`Extracted and minified inline script -> ${bundlePath}`);
-JS
+          const replacement = best.isModule
+            ? '<script type="module" src="./bundle.js"></script>'
+            : '<script src="./bundle.js"></script>';
+          const updatedHtml = html.slice(0, best.start) + replacement + html.slice(best.end);
+          fs.writeFileSync(indexPath, updatedHtml, 'utf8');
+          console.log(`Extracted and minified inline script -> ${bundlePath}`);
+          JS
           else
             echo "Neither $DIST_DIR/src/main.js nor $DIST_DIR/index.html found; skipping static bundling."
           fi
