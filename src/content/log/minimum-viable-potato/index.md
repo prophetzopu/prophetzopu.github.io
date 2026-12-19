@@ -1,0 +1,19 @@
+---
+title: Minimum Viable Potato
+date: 2026-12-19
+summary: I built a self-contained single-page HTML game where a potato attempts to escape the fry-er.
+tags:
+  - game
+  - prototype
+  - tool
+---
+
+I built Minimum Viable Potato, a single-page HTML game centered around a straightforward premise: escape the fry-er. It is packaged as a completely self-contained `dist/index.html` file, keeping the distribution footprint minimal and easy to embed anywhere.
+
+## Gameplay and Features
+
+- **Core Loop:** Guide the potato out of the hazardous frying zone before time runs out or hazards close in.
+- **Single-File Architecture:** The entire application bundles down into a single HTML document, avoiding complex asset loading chains.
+- **Bundling & Obfuscation:** Integrated an npm and esbuild build step to bundle and protect the client-side code prior to deployment.
+
+[Play Minimum Viable Potato →](/minimum-viable-potato)
