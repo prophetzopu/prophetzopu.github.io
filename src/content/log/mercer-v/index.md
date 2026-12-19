@@ -1,0 +1,21 @@
+---
+title: Mercer V
+date: 2026-12-19
+summary: I built a prototype 3D look-dev rig and GLB loader called Mercer V for inspecting assets under blacklight conditions.
+tags:
+  - threejs
+  - prototype
+  - tool
+---
+
+I built Mercer V as a prototype 3D look-dev rig and GLB loader. The core purpose of the tool is to provide a self-contained environment for inspecting 3D assets under specialized blacklight conditions. 
+
+The application is bundled using npm and esbuild, outputting a single-page HTML application designed for fast, self-contained execution.
+
+## Notable Technical Choices
+
+- **GLB Loader:** Integrated directly into the single-page application for instant drag-and-drop or programmatic asset inspection.
+- **Blacklight Host:** Tailored rendering pipeline and lighting rig designed to evaluate textures and geometry under high-contrast ultraviolet aesthetics.
+- **Single-File Distribution:** Bundled cleanly via esbuild into `dist/index.html` for effortless deployment and zero external runtime dependencies.
+
+[Play Mercer V →](/mercer-v)
