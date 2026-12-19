@@ -129,8 +129,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "1afed29121f076ce24bcb30e48de44b3e53f281a",
-      "last_synced_at": "2026-12-19T04:59:20.780Z"
+      "last_release_sha": "693862ec01104c4ff1f553dfcb4a1d2d04cc3918",
+      "last_synced_at": "2026-12-19T18:04:48.938Z"
     },
     {
       "slug": "robot-butcher-afterhours",
