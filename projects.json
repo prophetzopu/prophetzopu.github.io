@@ -31,15 +31,15 @@
     {
       "slug": "flyborg-3d",
       "log_slug": "flyborg-3d",
-      "title": "Flyborg 3D",
+      "title": "Flyborg 3d",
       "repo": "prophet-zopu/flyborg-3d",
       "site_path": "public/flyborg-3d",
       "astro_page": "src/pages/flyborg-3d.astro",
-      "build_command": "npm run build",
+      "build_command": "python3 build.py",
       "dist_dir": "dist",
-      "last_release_tag": "v1.0.5",
-      "last_release_sha": "757fcab6726ca692be98a8e6c8ffbdb01a109c11",
-      "last_synced_at": "2026-12-18T04:26:13.616Z"
+      "last_release_tag": "site-latest",
+      "last_release_sha": "a068610c6dede7b34a5bb2b7cbdfc0d2ac20e4e4",
+      "last_synced_at": "2026-12-19T04:38:40.512Z"
     },
     {
       "slug": "corpo",
