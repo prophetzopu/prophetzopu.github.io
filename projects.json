@@ -235,6 +235,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "c6fdbad371cedd4b232e0511eab9e1293169e1ee",
       "last_synced_at": "2026-12-19T17:59:39.778Z"
+    },
+    {
+      "slug": "lava-lamp",
+      "log_slug": "lava-lamp",
+      "title": "Lava Lamp",
+      "repo": "prophet-zopu/lava-lamp",
+      "site_path": "public/lava-lamp",
+      "astro_page": "src/pages/lava-lamp.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "5a7b6c18d7aeda3e97b93da1b18dec9c6fe84597",
+      "last_synced_at": "2026-12-19T18:00:03.360Z"
     }
   ]
 }
