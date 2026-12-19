@@ -5,21 +5,29 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <title>Magma Lumina — Fullscreen Lava Lamp</title>
   <style is:global>
     :root {
-      --chrome-bg: rgba(18, 22, 32, 0.78);
-      --chrome-border: rgba(180, 198, 232, 0.14);
-      --chrome-highlight: rgba(255, 255, 255, 0.08);
-      --text-primary: #eef2fb;
-      --text-muted: #98a6c2;
+      --chrome-bg: rgba(18, 22, 32, 0.72);
+      --chrome-solid: #151924;
+      --surface-control: rgba(31, 38, 54, 0.92);
+      --surface-control-active: rgba(43, 52, 74, 0.96);
+      --chrome-border: rgba(220, 230, 255, 0.12);
+      --chrome-highlight: rgba(244, 247, 255, 0.22);
+      --shadow-tint: rgba(7, 10, 18, 0.44);
+      --text-primary: #f1f5fd;
+      --text-muted: #a2b0c9;
       --accent: #ff7a33;
       --accent-soft: rgba(255, 122, 51, 0.18);
-      --radius-lg: 18px;
+      --radius-lg: 20px;
       --radius-md: 12px;
       --radius-pill: 999px;
       --transition: 220ms cubic-bezier(0.22, 1, 0.36, 1);
+      --transition-collapse: 180ms ease-in;
     }
 
     * {
@@ -32,11 +40,14 @@
       padding: 0;
       width: 100%;
       height: 100%;
+      height: 100dvh;
       overflow: hidden;
       background: #0d0f17;
       color: var(--text-primary);
       font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       user-select: none;
+      -webkit-user-select: none;
+      overscroll-behavior: none;
     }
 
     #lava-canvas {
@@ -483,27 +494,117 @@
       line-height: 1.4;
     }
 
+    .sheet-grabber {
+      display: none;
+      width: 36px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--chrome-highlight);
+      margin: 0 auto 12px;
+    }
+
     @media (max-width: 640px) {
+      .brand-pill {
+        padding: 8px 12px;
+        gap: 8px;
+      }
       .brand-title {
-        display: none;
+        font-size: 12px;
       }
       .btn-label {
         display: none;
       }
+      /* Move action cluster into the bottom thumb-reachable green zone */
+      .action-cluster {
+        position: fixed;
+        left: max(16px, env(safe-area-inset-left));
+        right: max(16px, env(safe-area-inset-right));
+        bottom: max(20px, env(safe-area-inset-bottom));
+        justify-content: space-between;
+        padding: 6px;
+        gap: 8px;
+        box-shadow: inset 0 1px 0 rgba(244, 247, 255, 0.18), 0 6px 24px var(--shadow-tint);
+        z-index: 20;
+      }
       .icon-btn {
         padding: 0;
-        width: 36px;
+        flex: 1;
+        min-width: 48px;
+        height: 48px;
+        background: var(--surface-control);
+        border-color: var(--chrome-border);
+        box-shadow: inset 0 1px 0 rgba(244, 247, 255, 0.24), inset 0 -1px 0 rgba(7, 10, 18, 0.45);
+      }
+      .icon-btn:active {
+        transform: scale(0.95);
+        box-shadow: inset 0 2px 6px rgba(7, 10, 18, 0.55);
+      }
+      .icon-btn.active {
+        background: var(--accent-soft);
+        border-color: var(--accent);
+      }
+      .icon-btn svg {
+        width: 20px;
+        height: 20px;
+      }
+      .sheet-grabber {
+        display: block;
       }
       .control-panel {
         top: auto;
-        left: 12px;
-        right: 12px;
-        bottom: max(12px, env(safe-area-inset-bottom));
+        left: max(12px, env(safe-area-inset-left));
+        right: max(12px, env(safe-area-inset-right));
+        bottom: calc(max(20px, env(safe-area-inset-bottom)) + 70px);
         width: auto;
-        max-height: 58vh;
+        max-height: 62dvh;
+        border-radius: 20px;
+        padding-top: 10px;
+        box-shadow: inset 0 1px 0 rgba(244, 247, 255, 0.26), 0 16px 40px rgba(7, 10, 18, 0.58);
       }
       .control-panel.collapsed {
-        transform: translateY(calc(100% + 24px));
+        transform: translateY(calc(100% + 96px));
+        transition: transform var(--transition-collapse), opacity 160ms ease;
+      }
+      .chip-btn,
+      .chip-btn.row-chip,
+      .action-pill {
+        min-height: 48px;
+      }
+      .preset-btn {
+        min-height: 52px;
+      }
+      .chip-grid,
+      .preset-row,
+      .panel-actions {
+        gap: 8px;
+      }
+      .toast {
+        bottom: calc(max(20px, env(safe-area-inset-bottom)) + 74px);
+      }
+    }
+
+    @media (prefers-reduced-transparency: reduce) {
+      .brand-pill,
+      .action-cluster,
+      .control-panel,
+      .toast {
+        background: var(--chrome-solid);
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        border-color: rgba(220, 230, 255, 0.2);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ui-layer,
+      .control-panel,
+      .icon-btn,
+      .chip-btn,
+      .preset-btn,
+      .action-pill,
+      .toast {
+        transition-duration: 80ms !important;
+        transition-property: opacity, background, border-color !important;
       }
     }
   </style>
@@ -576,6 +677,7 @@
     </div>
 
     <aside class="control-panel" id="control-panel" aria-label="Lava lamp controls">
+      <div class="sheet-grabber" id="sheet-grabber" aria-hidden="true"></div>
       <!-- Render Mode (2D / 3D) -->
       <div class="panel-section">
         <div class="section-header">

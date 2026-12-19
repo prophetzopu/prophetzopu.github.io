@@ -1,6 +1,7 @@
 ---
 title: Lava Lamp
 date: 2026-12-19
+updated: 2026-12-19
 summary: A fullscreen 2D and 3D lava lamp built as a self-contained single-page HTML application.
 tags:
   - threejs
@@ -17,3 +18,12 @@ I built Magma Lumina, a fullscreen 2D and 3D lava lamp designed to run as a sing
 - **Lightweight Architecture:** No heavy backend requirements; it runs entirely client-side in the browser.
 
 [Play Lava Lamp →](/lava-lamp)
+
+<details class="changelog">
+<summary>Changelog</summary>
+
+<!-- release-note:site-latest@05685e6 -->
+### site-latest (05685e6, 2026-12-19)
+- 05685e6 Fix mobile fullscreen and apply thumb-ergonomic mobile UI
+
+</details>
