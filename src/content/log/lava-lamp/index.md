@@ -22,6 +22,17 @@ I built Magma Lumina, a fullscreen 2D and 3D lava lamp designed to run as a sing
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@8fd3a72 -->
+### site-latest (8fd3a72, 2026-12-19)
+- 8fd3a72 fix(render): eliminate base SDF overstep clipping and add zoom/pan controls
+- 4dc2f0e fix(render): antialias wax silhouettes and 2D/globe edges
+- 29906c3 Increase raymarch far-clip distance to prevent top/bottom clipping
+- 82b7728 fix(render): antialias metal hardware and glass silhouettes
+- 6acaf69 feat: rework Magma Lumina into Ambient Focus & Discovery Companion (M0-M4)
+- 400fb56 Add PWA manifest and improve iOS fullscreen fallback
+- 05685e6 Fix mobile fullscreen and apply thumb-ergonomic mobile UI
+
+
 <!-- release-note:site-latest@4dc2f0e -->
 ### site-latest (4dc2f0e, 2026-12-19)
 - 4dc2f0e fix(render): antialias wax silhouettes and 2D/globe edges
