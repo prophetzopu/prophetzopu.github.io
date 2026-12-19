@@ -1,0 +1,19 @@
+---
+title: Lava Lamp
+date: 2026-12-19
+summary: A fullscreen 2D and 3D lava lamp built as a self-contained single-page HTML application.
+tags:
+  - threejs
+  - canvas
+  - tool
+---
+
+I built Magma Lumina, a fullscreen 2D and 3D lava lamp designed to run as a single-page HTML application. The core loop is pure ambient visual relaxation—watching simulated blobs of fluid merge, stretch, and float upward within a glowing glass column.
+
+## Features & Technical Choices
+
+- **Fullscreen 2D+3D Hybrid:** Combines canvas-based rendering with Three.js elements to achieve a convincing glowing liquid effect inside a simulated cylindrical housing.
+- **Single-Page Distribution:** Everything compiles down to a single self-contained `dist/index.html` file with bundled assets and scripts via esbuild.
+- **Lightweight Architecture:** No heavy backend requirements; it runs entirely client-side in the browser.
+
+[Play Lava Lamp →](/lava-lamp)
