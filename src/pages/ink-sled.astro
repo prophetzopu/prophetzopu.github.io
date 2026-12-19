@@ -1,0 +1,694 @@
+---
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>InkSled — Draw &amp; Ride</title>
+  <style is:global>
+    :root {
+      --paper: #f7f3ea;
+      --paper-line: rgba(38, 48, 61, 0.07);
+      --chrome-bg: rgba(18, 22, 32, 0.88);
+      --chrome-border: rgba(255, 255, 255, 0.12);
+      --chrome-text: #f3f4f6;
+      --chrome-muted: #9ca3af;
+      --accent-vermilion: #e04436;
+      --accent-vermilion-hover: #f05547;
+      --accent-cyan: #0ea5e9;
+      --accent-amber: #f59e0b;
+      --accent-slate: #94a3b8;
+      --accent-emerald: #10b981;
+      --shadow-float: 0 12px 32px rgba(15, 23, 42, 0.24), 0 2px 6px rgba(15, 23, 42, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--paper);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--chrome-text);
+    }
+
+    #game-container {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    canvas#world {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    canvas#world.tool-pan {
+      cursor: grab;
+    }
+
+    canvas#world.tool-pan.dragging {
+      cursor: grabbing;
+    }
+
+    canvas#world.tool-eraser {
+      cursor: none;
+    }
+
+    /* Floating glassmorphic chrome */
+    .hud-pill {
+      position: fixed;
+      z-index: 20;
+      background: var(--chrome-bg);
+      border: 1px solid var(--chrome-border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 16px;
+      box-shadow: var(--shadow-float);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px;
+      transition: transform 0.22s ease, opacity 0.22s ease;
+    }
+
+    /* Top Bar */
+    #top-bar {
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: calc(100vw - 24px);
+    }
+
+    /* Brand Badge (top-left) */
+    #brand-badge {
+      top: 12px;
+      left: 12px;
+      padding: 6px 12px;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: -0.01em;
+    }
+
+    #brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent-vermilion);
+      box-shadow: 0 0 8px rgba(224, 68, 54, 0.7);
+      flex-shrink: 0;
+    }
+
+    /* Telemetry / Speed badge (top-right) */
+    #telemetry {
+      top: 12px;
+      right: 12px;
+      padding: 6px 12px;
+      gap: 12px;
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      color: var(--chrome-muted);
+    }
+
+    .tel-item {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .tel-val {
+      color: var(--chrome-text);
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    /* Bottom Tool Dock */
+    #bottom-dock {
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: calc(100vw - 24px);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    #bottom-dock::-webkit-scrollbar {
+      display: none;
+    }
+
+    #bottom-dock.collapsed {
+      transform: translate(-50%, 96px);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Re-open FAB when dock is collapsed */
+    #dock-expand-fab {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.9);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 21;
+      padding: 8px 16px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--chrome-text);
+      cursor: pointer;
+    }
+
+    #dock-expand-fab.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) scale(1);
+    }
+
+    /* Buttons */
+    .btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--chrome-text);
+      border-radius: 11px;
+      min-width: 38px;
+      height: 38px;
+      padding: 0 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.14s ease, color 0.14s ease, transform 0.1s ease, border-color 0.14s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+
+    .btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    .btn.primary {
+      background: var(--accent-vermilion);
+      color: #fff;
+      padding: 0 14px;
+    }
+
+    .btn.primary:hover:not(:disabled) {
+      background: var(--accent-vermilion-hover);
+    }
+
+    .btn.playing {
+      background: var(--accent-amber);
+      color: #111827;
+    }
+
+    .btn.active {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .btn svg {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+    }
+
+    .divider {
+      width: 1px;
+      height: 22px;
+      background: rgba(255, 255, 255, 0.14);
+      margin: 0 2px;
+      flex-shrink: 0;
+    }
+
+    /* Ink color swatch dots on tool buttons */
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.22);
+    }
+
+    .swatch-normal { background: #1e242b; }
+    .swatch-boost  { background: var(--accent-cyan); }
+    .swatch-bounce { background: var(--accent-amber); }
+    .swatch-scenery { background: var(--accent-slate); }
+
+    /* Active outline tint for ink tools */
+    .btn.active[data-tool="normal"]  { border-color: #cbd5e1; background: rgba(255,255,255,0.2); }
+    .btn.active[data-tool="boost"]   { border-color: var(--accent-cyan); background: rgba(14,165,233,0.2); color: #bae6fd; }
+    .btn.active[data-tool="bounce"]  { border-color: var(--accent-amber); background: rgba(245,158,11,0.2); color: #fde68a; }
+    .btn.active[data-tool="scenery"] { border-color: var(--accent-slate); background: rgba(148,163,184,0.22); }
+    .btn.active[data-tool="eraser"]  { border-color: #f87171; background: rgba(248,113,113,0.2); color: #fecaca; }
+    .btn.active[data-tool="pan"]     { border-color: #a7f3d0; background: rgba(16,185,129,0.2); color: #d1fae5; }
+
+    /* Subtle zoom pill bottom-right */
+    #zoom-bar {
+      bottom: 14px;
+      right: 12px;
+      padding: 4px;
+      gap: 2px;
+    }
+
+    #zoom-label {
+      font-size: 11px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      min-width: 38px;
+      text-align: center;
+      color: var(--chrome-muted);
+      cursor: pointer;
+    }
+
+    /* Dropdown Menu (Presets & Track I/O) */
+    #menu-popover {
+      position: fixed;
+      top: 62px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-6px);
+      z-index: 30;
+      background: var(--chrome-bg);
+      border: 1px solid var(--chrome-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-radius: 16px;
+      box-shadow: var(--shadow-float);
+      padding: 12px;
+      width: min(320px, calc(100vw - 24px));
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+
+    #menu-popover.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .menu-section-title {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--chrome-muted);
+      font-weight: 700;
+      margin: 4px 4px 8px;
+    }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .menu-item {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--chrome-text);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .menu-item:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .menu-item.danger {
+      color: #fca5a5;
+    }
+
+    .menu-item.danger:hover {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 6px;
+      font-size: 12px;
+      color: var(--chrome-text);
+      cursor: pointer;
+      border-radius: 8px;
+    }
+
+    .toggle-row:hover {
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .toggle-row input {
+      accent-color: var(--accent-vermilion);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      z-index: 40;
+      background: rgba(18, 22, 32, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 999px;
+      box-shadow: var(--shadow-float);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Modal for Export/Import & Clear Confirm */
+    #modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(10, 14, 22, 0.55);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    #modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: min(440px, 100%);
+      background: #141923;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 18px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+      padding: 18px;
+      color: var(--chrome-text);
+    }
+
+    .modal-card h2 {
+      margin: 0 0 6px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .modal-card p {
+      margin: 0 0 12px;
+      font-size: 13px;
+      color: var(--chrome-muted);
+      line-height: 1.45;
+    }
+
+    .modal-card textarea {
+      width: 100%;
+      height: 150px;
+      background: #0d1118;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      color: #e5e7eb;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      padding: 10px;
+      resize: vertical;
+      user-select: text;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    /* Hint strip on first load */
+    #hint-strip {
+      position: fixed;
+      bottom: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      background: rgba(18, 22, 32, 0.72);
+      color: rgba(255, 255, 255, 0.9);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 500;
+      pointer-events: none;
+      white-space: nowrap;
+      transition: opacity 0.4s ease;
+    }
+
+    #hint-strip.hidden {
+      opacity: 0;
+    }
+
+    /* Responsive tweaks for mobile / narrow Canvas */
+    @media (max-width: 720px) {
+      #brand-badge {
+        display: none;
+      }
+      #telemetry {
+        top: 60px;
+        right: 12px;
+        padding: 4px 10px;
+        gap: 8px;
+        font-size: 11px;
+      }
+      #zoom-bar {
+        display: none;
+      }
+      .btn-label {
+        display: none;
+      }
+      .btn {
+        min-width: 40px;
+        height: 40px;
+        padding: 0 8px;
+      }
+      .btn.primary {
+        padding: 0 12px;
+      }
+      #hint-strip {
+        bottom: 70px;
+        font-size: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="world"></canvas>
+
+    <!-- Brand Pill -->
+    <div id="brand-badge" class="hud-pill" aria-hidden="true">
+      <span id="brand-dot"></span>
+      <span>InkSled</span>
+    </div>
+
+    <!-- Top Playback & Action Pill -->
+    <div id="top-bar" class="hud-pill" role="toolbar" aria-label="Playback Controls">
+      <button id="btn-play" class="btn primary" title="Play / Pause (Space)">
+        <svg id="icon-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+        <svg id="icon-pause" viewBox="0 0 24 24" fill="currentColor" style="display:none"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+        <span id="label-play" class="btn-label">Play</span>
+      </button>
+
+      <button id="btn-reset" class="btn" title="Reset Rider (R)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        <span class="btn-label">Reset</span>
+      </button>
+
+      <div class="divider"></div>
+
+      <button id="btn-undo" class="btn" title="Undo (Ctrl+Z)" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+      </button>
+
+      <button id="btn-redo" class="btn" title="Redo (Ctrl+Y)" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
+      </button>
+
+      <div class="divider"></div>
+
+      <button id="btn-menu" class="btn" title="Tracks &amp; Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <span class="btn-label">Tracks</span>
+      </button>
+
+      <button id="btn-mute" class="btn" title="Toggle Sound">
+        <svg id="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        <svg id="icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="display:none"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+      </button>
+
+      <button id="btn-collapse-dock" class="btn" title="Hide / Show Tools">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+    </div>
+
+    <!-- Telemetry Pill -->
+    <div id="telemetry" class="hud-pill" aria-live="polite">
+      <div class="tel-item"><span>SPD</span> <span id="tel-speed" class="tel-val">0</span></div>
+      <div class="tel-item"><span>AIR</span> <span id="tel-air" class="tel-val">0.0s</span></div>
+      <div class="tel-item"><span>LINES</span> <span id="tel-lines" class="tel-val">0</span></div>
+    </div>
+
+    <!-- First-load subtle hint -->
+    <div id="hint-strip">Press Play to ride the starter track, or draw left-to-right to extend it &middot; Space + drag to pan</div>
+
+    <!-- Bottom Tool Dock -->
+    <div id="bottom-dock" class="hud-pill" role="toolbar" aria-label="Drawing Tools">
+      <button class="btn active" data-tool="normal" title="Ink Track (1) — Solid line">
+        <span class="swatch swatch-normal"></span>
+        <span class="btn-label">Ink</span>
+      </button>
+      <button class="btn" data-tool="boost" title="Boost Track (2) — Speed accelerator">
+        <span class="swatch swatch-boost"></span>
+        <span class="btn-label">Boost</span>
+      </button>
+      <button class="btn" data-tool="bounce" title="Spring Track (3) — Elastic bounce">
+        <span class="swatch swatch-bounce"></span>
+        <span class="btn-label">Spring</span>
+      </button>
+      <button class="btn" data-tool="scenery" title="Sketch Line (4) — Non-colliding art">
+        <span class="swatch swatch-scenery"></span>
+        <span class="btn-label">Sketch</span>
+      </button>
+
+      <div class="divider"></div>
+
+      <button class="btn" data-tool="eraser" title="Eraser (5) — Click/drag to remove">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>
+        <span class="btn-label">Erase</span>
+      </button>
+
+      <button class="btn" data-tool="pan" title="Pan Hand (6) — Move camera">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-4 0"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+        <span class="btn-label">Pan</span>
+      </button>
+
+      <div class="divider"></div>
+
+      <button id="btn-straight" class="btn" title="Toggle Straight Line Snap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="20" x2="20" y2="4"/><circle cx="4" cy="20" r="2" fill="currentColor"/><circle cx="20" cy="4" r="2" fill="currentColor"/></svg>
+        <span class="btn-label">Line</span>
+      </button>
+    </div>
+
+    <button id="dock-expand-fab" class="hud-pill btn" title="Show Tools">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+      <span>Tools</span>
+    </button>
+
+    <!-- Bottom-Right Zoom Pill -->
+    <div id="zoom-bar" class="hud-pill">
+      <button id="btn-zoom-out" class="btn" title="Zoom Out (-)">−</button>
+      <span id="zoom-label" title="Reset Zoom &amp; Focus Rider (F)">100%</span>
+      <button id="btn-zoom-in" class="btn" title="Zoom In (+)">+</button>
+    </div>
+
+    <!-- Tracks & Options Popover -->
+    <div id="menu-popover" role="menu">
+      <div class="menu-section-title">Starter Tracks</div>
+      <div class="menu-grid">
+        <button class="menu-item" data-preset="alpine">Alpine Drop</button>
+        <button class="menu-item" data-preset="canyon">Canyon Boost</button>
+        <button class="menu-item" data-preset="springs">Spring Valley</button>
+        <button class="menu-item" data-preset="empty">Blank Sheet</button>
+      </div>
+
+      <div class="menu-section-title">View &amp; Helpers</div>
+      <label class="toggle-row">
+        <span>Drafting Grid</span>
+        <input type="checkbox" id="opt-grid" checked />
+      </label>
+      <label class="toggle-row">
+        <span>Ghost Trail (Prev Run)</span>
+        <input type="checkbox" id="opt-ghost" checked />
+      </label>
+      <label class="toggle-row">
+        <span>Show Surface Normals</span>
+        <input type="checkbox" id="opt-normals" />
+      </label>
+      <label class="toggle-row">
+        <span>Auto-Follow Camera</span>
+        <input type="checkbox" id="opt-follow" checked />
+      </label>
+
+      <div class="menu-section-title" style="margin-top:8px;">Track Data</div>
+      <div class="menu-grid" style="margin-bottom:0;">
+        <button class="menu-item" id="btn-export">Export JSON</button>
+        <button class="menu-item" id="btn-import">Import JSON</button>
+        <button class="menu-item" id="btn-save-local">Save Local</button>
+        <button class="menu-item danger" id="btn-clear">Clear All</button>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast"></div>
+
+    <!-- Modal (Export / Import / Clear) -->
+    <div id="modal-backdrop">
+      <div class="modal-card">
+        <h2 id="modal-title">Modal</h2>
+        <p id="modal-desc"></p>
+        <textarea id="modal-textarea" style="display:none;" spellcheck="false"></textarea>
+        <div class="modal-actions">
+          <button id="modal-cancel" class="btn">Cancel</button>
+          <button id="modal-confirm" class="btn primary">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script is:inline src="/ink-sled/bundle.js"></script>
+</body>
+</html>

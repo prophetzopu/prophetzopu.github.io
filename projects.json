@@ -261,6 +261,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "a0a9d1883db2e0d79976898a2089c8a9efab3080",
       "last_synced_at": "2026-12-19T18:00:36.183Z"
+    },
+    {
+      "slug": "ink-sled",
+      "log_slug": "ink-sled",
+      "title": "Ink Sled",
+      "repo": "prophet-zopu/ink-sled",
+      "site_path": "public/ink-sled",
+      "astro_page": "src/pages/ink-sled.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "06023952c0e95174de628a779bbd7a15352362e9",
+      "last_synced_at": "2026-12-19T18:01:14.472Z"
     }
   ]
 }
