@@ -87,7 +87,12 @@ function formatShortDate(iso: string): string {
             data-view-btn="gallery"
             title="Gallery grid view"
             aria-label="Gallery grid view"
-            class="view-btn px-2.5 py-1.5 rounded-md transition-colors cursor-pointer bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 shadow-xs"
+            class:list={[
+              'view-btn px-2.5 py-1.5 rounded-md transition-colors cursor-pointer',
+              defaultView === 'gallery'
+                ? 'bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 shadow-xs'
+                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100',
+            ]}
           >
             ▦
           </button>
@@ -96,7 +101,12 @@ function formatShortDate(iso: string): string {
             data-view-btn="list"
             title="Compact list view"
             aria-label="Compact list view"
-            class="view-btn px-2.5 py-1.5 rounded-md transition-colors cursor-pointer text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100"
+            class:list={[
+              'view-btn px-2.5 py-1.5 rounded-md transition-colors cursor-pointer',
+              defaultView === 'list'
+                ? 'bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 shadow-xs'
+                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100',
+            ]}
           >
             ☰
           </button>
@@ -152,7 +162,13 @@ function formatShortDate(iso: string): string {
   </section>
 
   <!-- Gallery Grid View -->
-  <section id="gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+  <section
+    id="gallery-grid"
+    class:list={[
+      'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6',
+      defaultView !== 'gallery' && 'hidden',
+    ]}
+  >
     {items.map((item) => {
       const primaryTag = item.tags[0] ?? 'note';
       const displayDate = formatShortDate(item.updated ?? item.date);
@@ -283,7 +299,10 @@ function formatShortDate(iso: string): string {
   <!-- Compact List View -->
   <section
     id="gallery-list"
-    class="hidden divide-y divide-stone-200 dark:divide-stone-800 border-y border-stone-200 dark:border-stone-800"
+    class:list={[
+      'divide-y divide-stone-200 dark:divide-stone-800 border-y border-stone-200 dark:border-stone-800',
+      defaultView !== 'list' && 'hidden',
+    ]}
   >
     {items.map((item) => {
       const displayDate = formatShortDate(item.updated ?? item.date);
