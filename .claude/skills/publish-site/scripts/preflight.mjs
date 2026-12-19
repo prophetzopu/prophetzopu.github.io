@@ -165,7 +165,7 @@ console.log('');
 
 if (!parsed.values['skip-build']) {
   console.log('Building site...');
-  const build = run(npm, ['run', 'build']);
+  const build = run(npm, ['run', 'build'], { shell: process.platform === 'win32' });
   if (build.status !== 0) {
     console.error('\n✖ Build failed. Fix errors before publishing.\n');
     failed = true;

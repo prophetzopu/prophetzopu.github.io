@@ -19,7 +19,7 @@
       "slug": "flyborg",
       "log_slug": "flyborg-build",
       "title": "Flyborg",
-      "repo": "prophetzopu/flyborg",
+      "repo": "prophet-zopu/flyborg",
       "site_path": "public/flyborg",
       "astro_page": "src/pages/flyborg.astro",
       "build_command": "npm run build",
@@ -40,32 +40,6 @@
       "last_release_tag": "v1.0.5",
       "last_release_sha": "757fcab6726ca692be98a8e6c8ffbdb01a109c11",
       "last_synced_at": "2026-12-18T04:26:13.616Z"
-    },
-    {
-      "slug": "rs-like",
-      "log_slug": "rs-like",
-      "title": "RS-Like",
-      "repo": "prophetzopu/rs-like",
-      "site_path": "public/rs-like",
-      "astro_page": "src/pages/rs-like.astro",
-      "build_command": "npm run build",
-      "dist_dir": "dist",
-      "last_release_tag": null,
-      "last_release_sha": null,
-      "last_synced_at": null
-    },
-    {
-      "slug": "stonks",
-      "log_slug": "stonks",
-      "title": "Stonks",
-      "repo": "prophetzopu/stonks",
-      "site_path": "public/stonks",
-      "astro_page": "src/pages/stonks.astro",
-      "build_command": "npm run build",
-      "dist_dir": "dist",
-      "last_release_tag": null,
-      "last_release_sha": null,
-      "last_synced_at": null
     },
     {
       "slug": "corpo",

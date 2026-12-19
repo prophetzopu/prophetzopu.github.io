@@ -58,14 +58,24 @@ on:
         type: boolean
         default: false
       force_republish:
-        description: "Set true to force a new PR even if one already exists for this tag"
+        description: "Set true to force a republish even if unchanged"
         required: false
         type: boolean
         default: false
+      bundle_static:
+        description: "Bundle raw HTML/JS dependencies via esbuild"
+        required: false
+        type: boolean
+        default: false
+      obfuscate:
+        description: "Obfuscate JavaScript output"
+        required: false
+        type: boolean
+        default: true
     secrets:
       SITE_DISPATCH_TOKEN:
-        description: "Fine-Grained PAT with Contents: Read and write on the site repo"
-        required: true
+        description: "Fine-Grained PAT with Contents: Read and write on the site repo (optional when host-mounted at /run/secrets/site_dispatch_token)"
+        required: false
 
 permissions:
   contents: write
@@ -86,10 +96,10 @@ jobs:
           node-version: ${{ inputs.node_version }}
 
       - name: Setup Python
-        if: inputs.python_version != ''
+        if: inputs.python_version != '' || contains(inputs.build_command, 'python')
         uses: actions/setup-python@v5
         with:
-          python-version: ${{ inputs.python_version }}
+          python-version: ${{ inputs.python_version || '3.12' }}
 
       - name: Install dependencies
         if: inputs.install_command != ''
@@ -107,12 +117,167 @@ jobs:
             exit 1
           fi
 
+      - name: Strip source maps
+        env:
+          DIST_DIR: ${{ inputs.dist_dir }}
+        run: |
+          set -euo pipefail
+          find "$DIST_DIR" -type f -name "*.map" -delete
+
+      - name: Bundle static JS (esbuild)
+        if: inputs.bundle_static
+        env:
+          DIST_DIR: ${{ inputs.dist_dir }}
+        run: |
+          set -euo pipefail
+          if [ -f "$DIST_DIR/src/main.js" ]; then
+            echo "Bundling $DIST_DIR/src/main.js -> $DIST_DIR/bundle.js"
+            npx --yes esbuild "$DIST_DIR/src/main.js" \
+              --bundle \
+              --minify \
+              --format=esm \
+              --external:three \
+              --external:three/* \
+              --outfile="$DIST_DIR/bundle.js"
+            if [ -f "$DIST_DIR/index.html" ]; then
+              node - "$DIST_DIR/index.html" <<'JS'
+              const fs = require('node:fs');
+              const file = process.argv[2];
+              let html = fs.readFileSync(file, 'utf8');
+              html = html.replace(/src=["'](?:\.\/)?src\/main\.js["']/gi, 'src="./bundle.js"');
+              fs.writeFileSync(file, html, 'utf8');
+              JS
+            fi
+            rm -rf "$DIST_DIR/src"
+          elif [ -f "$DIST_DIR/index.html" ]; then
+            echo "Checking $DIST_DIR/index.html for inline script to bundle..."
+            node - "$DIST_DIR" <<'JS'
+            const fs = require('node:fs');
+            const path = require('node:path');
+            const { execFileSync } = require('node:child_process');
+
+            const distDir = process.argv[2];
+            const indexPath = path.join(distDir, 'index.html');
+            const html = fs.readFileSync(indexPath, 'utf8');
+
+            const scriptRe = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+            let best = null;
+            let match;
+            while ((match = scriptRe.exec(html)) !== null) {
+              const attrs = match[1] || '';
+              const body = match[2] || '';
+              if (/\bsrc\s*=/i.test(attrs)) continue;
+              const typeMatch = attrs.match(/\btype\s*=\s*["']([^"']+)["']/i);
+              const type = typeMatch ? typeMatch[1].toLowerCase() : '';
+              if (type && type !== 'text/javascript' && type !== 'module') continue;
+              if (body.length <= 200) continue;
+              if (!best || body.length > best.body.length) {
+                best = {
+                  start: match.index,
+                  end: match.index + match[0].length,
+                  isModule: type === 'module',
+                  body,
+                };
+              }
+            }
+
+            if (!best) {
+              console.log('No large inline script found to bundle.');
+              process.exit(0);
+            }
+
+            const bundlePath = path.join(distDir, 'bundle.js');
+            fs.writeFileSync(bundlePath, best.body, 'utf8');
+
+            const args = ['--yes', 'esbuild', bundlePath, '--minify', `--outfile=${bundlePath}`, '--allow-overwrite'];
+            if (best.isModule) args.push('--format=esm');
+            execFileSync('npx', args, { stdio: 'inherit' });
+
+            const replacement = best.isModule
+              ? '<script type="module" src="./bundle.js"></script>'
+              : '<script src="./bundle.js"></script>';
+            const updatedHtml = html.slice(0, best.start) + replacement + html.slice(best.end);
+            fs.writeFileSync(indexPath, updatedHtml, 'utf8');
+            console.log(`Extracted and minified inline script -> ${bundlePath}`);
+            JS
+          else
+            echo "Neither $DIST_DIR/src/main.js nor $DIST_DIR/index.html found; skipping static bundling."
+          fi
+
+      - name: Obfuscate JavaScript (60fps-safe)
+        if: inputs.obfuscate
+        env:
+          DIST_DIR: ${{ inputs.dist_dir }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/obf-tool
+          npm --prefix /tmp/obf-tool install --no-save javascript-obfuscator >/dev/null
+          node - "$DIST_DIR" <<'JS'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const JavaScriptObfuscator = require('/tmp/obf-tool/node_modules/javascript-obfuscator');
+
+          const distDir = path.resolve(process.argv[2]);
+          const SKIP_BASENAME_RE = /(?:worker.*\.js|^(?:vendor|three|phaser|rapier).*\.js)$/i;
+
+          function shouldSkip(filePath) {
+            const rel = path.relative(distDir, filePath).replace(/\\/g, '/');
+            if (/(^|\/)vendor(\/|$)/i.test(rel)) return true;
+            const base = path.basename(filePath);
+            if (!/\.(?:js|mjs)$/i.test(base)) return true;
+            if (SKIP_BASENAME_RE.test(base)) return true;
+            if (/worker/i.test(base)) return true;
+            return false;
+          }
+
+          function walk(dir) {
+            const out = [];
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) out.push(...walk(full));
+              else if (entry.isFile()) out.push(full);
+            }
+            return out;
+          }
+
+          const config = {
+            compact: true,
+            identifierNamesGenerator: 'hexadecimal',
+            stringArray: true,
+            stringArrayEncoding: ['base64'],
+            stringArrayThreshold: 0.75,
+            renameGlobals: false,
+            controlFlowFlattening: false,
+            deadCodeInjection: false,
+            selfDefending: false,
+          };
+
+          let obfuscated = 0;
+          let skipped = 0;
+          for (const file of walk(distDir)) {
+            if (!/\.(?:js|mjs)$/i.test(file)) continue;
+            if (shouldSkip(file)) {
+              skipped++;
+              console.log(`Skipped (excluded): ${path.relative(distDir, file)}`);
+              continue;
+            }
+            const code = fs.readFileSync(file, 'utf8');
+            if (!code.trim()) continue;
+            const result = JavaScriptObfuscator.obfuscate(code, config);
+            fs.writeFileSync(file, result.getObfuscatedCode(), 'utf8');
+            obfuscated++;
+            console.log(`Obfuscated: ${path.relative(distDir, file)}`);
+          }
+          console.log(`Obfuscation complete: ${obfuscated} obfuscated, ${skipped} skipped.`);
+          JS
+
       - name: Resolve release metadata & package dist.tar.gz
         id: meta
         env:
           PROJECT_SLUG: ${{ inputs.project_slug }}
           LOG_SLUG: ${{ inputs.log_slug }}
           PROJECT_TITLE: ${{ inputs.project_title }}
+          BUILD_COMMAND: ${{ inputs.build_command }}
           DIST_DIR: ${{ inputs.dist_dir }}
           SITE_PATH: ${{ inputs.site_path }}
           MAJOR_UPDATE: ${{ inputs.major_update }}
@@ -121,8 +286,16 @@ jobs:
 
           if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
             RELEASE_TAG="${GITHUB_REF#refs/tags/}"
+            IS_ROLLING="false"
+            SKIP_CHANGELOG="false"
+          elif [ "${GITHUB_EVENT_NAME}" = "push" ]; then
+            RELEASE_TAG="site-latest"
+            IS_ROLLING="true"
+            SKIP_CHANGELOG="true"
           else
             RELEASE_TAG="v$(date -u +%Y.%m.%d)-${GITHUB_SHA:0:7}"
+            IS_ROLLING="false"
+            SKIP_CHANGELOG="false"
           fi
 
           RESOLVED_LOG_SLUG="${LOG_SLUG:-$PROJECT_SLUG}"
@@ -143,32 +316,38 @@ jobs:
             README_EXCERPT="$(head -c 6000 README.md)"
           fi
 
-          python3 - <<'PY' "$PROJECT_SLUG" "$RESOLVED_LOG_SLUG" "$PROJECT_TITLE" "$GITHUB_REPOSITORY" "$RELEASE_TAG" "$GITHUB_SHA" "$TIMESTAMP" "$RESOLVED_SITE_PATH" "$MAJOR_UPDATE" "$COMMITS_RAW" "$README_EXCERPT"
-          import json, sys
-
-          slug, log_slug, title, repo, tag, sha, ts, site_path, major, commits_raw, readme = sys.argv[1:]
-          commits = [line.strip() for line in commits_raw.splitlines() if line.strip()]
-          manifest = {
-              "slug": slug,
-              "log_slug": log_slug,
-              "title": title or slug.replace("-", " ").title(),
-              "repo": repo,
-              "tag": tag,
-              "sha": sha,
-              "timestamp": ts,
-              "site_path": site_path,
-              "major_update": major.lower() == "true",
-              "commits": commits,
-              "readme_excerpt": readme,
-          }
-          with open("release-manifest.json", "w", encoding="utf-8") as f:
-              json.dump(manifest, f, indent=2)
-              f.write("\n")
-          PY
+          node - "$PROJECT_SLUG" "$RESOLVED_LOG_SLUG" "$PROJECT_TITLE" "$GITHUB_REPOSITORY" "$RELEASE_TAG" "$GITHUB_SHA" "$TIMESTAMP" "$RESOLVED_SITE_PATH" "$MAJOR_UPDATE" "$SKIP_CHANGELOG" "$BUILD_COMMAND" "$DIST_DIR" "$COMMITS_RAW" "$README_EXCERPT" <<'JS'
+          const fs = require('node:fs');
+          const [
+            slug, logSlug, title, repo, tag, sha, ts,
+            sitePath, major, skipChangelog, buildCommand, distDir,
+            commitsRaw, readme,
+          ] = process.argv.slice(2);
+          const commits = commitsRaw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+          const manifest = {
+            slug,
+            log_slug: logSlug,
+            title: title || slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+            repo,
+            tag,
+            sha,
+            timestamp: ts,
+            site_path: sitePath,
+            major_update: major.toLowerCase() === 'true',
+            skip_changelog: skipChangelog.toLowerCase() === 'true',
+            build_command: buildCommand,
+            dist_dir: distDir,
+            commits,
+            readme_excerpt: readme,
+          };
+          fs.writeFileSync('release-manifest.json', `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
+          JS
 
           echo "tag=${RELEASE_TAG}" >> "$GITHUB_OUTPUT"
           echo "log_slug=${RESOLVED_LOG_SLUG}" >> "$GITHUB_OUTPUT"
           echo "site_path=${RESOLVED_SITE_PATH}" >> "$GITHUB_OUTPUT"
+          echo "is_rolling=${IS_ROLLING}" >> "$GITHUB_OUTPUT"
+          echo "skip_changelog=${SKIP_CHANGELOG}" >> "$GITHUB_OUTPUT"
 
       - name: Capture project preview screenshot
         continue-on-error: true
@@ -261,6 +440,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+          IS_ROLLING: ${{ steps.meta.outputs.is_rolling }}
         run: |
           set -euo pipefail
           ASSETS=(dist.tar.gz release-manifest.json)
@@ -269,15 +449,32 @@ jobs:
           fi
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" "${ASSETS[@]}" --clobber
+          elif [ "$IS_ROLLING" = "true" ]; then
+            gh release create "$RELEASE_TAG" "${ASSETS[@]}" \
+              --prerelease \
+              --title "$RELEASE_TAG" \
+              --notes "Rolling latest build from main"
           else
             gh release create "$RELEASE_TAG" "${ASSETS[@]}" \
               --title "$RELEASE_TAG" \
               --generate-notes
           fi
 
+      - name: Load host-mounted SITE_DISPATCH_TOKEN
+        run: |
+          set -euo pipefail
+          if [ -f "/run/secrets/site_dispatch_token" ]; then
+            HOST_TOKEN="$(tr -d '\r\n' < /run/secrets/site_dispatch_token)"
+            if [ -n "$HOST_TOKEN" ]; then
+              echo "::add-mask::$HOST_TOKEN"
+              echo "SITE_DISPATCH_TOKEN=$HOST_TOKEN" >> "$GITHUB_ENV"
+              echo "Loaded SITE_DISPATCH_TOKEN from /run/secrets/site_dispatch_token."
+            fi
+          fi
+
       - name: Dispatch project-release event to site repo
         env:
-          GH_TOKEN: ${{ secrets.SITE_DISPATCH_TOKEN }}
+          GH_TOKEN: ${{ env.SITE_DISPATCH_TOKEN || secrets.SITE_DISPATCH_TOKEN }}
           SITE_REPO: ${{ inputs.site_repo }}
           RELEASE_TAG: ${{ steps.meta.outputs.tag }}
           PROJECT_SLUG: ${{ inputs.project_slug }}
@@ -285,8 +482,13 @@ jobs:
           SITE_PATH: ${{ steps.meta.outputs.site_path }}
           MAJOR_UPDATE: ${{ inputs.major_update }}
           FORCE_REPUBLISH: ${{ inputs.force_republish }}
+          SKIP_CHANGELOG: ${{ steps.meta.outputs.skip_changelog }}
         run: |
           set -euo pipefail
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "::error::SITE_DISPATCH_TOKEN is missing. Mount it at /run/secrets/site_dispatch_token on the runner or set the repo secret."
+            exit 1
+          fi
           gh api "repos/${SITE_REPO}/dispatches" \
             -f event_type="project-release" \
             -f "client_payload[repo]=${GITHUB_REPOSITORY}" \
@@ -295,4 +497,5 @@ jobs:
             -f "client_payload[log_slug]=${LOG_SLUG}" \
             -f "client_payload[site_path]=${SITE_PATH}" \
             -F "client_payload[major_update]=${MAJOR_UPDATE}" \
-            -F "client_payload[force_republish]=${FORCE_REPUBLISH}"
+            -F "client_payload[force_republish]=${FORCE_REPUBLISH}" \
+            -F "client_payload[skip_changelog]=${SKIP_CHANGELOG}"

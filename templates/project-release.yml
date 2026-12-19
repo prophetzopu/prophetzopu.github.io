@@ -1,0 +1,38 @@
+name: Release to Site
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - ".gitignore"
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      major_update:
+        description: "Refresh blog post via Gemini API"
+        type: boolean
+        default: false
+      force_republish:
+        description: "Force republish even if unchanged"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    uses: prophetzopu/prophetzopu.github.io/.github/workflows/reusable-project-release.yml@main
+    with:
+      project_slug: "__PROJECT_SLUG__"
+      build_command: "__BUILD_COMMAND__"
+      dist_dir: "__DIST_DIR__"
+      site_path: "__SITE_PATH__"
+      major_update: ${{ inputs.major_update || false }}
+      force_republish: ${{ inputs.force_republish || false }}
+    secrets:
+      SITE_DISPATCH_TOKEN: ${{ secrets.SITE_DISPATCH_TOKEN }}

@@ -6,11 +6,11 @@ on:
   workflow_dispatch:
     inputs:
       repo:
-        description: "Private project repo (owner/name, e.g. prophetzopu/flyborg)"
+        description: "Private project repo (owner/name, e.g. prophet-zopu/flyborg)"
         required: true
         type: string
       tag:
-        description: "Release tag to sync (e.g. v0.2.0)"
+        description: "Release tag to sync (e.g. v0.2.0 or site-latest)"
         required: true
         type: string
       major_update:
@@ -18,6 +18,15 @@ on:
         required: false
         type: boolean
         default: false
+      force_republish:
+        description: "Force republish even if unchanged"
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: sync-main
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -29,6 +38,9 @@ jobs:
     steps:
       - name: Checkout site repo
         uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -44,10 +56,12 @@ jobs:
             echo "repo=${{ github.event.client_payload.repo }}" >> "$GITHUB_OUTPUT"
             echo "tag=${{ github.event.client_payload.tag }}" >> "$GITHUB_OUTPUT"
             echo "major_update=${{ github.event.client_payload.major_update || false }}" >> "$GITHUB_OUTPUT"
+            echo "force_republish=${{ github.event.client_payload.force_republish || false }}" >> "$GITHUB_OUTPUT"
           else
             echo "repo=${{ inputs.repo }}" >> "$GITHUB_OUTPUT"
             echo "tag=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
             echo "major_update=${{ inputs.major_update }}" >> "$GITHUB_OUTPUT"
+            echo "force_republish=${{ inputs.force_republish }}" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Download release artifacts from private project repo
@@ -86,51 +100,91 @@ jobs:
             --archive /tmp/project-release/dist.tar.gz \
             "${PREVIEW_FLAG[@]}"
 
-      - name: Install dependencies & verify build
+      - name: Install dependencies & run preflight checks
+        id: preflight
         run: |
           set -euo pipefail
           npm ci
+          PREFLIGHT_OK=true
           if [ -f .claude/skills/publish-site/scripts/preflight.mjs ]; then
-            node .claude/skills/publish-site/scripts/preflight.mjs
+            node .claude/skills/publish-site/scripts/preflight.mjs || PREFLIGHT_OK=false
           else
-            npm run build
+            npm run build || PREFLIGHT_OK=false
           fi
+          echo "ok=${PREFLIGHT_OK}" >> "$GITHUB_OUTPUT"
 
-      - name: Open Pull Request
+      - name: Commit to main (or fallback branch on failure)
         env:
           GH_TOKEN: ${{ github.token }}
+          PREFLIGHT_OK: ${{ steps.preflight.outputs.ok }}
+          FORCE_REPUBLISH: ${{ steps.inputs.outputs.force_republish }}
         run: |
           set -euo pipefail
           SLUG="$(jq -r '.slug' /tmp/project-release/release-manifest.json)"
           TAG="$(jq -r '.tag' /tmp/project-release/release-manifest.json)"
           REPO="$(jq -r '.repo' /tmp/project-release/release-manifest.json)"
-          BRANCH="chore/release-${SLUG}-${TAG//[^a-zA-Z0-9._-]/-}"
+          TAG_SAFE="${TAG//[^a-zA-Z0-9._-]/-}"
+          if [ "$FORCE_REPUBLISH" = "true" ]; then
+            BRANCH="chore/release-${SLUG}-${TAG_SAFE}-${GITHUB_RUN_ID}"
+          else
+            BRANCH="chore/release-${SLUG}-${TAG_SAFE}"
+          fi
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git checkout -B "$BRANCH"
           git add -A
 
-          if git diff --cached --quiet; then
+          if git diff --cached --quiet && [ "$FORCE_REPUBLISH" != "true" ]; then
             echo "No changes to commit."
             exit 0
           fi
 
-          git commit -m "chore(release): sync ${SLUG} ${TAG}"
-          git push -u origin "$BRANCH" --force-with-lease
+          COMMIT_ARGS=(-m "chore(release): sync ${SLUG} ${TAG}")
+          if git diff --cached --quiet && [ "$FORCE_REPUBLISH" = "true" ]; then
+            COMMIT_ARGS+=(--allow-empty)
+          fi
 
-          if gh pr view "$BRANCH" >/dev/null 2>&1; then
-            echo "PR already exists for $BRANCH; updated branch."
-          else
-            gh pr create \
-              --head "$BRANCH" \
-              --title "Release ${SLUG} (${TAG})" \
-              --body "Automated sync from \`${REPO}@${TAG}\`.
+          PR_BODY="Automated sync from \`${REPO}@${TAG}\`.
 
           - Updated \`public/${SLUG}/\` assets (non-project files in \`public/\` untouched)
           - Updated \`src/pages/${SLUG}.astro\`
           - Updated \`projects.json\`
-          - Created/updated log entry under \`src/content/log/\`
+          - Created/updated log entry under \`src/content/log/\` (skipped on rolling pushes)
           - Updated \`public/previews/\` thumbnail (when captured)"
+
+          if [ "$PREFLIGHT_OK" = "true" ]; then
+            git commit "${COMMIT_ARGS[@]}"
+            if git pull --rebase origin main && git push origin main; then
+              echo "Successfully pushed release sync directly to main."
+              exit 0
+            fi
+
+            echo "Direct push to main failed; falling back to PR branch ${BRANCH}."
+            git rebase --abort 2>/dev/null || true
+            git checkout -B "$BRANCH"
+            git push -u origin "$BRANCH" --force
+            if ! gh pr view "$BRANCH" >/dev/null 2>&1; then
+              gh pr create \
+                --base main \
+                --head "$BRANCH" \
+                --title "Release ${SLUG} (${TAG})" \
+                --body "$PR_BODY"
+            fi
+            gh pr merge "$BRANCH" --auto --squash
+          else
+            echo "::error::preflight.mjs failed. Opening fallback review branch ${BRANCH} without auto-merging."
+            git checkout -B "$BRANCH"
+            git commit "${COMMIT_ARGS[@]}"
+            git push -u origin "$BRANCH" --force
+            if ! gh pr view "$BRANCH" >/dev/null 2>&1; then
+              gh pr create \
+                --base main \
+                --head "$BRANCH" \
+                --title "[Preflight Failed] Release ${SLUG} (${TAG})" \
+                --body "⚠️ \`preflight.mjs\` failed during automated sync. Manual review required before merging.
+
+          ${PR_BODY}"
+            fi
+            exit 1
           fi

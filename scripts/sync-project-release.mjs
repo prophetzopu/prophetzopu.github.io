@@ -95,8 +95,8 @@ function updateProjectsRegistry(manifest, safeSitePath, astroPagePath) {
     repo: manifest.repo,
     site_path: safeSitePath,
     astro_page: astroPagePath,
-    build_command: idx >= 0 ? registry.projects[idx].build_command : 'npm run build',
-    dist_dir: idx >= 0 ? registry.projects[idx].dist_dir : 'dist',
+    build_command: manifest.build_command || (idx >= 0 ? registry.projects[idx].build_command : 'npm run build'),
+    dist_dir: manifest.dist_dir || (idx >= 0 ? registry.projects[idx].dist_dir : 'dist'),
     last_release_tag: manifest.tag,
     last_release_sha: manifest.sha,
     last_synced_at: new Date().toISOString(),
@@ -106,6 +106,7 @@ function updateProjectsRegistry(manifest, safeSitePath, astroPagePath) {
     registry.projects[idx] = { ...registry.projects[idx], ...record };
   } else {
     registry.projects.push(record);
+    console.log(`Auto-registered new project "${manifest.slug}" in projects.json`);
   }
 
   fs.writeFileSync(registryPath, `${JSON.stringify(registry, null, 2)}\n`, 'utf8');
@@ -178,13 +179,16 @@ async function main() {
       fs.copyFileSync(previewPath, targetPreview);
     }
 
-    // 5. Create or update log entry
+    // 5. Create or update log entry (skip on rolling pushes unless major_update is forced)
     const logDir = path.resolve('src/content/log', logSlug);
     const logPath = path.join(logDir, 'index.md');
     const forceMajor =
       process.env.FORCE_MAJOR_UPDATE === 'true' || manifest.major_update === true;
+    const skipChangelog = manifest.skip_changelog === true && !forceMajor;
 
-    if (!fs.existsSync(logPath) || forceMajor) {
+    if (skipChangelog) {
+      console.log(`Skipping Gemini/changelog update for rolling release "${manifest.tag}".`);
+    } else if (!fs.existsSync(logPath) || forceMajor) {
       await draftLogEntry({ manifest, logDir, logPath, isUpdate: fs.existsSync(logPath) });
     } else {
       deterministicUpdateLogEntry(logPath, manifest);

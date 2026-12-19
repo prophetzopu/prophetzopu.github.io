@@ -191,7 +191,11 @@ for (const entry of entries) {
     }
   } else {
     if (versionOf) {
-      add(file, 'error', 'Current entry must not have versionOf. Move archives into a dated subdirectory.');
+      if (versionOf === segments[0]) {
+        add(file, 'error', 'Current entry must not set versionOf to itself. Move archives into a dated subdirectory.');
+      } else if (!rootSlugs.has(versionOf)) {
+        add(file, 'error', `versionOf target "${versionOf}/index.md" does not exist.`);
+      }
     }
   }
 
