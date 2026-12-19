@@ -1,0 +1,877 @@
+---
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Silent Night, Loud Sleigh — Campy Santa Roguelite</title>
+<style is:global>
+  :root {
+    /* Mobile Thumb-Ergonomic UI Look-Dev Spec Tokens */
+    --ui-surface-base: rgba(18, 22, 32, 0.72);
+    --ui-surface-base-solid: #151924;
+    --ui-surface-control: rgba(31, 38, 54, 0.92);
+    --ui-surface-control-active: rgba(43, 52, 74, 0.96);
+    --ui-border-subtle: rgba(220, 230, 255, 0.12);
+    --ui-border-highlight: rgba(244, 247, 255, 0.22);
+    --ui-text-primary: #F1F5FD;
+    --ui-text-muted: #A2B0C9;
+    --ui-accent-primary: #3B82F6;
+    --ui-accent-hover: #60A5FA;
+    --ui-text-on-accent: #0B1220;
+    --ui-success: #22C55E;
+    --ui-warning: #F59E0B;
+    --ui-hazard: #EF4444;
+    --ui-reward: #F5C451;
+    --ui-shadow-navy: #070A12;
+    --ui-scrim: rgba(10, 14, 24, 0.56);
+    --ui-blur: 16px;
+    --ui-radius-card: 16px;
+    --ui-radius-sheet: 20px;
+    --ui-radius-tool: 12px;
+    --ui-radius-pill: 9999px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #141820;
+    color: var(--ui-text-primary);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    touch-action: none;
+  }
+
+  #game-root {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #1F242D;
+  }
+
+  #game-root.backdrop-light { background: #F2F4F8; }
+  #game-root.backdrop-dark { background: #0D1117; }
+  #game-root.backdrop-checker {
+    background-image: linear-gradient(45deg, #2B3240 25%, transparent 25%),
+      linear-gradient(-45deg, #2B3240 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #2B3240 75%),
+      linear-gradient(-45deg, transparent 75%, #2B3240 75%);
+    background-size: 24px 24px;
+    background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+    background-color: #1F242D;
+  }
+
+  #gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Elevation 1 — Anchored Chrome */
+  .glass-tray {
+    background: var(--ui-surface-base);
+    backdrop-filter: blur(var(--ui-blur)) saturate(135%);
+    -webkit-backdrop-filter: blur(var(--ui-blur)) saturate(135%);
+    border: 1px solid var(--ui-border-subtle);
+    box-shadow:
+      inset 0 1px 0 rgba(244, 247, 255, 0.18),
+      0 0 0 1px rgba(11, 14, 23, 0.35),
+      0 4px 16px rgba(7, 10, 18, 0.36);
+    background-image: radial-gradient(rgba(244,247,255,0.03) 1px, transparent 0);
+    background-size: 8px 8px;
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .glass-tray, .sheet-panel, .modal-card {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      background: var(--ui-surface-base-solid) !important;
+      border-color: rgba(220, 230, 255, 0.2) !important;
+    }
+  }
+
+  .reduced-transparency .glass-tray,
+  .reduced-transparency .sheet-panel,
+  .reduced-transparency .modal-card {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: var(--ui-surface-base-solid) !important;
+    border-color: rgba(220, 230, 255, 0.2) !important;
+  }
+
+  /* Elevation 2 — Pressable Hardware Plates */
+  .hw-btn {
+    position: relative;
+    overflow: hidden;
+    min-width: 48px;
+    min-height: 48px;
+    border: 1px solid var(--ui-border-subtle);
+    background: var(--ui-surface-control);
+    color: var(--ui-text-primary);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 0 14px;
+    border-radius: var(--ui-radius-tool);
+    box-shadow:
+      inset 0 1px 0 rgba(244, 247, 255, 0.24),
+      inset 0 -1px 0 rgba(7, 10, 18, 0.45),
+      0 6px 18px rgba(7, 10, 18, 0.44);
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 120ms ease, box-shadow 120ms ease;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hw-btn:active, .hw-btn.pressed {
+    transform: translateY(1px) scale(0.95);
+    background: var(--ui-surface-control-active);
+    box-shadow:
+      inset 0 2px 6px rgba(7, 10, 18, 0.55),
+      0 1px 4px rgba(7, 10, 18, 0.4);
+    transition-duration: 60ms;
+  }
+
+  .hw-btn.accent {
+    background: var(--ui-accent-primary);
+    color: var(--ui-text-on-accent);
+    border-color: rgba(244, 247, 255, 0.28);
+    border-radius: var(--ui-radius-pill);
+    min-height: 56px;
+    font-weight: 700;
+  }
+
+  .hw-btn.accent:hover { background: var(--ui-accent-hover); }
+
+  .hw-btn.reward {
+    background: #F5C451;
+    color: #141820;
+    border-radius: var(--ui-radius-pill);
+    min-height: 56px;
+    font-weight: 800;
+  }
+
+  .hw-btn.hazard {
+    background: #3A2024;
+    color: #F1F5FD;
+    border-color: rgba(239, 68, 68, 0.55);
+  }
+
+  .hw-btn.disabled, .hw-btn:disabled {
+    background: rgba(31, 38, 54, 0.55);
+    color: var(--ui-text-muted);
+    border-style: dashed;
+    border-color: rgba(220, 230, 255, 0.08);
+    box-shadow: none;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .ripple {
+    position: absolute;
+    border-radius: 9999px;
+    background: rgba(244, 247, 255, 0.22);
+    transform: scale(0);
+    animation: ripple-anim 260ms ease-out forwards;
+    pointer-events: none;
+  }
+
+  @keyframes ripple-anim {
+    to { transform: scale(2.8); opacity: 0; }
+  }
+
+  @keyframes shake-x {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    75% { transform: translateX(4px); }
+  }
+  .shake { animation: shake-x 120ms linear 2; }
+
+  @keyframes jump-counter {
+    0% { transform: scale(1) translateY(0); }
+    30% { transform: scale(1.28) translateY(-10px); color: #F5C451; }
+    65% { transform: scale(0.94) translateY(2px); }
+    100% { transform: scale(1) translateY(0); }
+  }
+  .counter-jump { animation: jump-counter 420ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+  /* HUD Layer */
+  #hud-top {
+    position: absolute;
+    top: calc(10px + var(--safe-top));
+    left: calc(12px + var(--safe-left));
+    right: calc(12px + var(--safe-right));
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 20;
+    flex-wrap: wrap;
+  }
+
+  #hud-top > * { pointer-events: auto; }
+
+  .hud-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .stat-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    border-radius: var(--ui-radius-card);
+    font-size: 12px;
+    color: var(--ui-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-val {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--ui-text-primary);
+    line-height: 1;
+  }
+
+  .stat-bar-wrap {
+    width: 68px;
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(11, 14, 23, 0.65);
+    overflow: hidden;
+    border: 1px solid rgba(220, 230, 255, 0.12);
+  }
+
+  .stat-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 160ms ease;
+  }
+
+  .icon-btn {
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border-radius: 12px;
+  }
+
+  /* Bottom Thumb-Zone Controls */
+  #hud-bottom {
+    position: absolute;
+    bottom: calc(16px + var(--safe-bottom));
+    left: calc(16px + var(--safe-left));
+    right: calc(16px + var(--safe-right));
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    pointer-events: none;
+    z-index: 20;
+    gap: 12px;
+  }
+
+  #hud-bottom.handed-left {
+    flex-direction: row-reverse;
+  }
+
+  #hud-bottom > * { pointer-events: auto; }
+
+  /* Virtual Joystick */
+  #joystick-pad {
+    position: relative;
+    width: 118px;
+    height: 118px;
+    border-radius: 9999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    touch-action: none;
+  }
+
+  #joystick-knob {
+    width: 52px;
+    height: 52px;
+    border-radius: 9999px;
+    background: var(--ui-surface-control-active);
+    border: 1px solid var(--ui-border-highlight);
+    box-shadow:
+      inset 0 1px 0 rgba(244, 247, 255, 0.3),
+      0 6px 14px rgba(7, 10, 18, 0.5);
+    transform: translate(0, 0);
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+
+  /* Action Cluster */
+  .action-cluster {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+  }
+
+  #hud-bottom.handed-left .action-cluster {
+    align-items: flex-start;
+  }
+
+  .action-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  #hud-bottom.handed-left .action-row {
+    justify-content: flex-start;
+  }
+
+  .action-btn {
+    min-width: 58px;
+    min-height: 52px;
+    padding: 0 12px;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 12px;
+    line-height: 1.05;
+  }
+
+  .action-btn .glyph {
+    font-size: 18px;
+    line-height: 1;
+  }
+
+  .action-btn.primary-fab {
+    min-width: 78px;
+    min-height: 62px;
+    font-size: 13px;
+    padding: 0 16px;
+  }
+
+  .cd-tag {
+    font-size: 10px;
+    color: var(--ui-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Boss Bar */
+  #boss-bar-wrap {
+    position: absolute;
+    top: calc(76px + var(--safe-top));
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(440px, calc(100% - 32px));
+    padding: 8px 14px;
+    border-radius: 14px;
+    z-index: 19;
+    display: none;
+    pointer-events: none;
+  }
+
+  #boss-bar-wrap.active { display: block; }
+
+  /* Context Hint Pill */
+  #context-pill {
+    position: absolute;
+    bottom: calc(150px + var(--safe-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ui-text-primary);
+    z-index: 18;
+    display: none;
+    white-space: nowrap;
+    max-width: calc(100% - 32px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+  }
+
+  #context-pill.active { display: block; }
+
+  /* Toast Stack */
+  #toast {
+    position: absolute;
+    top: calc(130px + var(--safe-top));
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 50;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms ease, transform 180ms ease;
+    box-shadow: 0 12px 32px rgba(7, 10, 18, 0.55);
+  }
+  #toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(4px);
+  }
+
+  /* Elevation 3 — Sheets & Modals */
+  .overlay-backdrop {
+    position: absolute;
+    inset: 0;
+    background: var(--ui-scrim);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 40;
+    padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left));
+  }
+
+  .overlay-backdrop.active { display: flex; }
+
+  .overlay-backdrop.sheet-mode {
+    align-items: flex-end;
+    padding-bottom: 0;
+  }
+
+  .modal-card {
+    width: min(560px, 100%);
+    max-height: 90vh;
+    overflow-y: auto;
+    border-radius: var(--ui-radius-sheet);
+    background: rgba(18, 22, 32, 0.90);
+    backdrop-filter: blur(20px) saturate(135%);
+    -webkit-backdrop-filter: blur(20px) saturate(135%);
+    border: 1px solid var(--ui-border-highlight);
+    box-shadow:
+      inset 0 1px 0 rgba(244, 247, 255, 0.26),
+      0 16px 40px rgba(7, 10, 18, 0.58);
+    padding: 22px;
+  }
+
+  .sheet-panel {
+    width: min(560px, 100%);
+    max-height: 78vh;
+    overflow-y: auto;
+    border-radius: 20px 20px 0 0;
+    background: rgba(18, 22, 32, 0.92);
+    backdrop-filter: blur(20px) saturate(135%);
+    -webkit-backdrop-filter: blur(20px) saturate(135%);
+    border: 1px solid var(--ui-border-highlight);
+    border-bottom: none;
+    box-shadow:
+      inset 0 1px 0 rgba(244, 247, 255, 0.26),
+      0 -12px 36px rgba(7, 10, 18, 0.58);
+    padding: 12px 18px calc(22px + var(--safe-bottom));
+    transform: translateY(0);
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .sheet-handle {
+    width: 44px;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(220, 230, 255, 0.32);
+    margin: 0 auto 14px;
+  }
+
+  h1, h2, h3 { margin: 0 0 8px; letter-spacing: -0.02em; }
+  p { margin: 0 0 12px; color: var(--ui-text-muted); line-height: 1.45; font-size: 14px; }
+
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    margin: 14px 0;
+  }
+
+  .upgrade-card {
+    background: var(--ui-surface-control);
+    border: 1px solid var(--ui-border-subtle);
+    border-radius: var(--ui-radius-card);
+    padding: 14px;
+    text-align: left;
+    color: var(--ui-text-primary);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 124px;
+    box-shadow:
+      inset 0 1px 0 rgba(244, 247, 255, 0.2),
+      0 6px 16px rgba(7, 10, 18, 0.42);
+    transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), border-color 140ms ease;
+  }
+  .upgrade-card:hover { border-color: #F5C451; transform: translateY(-2px); }
+  .upgrade-card:active { transform: translateY(1px) scale(0.97); }
+  .upgrade-card .tag {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.16);
+    color: #38BDF8;
+    width: fit-content;
+  }
+
+  .reindeer-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--ui-surface-control);
+    border: 1px solid var(--ui-border-subtle);
+    margin-bottom: 8px;
+  }
+  .reindeer-row.lead {
+    border-color: #F5C451;
+    box-shadow: inset 0 1px 0 rgba(245, 196, 81, 0.35);
+  }
+
+  /* Cinematic Subtitles */
+  #ending-overlay {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 20px calc(16px + var(--safe-right)) calc(24px + var(--safe-bottom)) calc(16px + var(--safe-left));
+    z-index: 45;
+    pointer-events: none;
+    background: linear-gradient(to top, rgba(16, 20, 27, 0.88) 0%, rgba(16, 20, 27, 0.25) 45%, transparent 100%);
+  }
+  #ending-overlay.active { display: flex; }
+  #ending-overlay .modal-card { pointer-events: auto; }
+
+  /* Map Travel Overlay Badge */
+  #map-overlay {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    padding: calc(28px + var(--safe-top)) 16px calc(28px + var(--safe-bottom));
+    z-index: 35;
+    pointer-events: none;
+  }
+  #map-overlay.active { display: flex; }
+  #map-overlay .glass-tray { pointer-events: auto; }
+
+  .big-odometer {
+    font-size: clamp(32px, 6vw, 52px);
+    font-weight: 900;
+    color: #F5C451;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 4px 20px rgba(7, 10, 18, 0.7);
+  }
+
+  /* Debug Overlays */
+  #thumb-zone-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 90;
+    display: none;
+  }
+  #thumb-zone-overlay.active { display: block; }
+  .tz-red {
+    position: absolute; top: 0; left: 0; right: 0; height: 34%;
+    background: rgba(239, 68, 68, 0.12); border-bottom: 2px dashed rgba(239, 68, 68, 0.55);
+  }
+  .tz-yellow {
+    position: absolute; top: 34%; left: 0; right: 0; height: 28%;
+    background: rgba(245, 158, 11, 0.10); border-bottom: 2px dashed rgba(245, 158, 11, 0.55);
+  }
+  .tz-green {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 38%;
+    background: rgba(34, 197, 94, 0.14);
+  }
+  .tz-label {
+    position: absolute; right: 8px; top: 6px; font-size: 11px; font-weight: 700;
+    color: #F1F5FD; background: rgba(18,22,32,0.8); padding: 2px 6px; border-radius: 6px;
+  }
+
+  #hitbox-debug-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 91;
+    display: none;
+  }
+  #hitbox-debug-svg.active { display: block; }
+
+  .key-hint {
+    font-size: 11px;
+    color: var(--ui-text-muted);
+    margin-top: 8px;
+    text-align: center;
+  }
+  .key-cap {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: rgba(244, 247, 255, 0.1);
+    border: 1px solid rgba(244, 247, 255, 0.18);
+    color: var(--ui-text-primary);
+    font-family: monospace;
+    font-size: 11px;
+  }
+
+  @media (max-width: 600px) {
+    #joystick-pad { width: 104px; height: 104px; }
+    #joystick-knob { width: 46px; height: 46px; }
+    .stat-pill { padding: 5px 9px; gap: 6px; }
+    .stat-val { font-size: 14px; }
+    .stat-bar-wrap { width: 48px; }
+    .key-hint { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .counter-jump, .shake, .hw-btn { animation: none !important; transition-duration: 80ms !important; }
+  }
+</style>
+</head>
+<body>
+<div id="game-root">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Debug Thumb-Zone Overlay -->
+  <div id="thumb-zone-overlay">
+    <div class="tz-red"><span class="tz-label">RED ZONE (34% — Read-Only)</span></div>
+    <div class="tz-yellow"><span class="tz-label">YELLOW ZONE (28% — Stretch)</span></div>
+    <div class="tz-green"><span class="tz-label">GREEN ZONE (38% — Thumb Arc)</span></div>
+  </div>
+  <svg id="hitbox-debug-svg"></svg>
+
+  <!-- TOP HUD (Red Zone — Read-Only Telemetry + Rare Controls) -->
+  <div id="hud-top">
+    <div class="hud-group">
+      <div class="stat-pill glass-tray" title="Gifts Delivered">
+        <span style="font-size:18px;">🎁</span>
+        <div>
+          <div style="font-size:10px;text-transform:uppercase;letter-spacing:0.06em;">Delivered</div>
+          <div id="hud-gifts" class="stat-val">0</div>
+        </div>
+      </div>
+
+      <div class="stat-pill glass-tray" title="Neighborhood Quota">
+        <div>
+          <div id="hud-level-name" style="font-size:10px;text-transform:uppercase;letter-spacing:0.06em;">Lv 1 • Hollow</div>
+          <div id="hud-quota" class="stat-val">0 / 6</div>
+        </div>
+      </div>
+
+      <div class="stat-pill glass-tray" title="Sleigh Integrity & Magic">
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span style="font-size:11px;width:14px;">❤️</span>
+            <div class="stat-bar-wrap"><div id="bar-hp" class="stat-bar-fill" style="width:100%;background:#E85D4A;"></div></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span style="font-size:11px;width:14px;">✨</span>
+            <div class="stat-bar-wrap"><div id="bar-magic" class="stat-bar-fill" style="width:100%;background:#38BDF8;"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-group">
+      <button id="btn-mute" class="hw-btn icon-btn" aria-label="Toggle Sound" title="Mute / Unmute">🔊</button>
+      <button id="btn-hand" class="hw-btn icon-btn" aria-label="Mirror Controls" title="Switch Left/Right Handed">⇆</button>
+      <button id="btn-pause" class="hw-btn icon-btn" aria-label="Pause Menu" title="Pause">⏸</button>
+    </div>
+  </div>
+
+  <!-- BOSS HP BAR -->
+  <div id="boss-bar-wrap" class="glass-tray">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+      <span id="boss-name" style="font-size:12px;font-weight:800;letter-spacing:0.04em;color:#E85D4A;text-transform:uppercase;">BOSS</span>
+      <span id="boss-hp-text" style="font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;">100/100</span>
+    </div>
+    <div style="width:100%;height:10px;background:rgba(11,14,23,0.7);border-radius:999px;overflow:hidden;border:1px solid rgba(232,93,74,0.4);">
+      <div id="bar-boss" style="height:100%;width:100%;background:linear-gradient(90deg,#E85D4A,#F5C451);transition:width 100ms ease;"></div>
+    </div>
+  </div>
+
+  <!-- Context Hint over nearest home -->
+  <div id="context-pill" class="glass-tray"></div>
+
+  <!-- Toast -->
+  <div id="toast" class="glass-tray"></div>
+
+  <!-- BOTTOM HUD (Green Zone — Thumb Arc) -->
+  <div id="hud-bottom">
+    <div id="joystick-pad" class="glass-tray" aria-label="Sleigh Flight Control">
+      <div id="joystick-knob">🛷</div>
+    </div>
+
+    <div class="action-cluster">
+      <div class="action-row">
+        <button id="btn-reindeer" class="hw-btn action-btn" title="Interact with Reindeer (R)">
+          <span class="glyph">🦌</span>
+          <span id="reindeer-btn-label">Herd</span>
+        </button>
+        <button id="btn-magic-bell" class="hw-btn action-btn" title="Starlight Barrage (Q / 1)">
+          <span class="glyph">🔔</span>
+          <span>Bell</span>
+          <span id="cd-bell" class="cd-tag">18 MP</span>
+        </button>
+        <button id="btn-magic-key" class="hw-btn action-btn" title="Chimney Forge / Keyhole Warp (W/F / 2)">
+          <span class="glyph">🔑</span>
+          <span>Crack</span>
+          <span id="cd-key" class="cd-tag">25 MP</span>
+        </button>
+        <button id="btn-dash" class="hw-btn action-btn" title="Sleigh Dash / Cookie Decoy (Shift / 3)">
+          <span class="glyph">💨</span>
+          <span>Dash</span>
+          <span id="cd-dash" class="cd-tag">RDY</span>
+        </button>
+      </div>
+      <div class="action-row">
+        <button id="btn-coal" class="hw-btn hazard action-btn" title="Drop Coal / Judge Home (C)">
+          <span class="glyph">🪨</span>
+          <span>Coal</span>
+        </button>
+        <button id="btn-gift" class="hw-btn reward primary-fab" title="Deliver Gift (Space / E)">
+          <span style="font-size:20px;">🎁</span>
+          <span>GIFT</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAP TRAVEL OVERLAY -->
+  <div id="map-overlay">
+    <div class="glass-tray" style="padding:14px 24px;border-radius:20px;text-align:center;">
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#38BDF8;">Total Gifts Delivered</div>
+      <div id="map-odometer" class="big-odometer">0</div>
+      <div id="map-route-title" style="font-size:15px;font-weight:700;color:#F1F5FD;margin-top:4px;">Next Stop: Cul-de-Sac Purgatory</div>
+    </div>
+    <div class="glass-tray" style="padding:12px 18px;border-radius:16px;text-align:center;max-width:440px;">
+      <p id="map-quip" style="margin:0;color:#F1F5FD;font-size:13px;font-weight:500;">"Ho ho hold on, Dasher—HOA jurisdiction ahead!"</p>
+    </div>
+  </div>
+
+  <!-- TITLE / START MODAL -->
+  <div id="title-modal" class="overlay-backdrop active">
+    <div class="modal-card" style="text-align:center;">
+      <div style="display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:rgba(245,196,81,0.16);border:1px solid rgba(245,196,81,0.35);color:#F5C451;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:10px;">
+        🎄 Campy 2D Roguelite
+      </div>
+      <h1 style="font-size:clamp(26px,5vw,38px);font-weight:900;color:#F1F5FD;line-height:1.08;">
+        Silent Night,<br><span style="color:#E85D4A;">Loud</span> Sleigh
+      </h1>
+      <p style="margin:10px auto 16px;max-width:420px;font-size:14px;">
+        Deliver gifts across pitiful trailers, suburban traps, and gilded mansions. Fight off guard dogs, rent-a-cops, chimneyless cubes, and holiday-canceling bosses. <em>Santa doesn't judge—but you definitely will.</em>
+      </p>
+      <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+        <button id="btn-start" class="hw-btn reward" style="min-width:190px;font-size:16px;">▶ Launch Sleigh</button>
+        <button id="btn-how" class="hw-btn" style="min-height:56px;">Controls &amp; Tips</button>
+      </div>
+      <div id="how-panel" style="display:none;text-align:left;background:var(--ui-surface-control);border-radius:14px;padding:12px 14px;border:1px solid var(--ui-border-subtle);font-size:13px;color:var(--ui-text-muted);margin-top:8px;">
+        <div style="margin-bottom:6px;"><strong style="color:#F1F5FD;">Fly:</strong> <span class="key-cap">WASD</span> / <span class="key-cap">Arrows</span> or bottom-left virtual stick.</div>
+        <div style="margin-bottom:6px;"><strong style="color:#F5C451;">Deliver Gift:</strong> <span class="key-cap">Space</span> / <span class="key-cap">E</span> &nbsp;|&nbsp; <strong style="color:#E85D4A;">Drop Coal:</strong> <span class="key-cap">C</span></div>
+        <div style="margin-bottom:6px;"><strong style="color:#38BDF8;">Magic:</strong> <span class="key-cap">1/Q</span> Starlight Bell stun &nbsp;|&nbsp; <span class="key-cap">2/F</span> Crack chimneyless roof &nbsp;|&nbsp; <span class="key-cap">Shift</span> Dash/Decoy.</div>
+        <div><strong style="color:#22C55E;">Reindeer:</strong> Tap <span class="key-cap">R</span> or <strong>🦌 Herd</strong> to pet, feed carrots, cheer, or swap lead reindeer for buffs &amp; secret endings.</div>
+      </div>
+      <div class="key-hint">Desktop keys + mobile thumb-ergonomic touch controls both active</div>
+    </div>
+  </div>
+
+  <!-- ROGUELITE UPGRADE DRAFT MODAL -->
+  <div id="upgrade-modal" class="overlay-backdrop">
+    <div class="modal-card">
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#F5C451;">Pit Stop • Pick 1 Upgrade</div>
+      <h2 id="upgrade-title" style="font-size:24px;font-weight:800;margin-top:2px;">North Pole Field Kit</h2>
+      <p>Tune your sleigh, magic, or questionable morality before the next neighborhood.</p>
+      <div id="upgrade-cards" class="card-grid"></div>
+    </div>
+  </div>
+
+  <!-- REINDEER INTERACTION BOTTOM SHEET -->
+  <div id="reindeer-sheet" class="overlay-backdrop sheet-mode">
+    <div class="sheet-panel">
+      <div class="sheet-handle"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div>
+          <h2 style="font-size:20px;margin:0;">🦌 Reindeer Herd</h2>
+          <div style="font-size:12px;color:#A2B0C9;">Bond Level: <strong id="rd-bond-val" style="color:#F5C451;">0</strong> &nbsp;|&nbsp; Carrots: <strong id="rd-carrot-val" style="color:#22C55E;">3</strong></div>
+        </div>
+        <button id="btn-close-reindeer" class="hw-btn icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+        <button id="btn-rd-cheer" class="hw-btn accent" style="flex:1;min-height:48px;">🎶 Group Cheer (+MP)</button>
+        <button id="btn-rd-carrot-all" class="hw-btn" style="flex:1;min-height:48px;">🥕 Feed Carrot (+HP)</button>
+      </div>
+      <div id="reindeer-list"></div>
+    </div>
+  </div>
+
+  <!-- PAUSE MODAL -->
+  <div id="pause-modal" class="overlay-backdrop">
+    <div class="modal-card" style="text-align:center;max-width:380px;">
+      <h2>Paused</h2>
+      <p>Even legends need a cocoa break.</p>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <button id="btn-resume" class="hw-btn reward">▶ Resume Flight</button>
+        <button id="btn-restart-pause" class="hw-btn">↻ Restart Run</button>
+        <button id="btn-toggle-tz" class="hw-btn" style="font-size:12px;">Toggle UI Thumb-Zone Overlay</button>
+        <button id="btn-toggle-hb" class="hw-btn" style="font-size:12px;">Toggle Hit-Box Overlay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ENDING CINEMATIC OVERLAY -->
+  <div id="ending-overlay">
+    <div class="modal-card" style="max-width:580px;text-align:left;">
+      <div id="ending-badge" style="display:inline-block;font-size:11px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;padding:3px 10px;border-radius:999px;background:rgba(245,196,81,0.18);color:#F5C451;margin-bottom:8px;">ENDING 1/5</div>
+      <h2 id="ending-title" style="font-size:26px;font-weight:900;color:#F1F5FD;margin-bottom:6px;">True Spirit of Christmas</h2>
+      <p id="ending-caption" style="color:#F1F5FD;font-size:14px;line-height:1.5;margin-bottom:12px;"></p>
+      <div id="ending-stats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-bottom:14px;"></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button id="btn-replay" class="hw-btn reward" style="flex:1;">↻ Fly Again</button>
+        <button id="btn-next-ending-preview" class="hw-btn" style="flex:1;">🎬 Peek Another Ending</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script is:inline src="/santa-night-roguelite/bundle.js"></script>
+</body>
+</html>

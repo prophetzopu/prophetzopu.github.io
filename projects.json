@@ -196,6 +196,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "66cc56eae597ca7431486e8b17354c3a75eb6599",
       "last_synced_at": "2026-12-19T17:58:13.690Z"
+    },
+    {
+      "slug": "santa-night-roguelite",
+      "log_slug": "santa-night-roguelite",
+      "title": "Santa Night Roguelite",
+      "repo": "prophet-zopu/santa-night-roguelite",
+      "site_path": "public/santa-night-roguelite",
+      "astro_page": "src/pages/santa-night-roguelite.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "6e66138d3c844cf4c3626cc8d7d746fc7ed2b5e6",
+      "last_synced_at": "2026-12-19T17:58:39.903Z"
     }
   ]
 }
