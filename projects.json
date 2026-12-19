@@ -170,6 +170,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "be1a8c7a362809da3cbaf58dd4c22d4268fbd050",
       "last_synced_at": "2026-12-19T17:43:59.937Z"
+    },
+    {
+      "slug": "battle-chess",
+      "log_slug": "battle-chess",
+      "title": "Battle Chess",
+      "repo": "prophet-zopu/battle-chess",
+      "site_path": "public/battle-chess",
+      "astro_page": "src/pages/battle-chess.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "8e27d0325b25d2d44e1221edd4756cf08e3aff8b",
+      "last_synced_at": "2026-12-19T17:44:25.340Z"
     }
   ]
 }
