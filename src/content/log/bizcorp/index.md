@@ -1,7 +1,7 @@
 ---
 title: Bizcorp
 date: 2026-12-16
-updated: 2026-12-17
+updated: 2026-12-19
 summary: I built Bizcorp, a corporate survival RPG where you navigate the brutal landscape of layoffs and office politics.
 tags:
   - game
@@ -28,6 +28,10 @@ Here is what I put together for this release:
 
 ## Changelog
 
+
+<!-- release-note:v2026.12.19-ab05724 -->
+### v2026.12.19-ab05724 (2026-12-19)
+- ab05724 ci: standardize on main with rolling site-latest release workflow [skip ci]
 <!-- release-note:v1.0.2 -->
 ### v1.0.2 (2026-12-17)
 - 79eeefa chore: bump version to 1.0.2

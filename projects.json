@@ -128,9 +128,9 @@
       "astro_page": "src/pages/bizcorp.astro",
       "build_command": "npm run build",
       "dist_dir": "dist",
-      "last_release_tag": "v1.0.2",
-      "last_release_sha": "79eeefa23e97174d059c585acad5c7ce15e2f662",
-      "last_synced_at": "2026-12-17T02:18:56.756Z"
+      "last_release_tag": "v2026.12.19-ab05724",
+      "last_release_sha": "ab05724b484b1d221528c0910f9338e7721715dd",
+      "last_synced_at": "2026-12-19T03:24:05.958Z"
     },
     {
       "slug": "robot-butcher-afterhours",

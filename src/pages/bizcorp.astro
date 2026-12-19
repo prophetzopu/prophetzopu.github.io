@@ -13,7 +13,7 @@
   <div id="app">
     <canvas id="game-canvas"></canvas>
 
-    <!-- TOP HUD -->
+    <!-- TOP HUD (DESKTOP / FULL) -->
     <header id="hud-top" class="hud-panel hidden">
       <div class="hud-brand">
         <span class="badge-day" id="hud-day">DAY 1 / 5</span>
@@ -57,6 +57,33 @@
         <span class="meta-chip headcount-chip" id="hud-headcount" title="Surviving Staff">STAFF: 18/18</span>
       </div>
     </header>
+
+    <!-- MOBILE COMPACT TELEMETRY PILL (COLLAPSE-FIRST RESTING STATE) -->
+    <button
+      id="hud-top-compact"
+      class="hud-top-compact hidden"
+      type="button"
+      aria-expanded="false"
+      aria-controls="mobile-sheet"
+      aria-label="Open status and objective panel"
+    >
+      <span class="compact-pill-inner">
+        <span class="compact-day" id="mob-day">D1</span>
+        <span class="compact-clock" id="mob-clock">9:00A</span>
+        <span class="compact-divider" aria-hidden="true"></span>
+        <span class="compact-stat" id="mob-stat-bw" title="Bandwidth">
+          <span class="compact-dot dot-bw" aria-hidden="true"></span><span id="mob-val-bw">100</span>
+        </span>
+        <span class="compact-stat" id="mob-stat-str" title="Stress">
+          <span class="compact-dot dot-str" aria-hidden="true"></span><span id="mob-val-str">10</span>
+        </span>
+        <span class="compact-stat" id="mob-stat-kpi" title="Daily KPIs">
+          <span class="compact-dot dot-kpi" aria-hidden="true"></span><span id="mob-val-kpi">0/60</span>
+        </span>
+        <span class="compact-alert-dot hidden" id="mob-alert-dot" aria-label="Critical status"></span>
+        <span class="compact-chevron" aria-hidden="true">▾</span>
+      </span>
+    </button>
 
     <!-- QUEST & ACTION BAR -->
     <aside id="hud-quest" class="hud-quest hidden">
@@ -106,6 +133,133 @@
       </div>
     </footer>
 
+    <!-- MOBILE COMPACT BOTTOM DOCK (GREEN THUMB ZONE) -->
+    <nav id="mobile-dock" class="mobile-dock hidden" aria-label="Quick actions">
+      <button class="dock-btn" id="btn-mob-handbook" type="button" aria-label="Employee Handbook">
+        <span aria-hidden="true">📋</span>
+      </button>
+      <button class="dock-btn" id="btn-mob-briefcase" type="button" aria-label="Briefcase">
+        <span aria-hidden="true">🎒</span>
+      </button>
+      <button
+        class="dock-btn dock-btn-expand"
+        id="btn-mob-more"
+        type="button"
+        aria-expanded="false"
+        aria-controls="mobile-sheet"
+        aria-label="Expand menu and status"
+      >
+        <span class="dock-grabber" aria-hidden="true"></span>
+        <span class="dock-chevron" aria-hidden="true">⌃</span>
+      </button>
+    </nav>
+
+    <!-- MOBILE SHEET SCRIM (ELEVATION 0, ONLY IN EXPANDED DETENT) -->
+    <div id="mobile-sheet-scrim" class="mobile-sheet-scrim hidden" aria-hidden="true"></div>
+
+    <!-- MOBILE 3-DETENT PROGRESSIVE DISCLOSURE SHEET -->
+    <section
+      id="mobile-sheet"
+      class="mobile-sheet hidden"
+      data-detent="collapsed"
+      aria-label="Status and Controls"
+      aria-hidden="true"
+    >
+      <div class="mobile-sheet-handle" id="mobile-sheet-handle" aria-hidden="true">
+        <span></span>
+      </div>
+      <div class="mobile-sheet-header">
+        <div class="mobile-sheet-heading">
+          <span class="hud-room" id="sheet-room">CUBICLE FARM</span>
+          <span class="hud-buff hidden" id="sheet-buff"></span>
+        </div>
+        <button
+          id="btn-sheet-close"
+          class="sheet-close-btn"
+          type="button"
+          aria-label="Collapse panel"
+        >▾</button>
+      </div>
+
+      <div class="mobile-sheet-body">
+        <div class="sheet-quest-card">
+          <div class="quest-eyebrow">ACTIVE OBJECTIVE</div>
+          <div class="quest-title" id="sheet-quest-title">Find Brenda &amp; Claim Your Cube</div>
+          <div class="quest-desc" id="sheet-quest-desc">Tap to walk or drag to steer. Tap highlighted items to interact.</div>
+        </div>
+
+        <div class="sheet-stats-grid">
+          <div class="stat-pill">
+            <span class="stat-label">BW</span>
+            <div class="bar-track"><div class="bar-fill bar-energy" id="sheet-bar-bandwidth"></div></div>
+            <span class="stat-val" id="sheet-val-bandwidth">100</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">MOR</span>
+            <div class="bar-track"><div class="bar-fill bar-morale" id="sheet-bar-morale"></div></div>
+            <span class="stat-val" id="sheet-val-morale">85</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">STR</span>
+            <div class="bar-track"><div class="bar-fill bar-stress" id="sheet-bar-stress"></div></div>
+            <span class="stat-val" id="sheet-val-stress">10</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">CMF</span>
+            <div class="bar-track"><div class="bar-fill bar-comfort" id="sheet-bar-comfort"></div></div>
+            <span class="stat-val" id="sheet-val-comfort">95</span>
+          </div>
+          <div class="stat-pill kpi-pill">
+            <span class="stat-label">KPI</span>
+            <div class="bar-track"><div class="bar-fill bar-kpi" id="sheet-bar-kpi"></div></div>
+            <span class="stat-val" id="sheet-val-kpi">0/60</span>
+          </div>
+        </div>
+
+        <div class="sheet-quick-row">
+          <button class="sheet-action-btn" id="btn-sheet-handbook" type="button">📋 <span>Handbook</span></button>
+          <button class="sheet-action-btn" id="btn-sheet-briefcase" type="button">🎒 <span>Items</span></button>
+          <button class="sheet-action-btn" id="btn-sheet-audio" type="button">🔊 <span>Audio</span></button>
+        </div>
+
+        <div class="sheet-expanded-section">
+          <div class="sheet-meta-row">
+            <span class="meta-chip" id="sheet-title">Associate</span>
+            <span class="meta-chip rep-chip" id="sheet-rep">REP: 0</span>
+            <span class="meta-chip cash-chip" id="sheet-cash">$25</span>
+            <span class="meta-chip headcount-chip" id="sheet-headcount">STAFF: 18/18</span>
+          </div>
+
+          <div class="sheet-settings-group">
+            <div class="sheet-setting-row">
+              <span class="sheet-setting-label">Camera Zoom</span>
+              <div class="sheet-zoom-pair">
+                <button class="btn btn-ghost sheet-zoom-btn" id="btn-sheet-zoom-out" type="button" aria-label="Zoom out">−</button>
+                <button class="btn btn-ghost sheet-zoom-btn" id="btn-sheet-zoom-in" type="button" aria-label="Zoom in">+</button>
+              </div>
+            </div>
+            <div class="sheet-setting-row">
+              <span class="sheet-setting-label">Handedness</span>
+              <button class="btn btn-ghost sheet-toggle-btn" id="btn-sheet-handedness" type="button">Right</button>
+            </div>
+            <div class="sheet-setting-row">
+              <span class="sheet-setting-label">Joystick</span>
+              <button class="btn btn-ghost sheet-toggle-btn" id="btn-sheet-joystick-mode" type="button">Floating</button>
+            </div>
+            <div class="sheet-setting-row">
+              <span class="sheet-setting-label">Chrome Style</span>
+              <button class="btn btn-ghost sheet-toggle-btn" id="btn-sheet-transparency" type="button">Frosted</button>
+            </div>
+          </div>
+
+          <div class="sheet-footer-actions">
+            <button class="btn btn-success" id="btn-sheet-save" type="button">💾 Save Game</button>
+            <button class="btn btn-danger" id="btn-sheet-end-day" type="button">⚠️ Clock Out Early</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- TOAST NOTIFICATIONS -->
     <div id="toast-container"></div>
 
@@ -113,6 +267,6 @@
     <div id="modal-root" class="modal-root hidden"></div>
   </div>
 
-  <script type="module" src="/bizcorp/src/main.js"></script>
+  <script is:inline type="module" src="/bizcorp/bundle.js"></script>
 </body>
 </html>
