@@ -1,0 +1,23 @@
+---
+title: Ink Sled — Build & Deploy
+date: 2026-12-19
+summary: I built Ink Sled as a single-page HTML draw-and-ride game packaged with esbuild.
+tags:
+  - game
+  - canvas
+  - prototype
+---
+
+Ink Sled is a single-page HTML game built around a simple core loop: draw your path and ride it. The entire project compiles down to a self-contained `dist/index.html` file, making it trivial to embed and ship as a standalone static artifact.
+
+## Gameplay and Features
+
+- **Draw & Ride Mechanics:** Players draw custom terrain vectors directly onto the canvas, then pilot a sled along their freshly created lines.
+- **Single-Page Architecture:** Zero external asset dependencies or complex routing requirements at runtime; the whole experience lives in one self-contained HTML payload.
+
+## Technical Choices
+
+- **esbuild Bundling:** I added npm and esbuild bundling to cleanly compile and bundle the source assets for distribution.
+- **Static Pipeline:** The build output integrates directly with automated deployment flows, publishing straight to the site structure.
+
+[Play Ink Sled →](/ink-sled)
