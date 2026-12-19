@@ -157,6 +157,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "caa1a614544de0bbb8ec6001b9f5eff7a0607cac",
       "last_synced_at": "2026-12-19T17:42:44.824Z"
+    },
+    {
+      "slug": "rs-like",
+      "log_slug": "rs-like",
+      "title": "Rs Like",
+      "repo": "prophet-zopu/rs-like",
+      "site_path": "public/rs-like",
+      "astro_page": "src/pages/rs-like.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist/web",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "be1a8c7a362809da3cbaf58dd4c22d4268fbd050",
+      "last_synced_at": "2026-12-19T17:43:59.937Z"
     }
   ]
 }
