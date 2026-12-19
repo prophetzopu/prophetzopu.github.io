@@ -183,6 +183,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "8e27d0325b25d2d44e1221edd4756cf08e3aff8b",
       "last_synced_at": "2026-12-19T17:44:25.340Z"
+    },
+    {
+      "slug": "sports-fluency",
+      "log_slug": "sports-fluency",
+      "title": "Sports Fluency",
+      "repo": "prophet-zopu/sports-fluency",
+      "site_path": "public/sports-fluency",
+      "astro_page": "src/pages/sports-fluency.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "66cc56eae597ca7431486e8b17354c3a75eb6599",
+      "last_synced_at": "2026-12-19T17:58:13.690Z"
     }
   ]
 }
