@@ -1,0 +1,648 @@
+---
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Minimum Viable Potato: Escape the Fry-er</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style is:global>
+    :root {
+      --base-shadow: #1F242D;
+      --base-mid: #323945;
+      --base-lit: #4B5463;
+      --outline-tint: #141820;
+      --actor-light: #D1D8E2;
+      --accent-hazard: #E85D4A;
+      --accent-player: #38BDF8;
+      --accent-reward: #F5C451;
+      --hit-flash: #F4F7FB;
+      --panel-bg: rgba(20, 24, 32, 0.86);
+      --panel-border: rgba(156, 167, 184, 0.24);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--base-shadow);
+      color: var(--hit-flash);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    #game-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 30% 20%, #2A313D 0%, #1F242D 65%, #161A22 100%);
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* HUD */
+    #hud {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    .hud-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--hit-flash);
+      box-shadow: 0 6px 18px rgba(16, 20, 27, 0.35);
+    }
+
+    .hud-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #9CA7B8;
+      margin-right: 2px;
+    }
+
+    .hud-val {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .val-reward { color: var(--accent-reward); }
+    .val-player { color: var(--accent-player); }
+    .val-hazard { color: var(--accent-hazard); }
+
+    .hearts {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .heart-pip {
+      width: 12px;
+      height: 12px;
+      border-radius: 4px;
+      background: var(--accent-hazard);
+      border: 1.5px solid var(--outline-tint);
+      transform: rotate(45deg);
+      transition: transform 0.15s ease, opacity 0.2s ease, background-color 0.2s ease;
+    }
+
+    .heart-pip.lost {
+      background: #323945;
+      opacity: 0.45;
+      transform: rotate(45deg) scale(0.8);
+    }
+
+    .icon-btn {
+      appearance: none;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      color: var(--hit-flash);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+      box-shadow: 0 6px 18px rgba(16, 20, 27, 0.35);
+    }
+
+    .icon-btn:hover {
+      background: rgba(50, 57, 69, 0.92);
+      border-color: rgba(209, 216, 226, 0.45);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    .icon-btn.active {
+      border-color: var(--accent-player);
+      color: var(--accent-player);
+    }
+
+    /* Overlay Screens */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(16, 20, 27, 0.56);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 20;
+      padding: 16px;
+      transition: opacity 0.22s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: linear-gradient(165deg, rgba(39, 45, 56, 0.96) 0%, rgba(24, 29, 38, 0.98) 100%);
+      border: 1.5px solid rgba(156, 167, 184, 0.28);
+      border-radius: 22px;
+      padding: 26px 24px 22px;
+      box-shadow: 0 24px 60px rgba(16, 20, 27, 0.65);
+      text-align: center;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent-reward);
+      background: rgba(245, 196, 81, 0.12);
+      border: 1px solid rgba(245, 196, 81, 0.3);
+      border-radius: 999px;
+      padding: 4px 10px;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(28px, 5vw, 38px);
+      line-height: 1.05;
+      margin: 0 0 8px;
+      color: var(--hit-flash);
+      text-shadow: 0 3px 0 rgba(20, 24, 32, 0.7);
+    }
+
+    .subtitle {
+      font-size: 14px;
+      line-height: 1.48;
+      color: #B8C2D1;
+      margin: 0 0 18px;
+    }
+
+    .rules-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .rule-box {
+      background: rgba(20, 24, 32, 0.65);
+      border: 1px solid rgba(156, 167, 184, 0.16);
+      border-radius: 12px;
+      padding: 10px 8px;
+      font-size: 11px;
+      line-height: 1.3;
+      color: #CBD3DF;
+    }
+
+    .rule-box strong {
+      display: block;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 12.5px;
+      margin-bottom: 2px;
+    }
+
+    .c-player { color: var(--accent-player); }
+    .c-reward { color: var(--accent-reward); }
+    .c-hazard { color: var(--accent-hazard); }
+
+    .primary-btn {
+      appearance: none;
+      width: 100%;
+      border: 2px solid var(--outline-tint);
+      background: linear-gradient(180deg, #56CBF9 0%, #259ED6 100%);
+      color: #0E1824;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      padding: 12px 18px;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #165B7C, 0 12px 24px rgba(16, 20, 27, 0.45);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+    }
+
+    .primary-btn:hover {
+      filter: brightness(1.06);
+    }
+
+    .primary-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #165B7C, 0 6px 14px rgba(16, 20, 27, 0.45);
+    }
+
+    .key-hint {
+      margin-top: 12px;
+      font-size: 11.5px;
+      color: #8C97A8;
+    }
+
+    kbd {
+      display: inline-block;
+      background: rgba(50, 57, 69, 0.9);
+      border: 1px solid rgba(156, 167, 184, 0.35);
+      border-radius: 5px;
+      padding: 1px 5px;
+      font-family: 'Inter', monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--hit-flash);
+    }
+
+    /* End Stats */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 14px 0 18px;
+    }
+
+    .stat-card {
+      background: rgba(20, 24, 32, 0.7);
+      border: 1px solid rgba(156, 167, 184, 0.18);
+      border-radius: 12px;
+      padding: 10px;
+    }
+
+    .stat-card .lbl {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #8C97A8;
+    }
+
+    .stat-card .num {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    /* Mobile Touch Controls */
+    #touch-controls {
+      position: absolute;
+      bottom: 16px;
+      left: 16px;
+      right: 16px;
+      display: none;
+      align-items: flex-end;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 12;
+    }
+
+    .touch-pad {
+      display: grid;
+      grid-template-columns: repeat(3, 48px);
+      grid-template-rows: repeat(2, 48px);
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .touch-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      border: 1.5px solid rgba(156, 167, 184, 0.35);
+      background: rgba(20, 24, 32, 0.72);
+      color: var(--hit-flash);
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    .touch-btn:active, .touch-btn.pressed {
+      background: rgba(56, 189, 248, 0.32);
+      border-color: var(--accent-player);
+      color: var(--accent-player);
+    }
+
+    #dash-touch-btn {
+      width: 80px;
+      height: 80px;
+      border-radius: 999px;
+      border: 2px solid var(--accent-player);
+      background: rgba(20, 24, 32, 0.78);
+      color: var(--accent-player);
+      font-family: 'Fredoka', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      pointer-events: auto;
+      box-shadow: 0 8px 24px rgba(16, 20, 27, 0.5);
+    }
+
+    #dash-touch-btn:active {
+      background: rgba(56, 189, 248, 0.3);
+      transform: scale(0.94);
+    }
+
+    @media (pointer: coarse), (max-width: 760px) {
+      #touch-controls.active {
+        display: flex;
+      }
+    }
+
+    /* Sprite Atlas Inspector Modal */
+    #atlas-modal {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(16, 20, 27, 0.76);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      z-index: 30;
+      padding: 16px;
+    }
+
+    #atlas-modal.hidden {
+      display: none;
+    }
+
+    .atlas-panel {
+      width: 100%;
+      max-width: 720px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: #1B2029;
+      border: 1.5px solid rgba(156, 167, 184, 0.3);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 24px 64px rgba(16, 20, 27, 0.8);
+    }
+
+    .atlas-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 10px;
+    }
+
+    .atlas-header h2 {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 19px;
+      margin: 0;
+    }
+
+    #atlas-preview {
+      width: 100%;
+      height: auto;
+      border-radius: 12px;
+      border: 1px solid rgba(156, 167, 184, 0.25);
+      background:
+        linear-gradient(45deg, #252B36 25%, transparent 25%),
+        linear-gradient(-45deg, #252B36 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #252B36 75%),
+        linear-gradient(-45deg, transparent 75%, #252B36 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+      background-color: #1F242D;
+    }
+
+    .swatches {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .swatch {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      background: rgba(20, 24, 32, 0.8);
+      border: 1px solid rgba(156, 167, 184, 0.2);
+      border-radius: 8px;
+      padding: 4px 8px;
+      color: #CBD3DF;
+    }
+
+    .swatch-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 4px;
+      border: 1px solid #141820;
+    }
+
+    .atlas-meta {
+      margin-top: 10px;
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: #9CA7B8;
+    }
+
+    /* Title Preview Badge */
+    .rank-badge {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 14px;
+      color: var(--accent-reward);
+      background: rgba(245, 196, 81, 0.14);
+      border: 1px solid rgba(245, 196, 81, 0.35);
+      border-radius: 999px;
+      display: inline-block;
+      padding: 3px 12px;
+      margin-bottom: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="game-canvas" aria-label="Minimum Viable Potato game canvas"></canvas>
+
+    <!-- HUD -->
+    <div id="hud">
+      <div class="hud-group">
+        <div class="hud-pill" aria-live="polite">
+          <span class="hud-label">Saved</span>
+          <span id="hud-saved" class="hud-val val-reward">0</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">Score</span>
+          <span id="hud-score" class="hud-val">0</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">Wave</span>
+          <span id="hud-wave" class="hud-val val-player">1</span>
+        </div>
+        <div class="hud-pill" title="Potato Integrity">
+          <span class="hud-label">HP</span>
+          <span id="hud-hearts" class="hearts"></span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <button id="btn-atlas" class="icon-btn" type="button" title="Inspect 2x High-Res Sprite Sheet Atlas & Look-Dev">
+          <span>Atlas</span>
+        </button>
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Sound">
+          <span id="mute-label">SFX On</span>
+        </button>
+        <button id="btn-pause" class="icon-btn" type="button" title="Pause / Resume">
+          <span id="pause-label">Pause</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Touch Controls -->
+    <div id="touch-controls">
+      <div class="touch-pad" aria-label="Movement controls">
+        <div></div>
+        <button class="touch-btn" data-dir="up" type="button" aria-label="Move up">&#9650;</button>
+        <div></div>
+        <button class="touch-btn" data-dir="left" type="button" aria-label="Move left">&#9664;</button>
+        <button class="touch-btn" data-dir="down" type="button" aria-label="Move down">&#9660;</button>
+        <button class="touch-btn" data-dir="right" type="button" aria-label="Move right">&#9654;</button>
+      </div>
+      <button id="dash-touch-btn" type="button" aria-label="Dash roll">ROLL!</button>
+    </div>
+
+    <!-- Start Overlay -->
+    <div id="start-overlay" class="overlay">
+      <div class="card">
+        <div class="eyebrow">Late-Night Diner Breakout</div>
+        <h1>Minimum Viable Potato</h1>
+        <p class="subtitle">
+          The Fry-O-Matic is bubbling and everyone's losing their peels. Lead panicked, sentient taters to the <strong>Garden Chute</strong> before they become shoestring fries!
+        </p>
+        <div class="rules-strip">
+          <div class="rule-box">
+            <strong class="c-player">Lead Taters</strong>
+            Bump cute spuds to form a conga line, then exit the blue chute.
+          </div>
+          <div class="rule-box">
+            <strong class="c-reward">Grab Butter</strong>
+            Snag golden butter pats for slick speed &amp; juicy bonus points.
+          </div>
+          <div class="rule-box">
+            <strong class="c-hazard">Dodge Steel</strong>
+            Outroll Chef's fork, hot oil rings &amp; the crinkle cutter!
+          </div>
+        </div>
+        <button id="btn-start" class="primary-btn" type="button">Save the Spuds!</button>
+        <div class="key-hint">
+          Move: <kbd>WASD</kbd> / <kbd>Arrows</kbd> &nbsp;&middot;&nbsp; Roll Dash: <kbd>Space</kbd> &nbsp;&middot;&nbsp; Pause: <kbd>P</kbd>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="pause-overlay" class="overlay hidden">
+      <div class="card">
+        <div class="eyebrow">Kitchen Paused</div>
+        <h1>Catch Your Breath</h1>
+        <p class="subtitle">The oil is momentarily frozen in time. Your fellow tubers are quietly hyperventilating.</p>
+        <button id="btn-resume" class="primary-btn" type="button">Back to the Counter</button>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameover-overlay" class="overlay hidden">
+      <div class="card">
+        <div class="eyebrow">Crispy Tragedy</div>
+        <div id="end-rank" class="rank-badge">Raw Tuber</div>
+        <h1 id="end-title">Officially Golden Brown</h1>
+        <p id="end-quip" class="subtitle">You fought bravely against canola destiny. Tell the mashed potatoes you tried.</p>
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="lbl">Taters Saved</div>
+            <div id="end-saved" class="num val-reward">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="lbl">Final Score</div>
+            <div id="end-score" class="num">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="lbl">Best Combo</div>
+            <div id="end-combo" class="num val-player">x1</div>
+          </div>
+          <div class="stat-card">
+            <div class="lbl">Best Score</div>
+            <div id="end-best" class="num val-reward">0</div>
+          </div>
+        </div>
+        <button id="btn-restart" class="primary-btn" type="button">Re-Sprout &amp; Retry</button>
+      </div>
+    </div>
+
+    <!-- 2x High-Res Sprite Atlas & Look-Dev Inspector -->
+    <div id="atlas-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="atlas-title">
+      <div class="atlas-panel">
+        <div class="atlas-header">
+          <h2 id="atlas-title">2&times; Packed Sprite Sheet Atlas &amp; Look-Dev</h2>
+          <button id="btn-close-atlas" class="icon-btn" type="button">Close</button>
+        </div>
+        <canvas id="atlas-preview" width="1024" height="512"></canvas>
+        <div id="atlas-swatches" class="swatches"></div>
+        <div class="atlas-meta">
+          <strong>Pipeline Spec:</strong> 2&times; master frame resolution (128&times;128 px per cell &rarr; drawn at 64&times;64 px), 4 px edge-bleed extrusion, 4 px transparent padding, linear filtering, warm upper-left key light (<code>#FFF6E8</code>, 1.0&times;), cool lower-right fill bounce (<code>#6E8199</code>, 0.35&times;), crisp rim light (<code>#DCEBFF</code>, 0.45&times;), tinted slate contours &amp; shadows (<code>#141820</code>, zero pure <code>#000000</code> / <code>#FFFFFF</code>).
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script is:inline src="/minimum-viable-potato/bundle.js"></script>
+</body>
+</html>

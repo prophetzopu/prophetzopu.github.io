@@ -222,6 +222,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "f007ea202a4ff0764ef0333c1732ba33f85d4ac9",
       "last_synced_at": "2026-12-19T17:59:16.869Z"
+    },
+    {
+      "slug": "minimum-viable-potato",
+      "log_slug": "minimum-viable-potato",
+      "title": "Minimum Viable Potato",
+      "repo": "prophet-zopu/minimum-viable-potato",
+      "site_path": "public/minimum-viable-potato",
+      "astro_page": "src/pages/minimum-viable-potato.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "c6fdbad371cedd4b232e0511eab9e1293169e1ee",
+      "last_synced_at": "2026-12-19T17:59:39.778Z"
     }
   ]
 }
