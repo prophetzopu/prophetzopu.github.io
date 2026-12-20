@@ -1,7 +1,7 @@
 ---
 title: Flyborg 3D — Resonant Edition Build & Deploy
 date: 2026-12-10
-updated: 2026-12-18
+updated: 2026-12-20
 summary: A 3D reimagining of Flyborg — a neon fly-mech action prototype with sector-based progression, upgrades, and boss fights.
 tags:
   - game
@@ -20,8 +20,16 @@ It’s ambitious for a one-hour prototype — there’s a whole campaign/nexus s
 
 [Play Flyborg 3D →](/flyborg-3d)
 
-## Changelog
+<details class="changelog">
+<summary>Changelog</summary>
+
+<!-- release-note:site-latest@2b2f1c5 -->
+### site-latest (2b2f1c5, 2026-12-20)
+- 2b2f1c5 Add configurable FPS cap and fix desktop mouse aiming
+- 56226f4 build: bundle and minify JS with esbuild for CI obfuscation
 
 <!-- release-note:v1.0.5 -->
 ### v1.0.5 (2026-12-18)
 - 757fcab chore: fix release workflow python3 command and bump to v1.0.5
+
+</details>

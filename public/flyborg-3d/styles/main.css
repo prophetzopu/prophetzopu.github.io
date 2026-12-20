@@ -755,6 +755,11 @@ button:disabled {
   margin-top: 16px;
   padding-top: 14px;
   border-top: 1px solid var(--ui-border-subtle);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ui-gap-std);
 }
 
 .toggle-pill {
@@ -1125,7 +1130,7 @@ body.handed-left .dialogue-footer {
 
 .pause-toggles {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: var(--ui-gap-std);
 }
 
@@ -1487,10 +1492,6 @@ body.reduced-transparency .touch-stick-base {
 
   .pause-toggles {
     grid-template-columns: 1fr 1fr;
-  }
-
-  #btn-pause-fx {
-    grid-column: span 2;
   }
 
   body.touch-mode .hud-bottom-center {
