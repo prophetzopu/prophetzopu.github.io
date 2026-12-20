@@ -1,7 +1,7 @@
 ---
 title: Hearthcraft — Build & Deploy
 date: 2026-12-15
-updated: 2026-12-18
+updated: 2026-12-20
 summary: I built a physics-driven destruction and construction simulator featuring dynamic debris and multi-floor architecture.
 tags:
   - game-dev
@@ -24,9 +24,12 @@ Under the hood, I leaned heavily into high-performance web rendering and physics
 
 [Play Hearthcraft →](/hearthcraft)
 
-## Changelog
+<details class="changelog">
+<summary>Changelog</summary>
 
-
+<!-- release-note:site-latest@0fd7262 -->
+### site-latest (0fd7262, 2026-12-20)
+- 0fd7262 feat: add configurable frame rate limit (default 60 FPS)
 
 <!-- release-note:v0.2.3 -->
 ### v0.2.3 (2026-12-18)
@@ -47,3 +50,5 @@ Under the hood, I leaned heavily into high-performance web rendering and physics
 <!-- release-note:v0.2.0 -->
 ### v0.2.0 (2026-12-16)
 - d180dbf feat: fix bugs, add window/outlet/railing polish, physics drag, and Story Mode (v0.2.0)
+
+</details>
