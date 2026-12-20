@@ -274,6 +274,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "06023952c0e95174de628a779bbd7a15352362e9",
       "last_synced_at": "2026-12-19T18:35:50.608Z"
+    },
+    {
+      "slug": "heartrate-calculator",
+      "log_slug": "heartrate-calculator",
+      "title": "Heartrate Calculator",
+      "repo": "prophet-zopu/heartrate-calculator",
+      "site_path": "public/heartrate-calculator",
+      "astro_page": "src/pages/heartrate-calculator.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "35d41ab6ce4eb5f5faad26040459215fb572306e",
+      "last_synced_at": "2026-12-20T18:33:41.511Z"
     }
   ]
 }
