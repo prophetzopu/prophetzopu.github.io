@@ -117,6 +117,109 @@ jobs:
             exit 1
           fi
 
+      - name: Verify UTF-8 encoding & check for mojibake
+        env:
+          DIST_DIR: ${{ inputs.dist_dir }}
+        run: |
+          set -euo pipefail
+          node - "$DIST_DIR" <<'JS'
+          const fs = require('node:fs');
+          const path = require('node:path');
+
+          const SKIP_DIRS = new Set(['.git', 'node_modules', 'dist', 'dist-original', 'dist-vn', 'vendor', '.astro', '.vite', 'build', 'target']);
+          const SKIP_FILES = new Set(['package-lock.json', 'yarn.lock', 'pnpm-lock.yaml']);
+          const TEXT_EXTS = new Set([
+            '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs',
+            '.html', '.htm', '.css', '.scss',
+            '.json', '.md', '.yml', '.yaml', '.astro',
+            '.svg', '.txt', '.sh', '.ps1', '.py',
+            '.toml', '.xml', '.glsl', '.wgsl', '.vert', '.frag',
+            '.env', '.csv',
+          ]);
+          const SPECIAL_NAMES = new Set(['.gitignore', '.gitattributes', '.editorconfig']);
+          const MOJIBAKE_RE = new RegExp(
+            '(?:' +
+              '\\uFFFD' +
+              '|\\u00ef\\u00bb\\u00bf' +
+              '|\\u00c3\\u00af\\u00c2\\u00bb\\u00c2\\u00bf' +
+              '|\\u00f0\\u0178' +
+              '|\\u00e2[\\u20ac\\u2020\\u0153\\u0161\\u00ad\\u2014\\u2013\\u2030\\u02c6\\u201e\\u201a\\u0192\\u2026\\u2021\\u2039\\u0152\\u017d\\u2018\\u2019\\u201c\\u201d\\u2022\\u02dc\\u2122\\u203a\\u017e\\u00a0-\\u00bf]' +
+              '|\\u00c2[\\u00a0-\\u00bf]' +
+              '|\\u00c3[\\u0080-\\u00bf\\u20ac\\u201a\\u0192\\u201e\\u2026\\u2020\\u2021\\u02c6\\u2030\\u0160\\u2039\\u0152\\u017d\\u2018\\u2019\\u201c\\u201d\\u2022\\u2013\\u2014\\u02dc\\u2122\\u0161\\u203a\\u0153\\u017e\\u0178]' +
+            ')'
+          );
+
+          const decoder = new TextDecoder('utf-8', { fatal: true });
+          const problems = [];
+          let checked = 0;
+
+          function isBinary(buf) {
+            const len = Math.min(buf.length, 4096);
+            for (let i = 0; i < len; i++) if (buf[i] === 0) return true;
+            return false;
+          }
+
+          function checkFile(filePath, rel) {
+            const buf = fs.readFileSync(filePath);
+            if (isBinary(buf)) return;
+            checked++;
+            if (buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) {
+              problems.push(`${rel}: starts with UTF-8 BOM`);
+            }
+            let text;
+            try {
+              text = decoder.decode(buf);
+            } catch {
+              problems.push(`${rel}: invalid UTF-8 byte sequence`);
+              return;
+            }
+            const ext = path.extname(filePath).toLowerCase();
+            if (ext === '.html' || ext === '.htm') {
+              const head = text.slice(0, 2048).toLowerCase();
+              if ((head.includes('<!doctype html') || head.includes('<html')) && !head.includes('charset')) {
+                problems.push(`${rel}: missing <meta charset="UTF-8"> in <head>`);
+              }
+            }
+            const lines = text.split(/\r?\n/);
+            for (let i = 0; i < lines.length; i++) {
+              const m = lines[i].match(MOJIBAKE_RE);
+              if (m) {
+                problems.push(`${rel}:${i + 1}: possible mojibake ${JSON.stringify(m[0])} | ${lines[i].trim().slice(0, 120)}`);
+              }
+            }
+          }
+
+          function walk(dir, rootDir) {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const full = path.join(dir, entry.name);
+              const rel = path.relative(rootDir, full).replace(/\\/g, '/');
+              if (entry.isDirectory()) {
+                if (SKIP_DIRS.has(entry.name)) continue;
+                walk(full, rootDir);
+              } else if (entry.isFile() && !SKIP_FILES.has(entry.name)) {
+                const ext = path.extname(entry.name).toLowerCase();
+                if (SPECIAL_NAMES.has(entry.name) || TEXT_EXTS.has(ext)) {
+                  checkFile(full, rel);
+                }
+              }
+            }
+          }
+
+          const root = process.cwd();
+          walk(root, root);
+          const distIndex = path.resolve(root, process.argv[2], 'index.html');
+          if (fs.existsSync(distIndex)) {
+            checkFile(distIndex, path.relative(root, distIndex).replace(/\\/g, '/'));
+          }
+
+          if (problems.length > 0) {
+            for (const p of problems) console.error(`::error::${p}`);
+            console.error(`Encoding check failed (${problems.length} issue(s) across ${checked} files).`);
+            process.exit(1);
+          }
+          console.log(`Encoding check passed (${checked} files clean).`);
+          JS
+
       - name: Strip source maps
         env:
           DIST_DIR: ${{ inputs.dist_dir }}
@@ -135,6 +238,7 @@ jobs:
             npx --yes esbuild "$DIST_DIR/src/main.js" \
               --bundle \
               --minify \
+              --charset=ascii \
               --format=esm \
               --external:three \
               --external:three/* \
@@ -189,7 +293,7 @@ jobs:
           const bundlePath = path.join(distDir, 'bundle.js');
           fs.writeFileSync(bundlePath, best.body, 'utf8');
 
-          const args = ['--yes', 'esbuild', bundlePath, '--minify', `--outfile=${bundlePath}`, '--allow-overwrite'];
+          const args = ['--yes', 'esbuild', bundlePath, '--minify', '--charset=ascii', `--outfile=${bundlePath}`, '--allow-overwrite'];
           if (best.isModule) args.push('--format=esm');
           execFileSync('npx', args, { stdio: 'inherit' });
 

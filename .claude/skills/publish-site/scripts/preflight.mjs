@@ -15,6 +15,7 @@ Options:
   --skip-build    Skip the Astro build (validation + git status only)
   --no-validate   Skip log-entry validation
   --no-style-check  Skip the standalone-page scoped-style check
+  --no-encoding-check  Skip UTF-8 BOM and CP1252 mojibake check
   --strict        Make content warnings fail validation
   -h, --help      Show this help
 `;
@@ -27,6 +28,7 @@ try {
       'skip-build': { type: 'boolean' },
       'no-validate': { type: 'boolean' },
       'no-style-check': { type: 'boolean' },
+      'no-encoding-check': { type: 'boolean' },
       strict: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
     },
@@ -59,18 +61,67 @@ function capture(command, args) {
   return spawnSync(command, args, { cwd: root, encoding: 'utf8' });
 }
 
-function walkFiles(dir, extension) {
+function walkFiles(dir, extension = null) {
   const files = [];
   if (!existsSync(dir)) return files;
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
       files.push(...walkFiles(full, extension));
-    } else if (entry.isFile() && entry.name.endsWith(extension)) {
+    } else if (entry.isFile() && (!extension || entry.name.endsWith(extension))) {
       files.push(full);
     }
   }
   return files;
+}
+
+const ENCODING_TEXT_EXTS = new Set([
+  '.astro', '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs',
+  '.html', '.htm', '.css', '.scss', '.json', '.md', '.yml', '.yaml', '.svg', '.txt',
+]);
+
+// Patterns expressed via \uXXXX escapes so this script never triggers itself.
+const MOJIBAKE_RE = new RegExp(
+  '(?:' +
+    '\\uFFFD' +
+    '|\\u00ef\\u00bb\\u00bf' +
+    '|\\u00c3\\u00af\\u00c2\\u00bb\\u00c2\\u00bf' +
+    '|\\u00f0\\u0178' +
+    '|\\u00e2[\\u20ac\\u2020\\u0153\\u0161\\u00ad\\u2014\\u2013\\u2030\\u02c6\\u201e\\u201a\\u0192\\u2026\\u2021\\u2039\\u0152\\u017d\\u2018\\u2019\\u201c\\u201d\\u2022\\u02dc\\u2122\\u203a\\u017e\\u00a0-\\u00bf]' +
+    '|\\u00c2[\\u00a0-\\u00bf]' +
+    '|\\u00c3[\\u0080-\\u00bf\\u20ac\\u201a\\u0192\\u201e\\u2026\\u2020\\u2021\\u02c6\\u2030\\u0160\\u2039\\u0152\\u017d\\u2018\\u2019\\u201c\\u201d\\u2022\\u2013\\u2014\\u02dc\\u2122\\u0161\\u203a\\u0153\\u017e\\u0178]' +
+  ')'
+);
+
+function findEncodingIssues() {
+  const srcDir = path.join(root, 'src');
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  const problems = [];
+
+  for (const file of walkFiles(srcDir)) {
+    if (!ENCODING_TEXT_EXTS.has(path.extname(file).toLowerCase())) continue;
+    const rel = path.relative(root, file).replace(/\\/g, '/');
+    const buf = readFileSync(file);
+    if (buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) {
+      problems.push(`${rel}: starts with UTF-8 BOM`);
+    }
+    let text;
+    try {
+      text = decoder.decode(buf);
+    } catch {
+      problems.push(`${rel}: invalid UTF-8 byte sequence`);
+      continue;
+    }
+    const lines = text.split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      const m = lines[i].match(MOJIBAKE_RE);
+      if (m) {
+        problems.push(`${rel}:${i + 1}: possible mojibake ${JSON.stringify(m[0])}`);
+      }
+    }
+  }
+
+  return problems;
 }
 
 // Astro scopes plain <style> blocks by default. Standalone pages that build DOM
@@ -142,6 +193,21 @@ if (!parsed.values['no-style-check']) {
     failed = true;
   } else {
     console.log('  ✔ No scoped-style issues on standalone pages.\n');
+  }
+}
+
+if (!parsed.values['no-encoding-check']) {
+  console.log('Checking UTF-8 encoding & mojibake in src/...');
+  const encodingProblems = findEncodingIssues();
+  if (encodingProblems.length) {
+    console.error('✖ Encoding issue(s) found:');
+    for (const issue of encodingProblems) console.error(`    ${issue}`);
+    console.error('');
+    console.error('  Save files as UTF-8 without BOM (never rewrite with PowerShell 5.1 Get-Content/Set-Content).');
+    console.error('  To bypass temporarily, rerun with --no-encoding-check.\n');
+    failed = true;
+  } else {
+    console.log('  ✔ No UTF-8 BOM or mojibake issues found in src/.\n');
   }
 }
 
