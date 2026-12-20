@@ -1,0 +1,10 @@
+{
+  "name": "Project Morphoria",
+  "short_name": "Morphoria",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#0B0E17",
+  "theme_color": "#121620",
+  "description": "Stylized single-player cel-shaded evolution anthology from Tide-Pool to Galactic Core."
+}

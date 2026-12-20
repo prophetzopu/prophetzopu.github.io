@@ -287,6 +287,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "35d41ab6ce4eb5f5faad26040459215fb572306e",
       "last_synced_at": "2026-12-20T18:33:41.511Z"
+    },
+    {
+      "slug": "morphoria",
+      "log_slug": "morphoria",
+      "title": "Morphoria",
+      "repo": "prophet-zopu/morphoria",
+      "site_path": "public/morphoria",
+      "astro_page": "src/pages/morphoria.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "2f1fff3e509360885269bfded91e88e872d5ea42",
+      "last_synced_at": "2026-12-20T21:34:42.355Z"
     }
   ]
 }
