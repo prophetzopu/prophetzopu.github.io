@@ -27,6 +27,16 @@ Under the hood, I leaned heavily into high-performance web rendering and physics
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@2b546c8 -->
+### site-latest (2b546c8, 2026-12-21)
+- 2b546c8 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- cca0629 feat(ios): add bespoke app icon (public/icon.svg)
+- 29eb12a chore: add .antigravityignore
+- 8a28d79 ci: target tier-large self-hosted runner [skip ci]
+- 5acf444 fix: repair UTF-8 mojibake comment and normalize LF line endings
+- 0fd7262 feat: add configurable frame rate limit (default 60 FPS)
+
+
 <!-- release-note:site-latest@29eb12a -->
 ### site-latest (29eb12a, 2026-12-21)
 - 29eb12a chore: add .antigravityignore
