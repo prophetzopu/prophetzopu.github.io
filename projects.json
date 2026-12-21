@@ -103,8 +103,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "32b81ddebf04f2851f4ebde4db89ad2f7a2aca43",
-      "last_synced_at": "2026-12-21T12:37:24.384Z"
+      "last_release_sha": "dd3e60f93446d14b6a7feb01991597858772f594",
+      "last_synced_at": "2026-12-21T14:09:35.973Z"
     },
     {
       "slug": "proto-legend",

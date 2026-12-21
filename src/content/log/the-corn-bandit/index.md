@@ -19,6 +19,12 @@ Sneak through corn mazes, hide in tall stalks, toss pop-kernel distractions, sli
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@dd3e60f -->
+### site-latest (dd3e60f, 2026-12-21)
+- dd3e60f Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- 32b81dd feat(ios): add bespoke app icon (public/icon.svg)
+
+
 <!-- release-note:site-latest@32b81dd -->
 ### site-latest (32b81dd, 2026-12-21)
 - 32b81dd feat(ios): add bespoke app icon (public/icon.svg)
