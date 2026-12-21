@@ -1,7 +1,7 @@
 ---
 title: Heartrate Calculator
 date: 2026-12-20
-updated: 2026-12-20
+updated: 2026-12-21
 summary: I built a lightweight heartrate calculator to quickly compute target training zones and resting heartrates without bloated fitness apps.
 tags:
   - tool
@@ -20,6 +20,14 @@ Here is what went into the initial build:
 
 <details class="changelog">
 <summary>Changelog</summary>
+
+<!-- release-note:site-latest@7719d78 -->
+### site-latest (7719d78, 2026-12-21)
+- 7719d78 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- 36e9582 feat(ios): add bespoke app icon (public/icon.svg)
+- 711d455 chore: add .antigravityignore
+- f48643a chore: normalize LF line endings
+
 
 <!-- release-note:site-latest@f48643a -->
 ### site-latest (f48643a, 2026-12-20)

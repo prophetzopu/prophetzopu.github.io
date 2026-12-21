@@ -3,8 +3,8 @@
   "short_name": "Heart Rate",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#121A26",
-  "theme_color": "#121A26",
+  "background_color": "#121620",
+  "theme_color": "#121620",
   "icons": [
     {
       "src": "./icon-192.png",

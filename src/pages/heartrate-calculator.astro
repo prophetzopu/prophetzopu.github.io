@@ -2,141 +2,693 @@
 ---
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-handedness="right" data-reduced-transparency="false" data-reduced-motion="false" data-idle-recede="false">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#121620" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="HR Zones" />
   <title>Heart Rate Zone Calculator</title>
   <style is:global>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --border: #334155;
+      --ui-surface-base: rgba(18, 22, 32, 0.72);
+      --ui-surface-base-solid: #151924;
+      --ui-surface-control: rgba(31, 38, 54, 0.92);
+      --ui-surface-control-active: rgba(43, 52, 74, 0.96);
+      --ui-backdrop-scrim: rgba(10, 14, 24, 0.52);
+      --ui-border-subtle: rgba(220, 230, 255, 0.12);
+      --ui-border-highlight: rgba(244, 247, 255, 0.22);
+      --ui-text-primary: #F1F5FD;
+      --ui-text-muted: #A2B0C9;
+      --ui-text-on-accent: #0B1220;
+      --ui-accent-primary: #3B82F6;
+      --ui-accent-hover: #60A5FA;
+      --ui-semantic-success: #22C55E;
+      --ui-semantic-warning: #F59E0B;
+      --ui-semantic-hazard: #EF4444;
+      --ui-shadow-e1: inset 0 1px 0 rgba(244, 247, 255, 0.18), 0 4px 16px rgba(7, 10, 18, 0.36);
+      --ui-shadow-e2: inset 0 1px 0 rgba(244, 247, 255, 0.24), inset 0 -1px 0 rgba(7, 10, 18, 0.45), 0 6px 18px rgba(7, 10, 18, 0.44);
+      --ui-shadow-e3: inset 0 1px 0 rgba(244, 247, 255, 0.26), 0 16px 40px rgba(7, 10, 18, 0.58);
+      --ui-shadow-pressed: inset 0 2px 6px rgba(7, 10, 18, 0.55), 0 1px 4px rgba(7, 10, 18, 0.40);
+      --ui-backdrop-filter: blur(16px) saturate(135%);
+      --ui-scrim-blur: blur(4px);
+      --ui-radius-sheet: 20px;
+      --ui-radius-card: 16px;
+      --ui-radius-control: 12px;
+      --ui-radius-pill: 9999px;
+      --ui-press-ms: 60ms;
+      --ui-release-ms: 180ms;
+      --ui-release-curve: cubic-bezier(0.22, 1, 0.36, 1);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --vvh: 100dvh;
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body {
-      background: var(--bg);
-      color: var(--text);
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
       margin: 0;
-      padding: 2rem 1rem;
+      padding: 0;
+      border: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0B0E17;
+      color: var(--ui-text-primary);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overscroll-behavior: none;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    input, textarea, select, [data-allow-select="true"] {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    #app-shell {
+      position: fixed;
+      inset: 0;
+      width: 100dvw;
+      height: 100svh;
+      height: 100dvh;
+      height: var(--vvh, 100dvh);
+      overflow: hidden;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      background: radial-gradient(circle at 18% 0%, rgba(59, 130, 246, 0.14), transparent 52%);
+    }
+
+    .scroll-viewport {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      overflow-x: hidden;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      padding-top: calc(max(16px, var(--safe-top)) + 8px);
+      padding-right: calc(max(16px, var(--safe-right)));
+      padding-left: calc(max(16px, var(--safe-left)));
+      padding-bottom: calc(max(20px, var(--safe-bottom)) + 104px);
       display: flex;
       justify-content: center;
+      align-items: flex-start;
     }
+
     .container {
       width: 100%;
       max-width: 640px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 1.75rem;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+      background: var(--ui-surface-base);
+      backdrop-filter: var(--ui-backdrop-filter);
+      -webkit-backdrop-filter: var(--ui-backdrop-filter);
+      border: 1px solid var(--ui-border-subtle);
+      border-top-color: var(--ui-border-highlight);
+      border-radius: var(--ui-radius-card);
+      padding: 1.25rem;
+      box-shadow: var(--ui-shadow-e1);
+      outline: 1px solid rgba(11, 14, 23, 0.35);
     }
-    h1 { margin: 0 0 0.4rem; font-size: 1.5rem; }
-    p.subtitle { margin: 0 0 1.5rem; color: var(--muted); font-size: 0.95rem; }
+
+    h1 {
+      margin: 0 0 0.35rem;
+      font-size: 1.35rem;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+      color: var(--ui-text-primary);
+    }
+
+    p.subtitle {
+      margin: 0 0 1.25rem;
+      color: var(--ui-text-muted);
+      font-size: 0.9rem;
+      line-height: 1.4;
+    }
+
     .inputs {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 1rem;
-      margin-bottom: 1.5rem;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 0.85rem;
+      margin-bottom: 1.25rem;
     }
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.35rem; }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--ui-text-muted);
+      margin-bottom: 0.35rem;
+    }
+
     input, select {
       width: 100%;
-      padding: 0.65rem 0.75rem;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 1rem;
+      min-height: 48px;
+      padding: 0.65rem 0.8rem;
+      border-radius: var(--ui-radius-control);
+      border: 1px solid var(--ui-border-subtle);
+      border-top-color: var(--ui-border-highlight);
+      background: var(--ui-surface-control);
+      color: var(--ui-text-primary);
+      font-family: inherit;
+      font-size: max(16px, 1rem);
+      font-variant-numeric: tabular-nums;
+      box-shadow: var(--ui-shadow-e1);
+      transition: border-color var(--ui-release-ms) var(--ui-release-curve),
+        background-color var(--ui-release-ms) var(--ui-release-curve);
     }
+
+    input:focus, select:focus {
+      outline: 2px solid var(--ui-accent-primary);
+      outline-offset: 1px;
+      background: var(--ui-surface-control-active);
+    }
+
     .summary {
-      display: flex;
-      gap: 1rem;
-      background: rgba(56, 189, 248, 0.1);
-      border: 1px solid rgba(56, 189, 248, 0.3);
-      padding: 1rem;
-      border-radius: 10px;
-      margin-bottom: 1.5rem;
-      justify-content: space-around;
-      text-align: center;
-    }
-    .summary div span { display: block; font-size: 0.8rem; color: var(--muted); }
-    .summary div strong { font-size: 1.35rem; color: var(--accent); }
-    .zone {
-      border: 1px solid var(--border);
-      border-radius: 10px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.34);
+      border-top-color: var(--ui-border-highlight);
       padding: 0.9rem 1rem;
-      margin-bottom: 0.75rem;
+      border-radius: var(--ui-radius-control);
+      margin-bottom: 1.15rem;
+      text-align: center;
+      box-shadow: var(--ui-shadow-e1);
+    }
+
+    .summary div span {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--ui-text-muted);
+      margin-bottom: 0.2rem;
+    }
+
+    .summary div strong {
+      font-size: 1.25rem;
+      color: var(--ui-accent-hover);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .zone {
+      border: 1px solid var(--ui-border-subtle);
+      border-top-color: var(--ui-border-highlight);
+      background: var(--ui-surface-control);
+      border-radius: var(--ui-radius-control);
+      padding: 0.85rem 0.95rem;
+      margin-bottom: 0.65rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 1rem;
+      gap: 0.85rem;
+      box-shadow: var(--ui-shadow-e1);
     }
+
+    .zone:last-child {
+      margin-bottom: 0;
+    }
+
     .zone.highlight {
-      border-color: #22c55e;
-      background: rgba(34, 197, 94, 0.08);
+      border-color: rgba(34, 197, 94, 0.65);
+      background: rgba(34, 197, 94, 0.10);
     }
-    .zone-title { font-weight: 600; font-size: 1rem; }
-    .zone-desc { font-size: 0.85rem; color: var(--muted); margin-top: 0.2rem; }
-    .zone-bpm { font-weight: 700; font-size: 1.15rem; white-space: nowrap; }
+
+    .zone-meta {
+      min-width: 0;
+    }
+
+    .zone-title {
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--ui-text-primary);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .zone-desc {
+      font-size: 0.82rem;
+      color: var(--ui-text-muted);
+      margin-top: 0.22rem;
+      line-height: 1.35;
+    }
+
+    .zone-bpm {
+      font-weight: 700;
+      font-size: 1.08rem;
+      white-space: nowrap;
+      color: var(--ui-text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
     .badge {
       display: inline-block;
-      background: #22c55e;
+      background: var(--ui-semantic-success);
       color: #052e16;
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       font-weight: 700;
-      padding: 0.15rem 0.45rem;
-      border-radius: 4px;
-      margin-left: 0.4rem;
-      vertical-align: middle;
+      padding: 0.16rem 0.45rem;
+      border-radius: 6px;
+      letter-spacing: 0.02em;
+    }
+
+    /* Full-screen HUD wrapper */
+    .hud-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .thumb-dock {
+      position: fixed;
+      bottom: calc(max(20px, var(--safe-bottom)));
+      left: calc(max(16px, var(--safe-left)));
+      right: calc(max(16px, var(--safe-right)));
+      margin: 0 auto;
+      max-width: 640px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px;
+      border-radius: var(--ui-radius-pill);
+      background: var(--ui-surface-base);
+      backdrop-filter: var(--ui-backdrop-filter);
+      -webkit-backdrop-filter: var(--ui-backdrop-filter);
+      border: 1px solid var(--ui-border-subtle);
+      border-top-color: var(--ui-border-highlight);
+      box-shadow: var(--ui-shadow-e1);
+      outline: 1px solid rgba(11, 14, 23, 0.35);
+      pointer-events: auto;
+      transition: opacity 220ms ease;
+    }
+
+    [data-handedness="left"] .thumb-dock {
+      flex-direction: row-reverse;
+    }
+
+    [data-idle-recede="true"] [data-idle-target="true"] {
+      opacity: 0.40;
+    }
+
+    .ui-btn {
+      position: relative;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-width: 48px;
+      min-height: 48px;
+      padding: 0 16px;
+      border-radius: var(--ui-radius-control);
+      border: 1px solid var(--ui-border-subtle);
+      border-top-color: var(--ui-border-highlight);
+      background: var(--ui-surface-control);
+      color: var(--ui-text-primary);
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--ui-shadow-e2);
+      transition: transform var(--ui-release-ms) var(--ui-release-curve),
+        box-shadow var(--ui-press-ms) ease-out,
+        background-color var(--ui-release-ms) var(--ui-release-curve);
+    }
+
+    .ui-btn.is-active {
+      background: var(--ui-surface-control-active);
+      border-color: var(--ui-accent-primary);
+    }
+
+    .ui-btn-primary {
+      flex: 1 1 auto;
+      min-height: 56px;
+      border-radius: var(--ui-radius-pill);
+      background: var(--ui-accent-primary);
+      color: var(--ui-text-on-accent);
+      border-color: rgba(244, 247, 255, 0.28);
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .ui-btn-primary:hover {
+      background: var(--ui-accent-hover);
+    }
+
+    .ui-btn-icon {
+      min-width: 56px;
+      min-height: 56px;
+      border-radius: var(--ui-radius-pill);
+      padding: 0 14px;
+    }
+
+    .ui-btn-destructive {
+      border-color: rgba(239, 68, 68, 0.55);
+      color: #FCA5A5;
+      background: rgba(239, 68, 68, 0.14);
+    }
+
+    .ui-btn:active,
+    .ui-btn.is-pressed {
+      transform: translateY(1px) scale(0.95);
+      box-shadow: var(--ui-shadow-pressed);
+      transition-duration: var(--ui-press-ms);
+    }
+
+    .ui-ripple {
+      position: absolute;
+      width: 140px;
+      height: 140px;
+      margin-left: -70px;
+      margin-top: -70px;
+      border-radius: 9999px;
+      background: rgba(244, 247, 255, 0.16);
+      pointer-events: none;
+      transform: scale(0.15);
+      animation: ui-ripple-anim 260ms ease-out forwards;
+    }
+
+    @keyframes ui-ripple-anim {
+      to {
+        transform: scale(1.6);
+        opacity: 0;
+      }
+    }
+
+    /* Collapsible Options Bottom Sheet */
+    .sheet-scrim {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: var(--ui-backdrop-scrim);
+      backdrop-filter: var(--ui-scrim-blur);
+      -webkit-backdrop-filter: var(--ui-scrim-blur);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 200ms ease;
+    }
+
+    .sheet-scrim.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .options-sheet {
+      position: fixed;
+      left: calc(max(12px, var(--safe-left)));
+      right: calc(max(12px, var(--safe-right)));
+      bottom: calc(max(20px, var(--safe-bottom)));
+      margin: 0 auto;
+      max-width: 640px;
+      z-index: 35;
+      background: var(--ui-surface-base);
+      backdrop-filter: var(--ui-backdrop-filter);
+      -webkit-backdrop-filter: var(--ui-backdrop-filter);
+      border: 1px solid var(--ui-border-subtle);
+      border-top-color: var(--ui-border-highlight);
+      border-radius: var(--ui-radius-sheet);
+      box-shadow: var(--ui-shadow-e3);
+      padding: 16px;
+      pointer-events: auto;
+      transform: translateY(0);
+      transition: transform 240ms var(--ui-release-curve), opacity 180ms ease;
+    }
+
+    .options-sheet[data-panel-state="collapsed"] {
+      display: none;
+    }
+
+    .options-sheet[data-panel-state="peek"] {
+      max-height: 160px;
+      overflow: hidden;
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .sheet-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--ui-text-primary);
+    }
+
+    .sheet-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .sheet-row-destructive {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--ui-border-subtle);
+      display: flex;
+      gap: 12px;
+    }
+
+    .sheet-row .ui-btn,
+    .sheet-row-destructive .ui-btn {
+      flex: 1 1 120px;
+    }
+
+    /* Mobile-safe wrapping toast */
+    .toast-banner {
+      position: fixed;
+      top: calc(max(16px, var(--safe-top)) + 8px);
+      left: 50%;
+      transform: translate(-50%, -12px);
+      z-index: 40;
+      width: max-content;
+      max-width: calc(100vw - 24px);
+      white-space: normal;
+      text-align: center;
+      padding: 10px 16px;
+      border-radius: var(--ui-radius-pill);
+      background: var(--ui-surface-base);
+      backdrop-filter: var(--ui-backdrop-filter);
+      -webkit-backdrop-filter: var(--ui-backdrop-filter);
+      border: 1px solid var(--ui-border-subtle);
+      border-top-color: var(--ui-border-highlight);
+      color: var(--ui-text-primary);
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: var(--ui-shadow-e3);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease, transform 200ms var(--ui-release-curve);
+    }
+
+    .toast-banner.is-visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* Reduced transparency fallback */
+    @media (prefers-reduced-transparency: reduce) {
+      :root {
+        --ui-surface-base: #151924;
+        --ui-border-subtle: rgba(220, 230, 255, 0.20);
+        --ui-backdrop-filter: none;
+        --ui-scrim-blur: none;
+      }
+      .container, .thumb-dock, .options-sheet, .toast-banner, .sheet-scrim {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+      }
+    }
+
+    [data-reduced-transparency="true"] .container,
+    [data-reduced-transparency="true"] .thumb-dock,
+    [data-reduced-transparency="true"] .options-sheet,
+    [data-reduced-transparency="true"] .toast-banner,
+    [data-reduced-transparency="true"] .sheet-scrim {
+      background-color: #151924;
+      border-color: rgba(220, 230, 255, 0.20);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+
+    /* Reduced motion fallback */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 80ms !important;
+        transition-duration: 80ms !important;
+      }
+      .ui-btn:active,
+      .ui-btn.is-pressed {
+        transform: none;
+      }
+    }
+
+    [data-reduced-motion="true"] .ui-btn:active,
+    [data-reduced-motion="true"] .ui-btn.is-pressed {
+      transform: none;
+      transition-duration: 80ms;
     }
   </style>
   <link rel="apple-touch-icon" sizes="180x180" href="/heartrate-calculator/apple-touch-icon.png" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="Heart Rate" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="/heartrate-calculator/manifest.webmanifest" />
 </head>
 <body>
-  <div class="container">
-    <h1>Heart Rate Zone Calculator</h1>
-    <p class="subtitle">Calculate training zones using Standard (% Max HR) or Karvonen (Heart Rate Reserve).</p>
+  <div id="app-shell">
+    <main class="scroll-viewport" aria-label="Heart Rate Zone Calculator">
+      <section class="container">
+        <h1>Heart Rate Zone Calculator</h1>
+        <p class="subtitle">Calculate training zones using Standard (% Max HR) or Karvonen (Heart Rate Reserve).</p>
 
-    <div class="inputs">
-      <div>
-        <label for="age">Age (years)</label>
-        <input type="number" id="age" value="36" min="10" max="110" />
-      </div>
-      <div>
-        <label for="rhr">Resting Heart Rate (optional)</label>
-        <input type="number" id="rhr" placeholder="e.g. 65" min="30" max="120" />
-      </div>
-      <div>
-        <label for="formula">Max HR Formula</label>
-        <select id="formula">
-          <option value="fox">Standard (220 − Age)</option>
-          <option value="tanaka">Tanaka (208 − 0.7 × Age)</option>
-        </select>
-      </div>
-    </div>
+        <div class="inputs">
+          <div>
+            <label for="age">Age (years)</label>
+            <input type="number" id="age" value="36" min="10" max="110" inputmode="numeric" />
+          </div>
+          <div>
+            <label for="rhr">Resting Heart Rate (optional)</label>
+            <input type="number" id="rhr" placeholder="e.g. 65" min="30" max="120" inputmode="numeric" />
+          </div>
+          <div>
+            <label for="formula">Max HR Formula</label>
+            <select id="formula">
+              <option value="fox">Standard (220 &#8722; Age)</option>
+              <option value="tanaka">Tanaka (208 &#8722; 0.7 &#215; Age)</option>
+            </select>
+          </div>
+        </div>
 
-    <div class="summary">
-      <div>
-        <span>Estimated Max HR</span>
-        <strong id="maxHrDisplay">184 bpm</strong>
-      </div>
-      <div>
-        <span>Calculation Method</span>
-        <strong id="methodDisplay">% of Max HR</strong>
-      </div>
-    </div>
+        <div class="summary">
+          <div>
+            <span>Estimated Max HR</span>
+            <strong id="maxHrDisplay" data-allow-select="true">184 bpm</strong>
+          </div>
+          <div>
+            <span>Calculation Method</span>
+            <strong id="methodDisplay">% of Max HR</strong>
+          </div>
+        </div>
 
-    <div id="zonesList"></div>
+        <div id="zonesList" aria-live="polite"></div>
+      </section>
+    </main>
   </div>
 
-  <script is:inline src="/heartrate-calculator/bundle.js"></script>
+  <div class="hud-layer">
+    <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
+
+    <div class="thumb-dock" data-ui-hud="true" data-idle-target="true">
+      <button
+        type="button"
+        id="optionsToggleBtn"
+        class="ui-btn ui-btn-icon"
+        data-ui-interactive="true"
+        aria-expanded="false"
+        aria-controls="optionsSheet"
+        aria-label="Open display and reset options"
+      >
+        Options
+      </button>
+      <button
+        type="button"
+        id="copyZonesBtn"
+        class="ui-btn ui-btn-primary"
+        data-ui-interactive="true"
+      >
+        Copy Zones
+      </button>
+    </div>
+  </div>
+
+  <div id="sheetScrim" class="sheet-scrim" aria-hidden="true"></div>
+  <aside
+    id="optionsSheet"
+    class="options-sheet"
+    data-panel-state="collapsed"
+    aria-hidden="true"
+    aria-label="Calculator options"
+  >
+    <div class="sheet-header">
+      <h2 class="sheet-title">Display &amp; Controls</h2>
+      <button
+        type="button"
+        id="closeSheetBtn"
+        class="ui-btn"
+        data-ui-interactive="true"
+        aria-label="Close options"
+      >
+        Done
+      </button>
+    </div>
+
+    <div class="sheet-row" role="group" aria-label="Thumb handedness">
+      <button
+        type="button"
+        id="handRightBtn"
+        class="ui-btn is-active"
+        data-ui-interactive="true"
+        aria-pressed="true"
+      >
+        Right-Handed
+      </button>
+      <button
+        type="button"
+        id="handLeftBtn"
+        class="ui-btn"
+        data-ui-interactive="true"
+        aria-pressed="false"
+      >
+        Left-Handed
+      </button>
+    </div>
+
+    <div class="sheet-row">
+      <button
+        type="button"
+        id="reducedTransBtn"
+        class="ui-btn"
+        data-ui-interactive="true"
+        aria-pressed="false"
+      >
+        Solid Glass: Off
+      </button>
+    </div>
+
+    <div class="sheet-row-destructive">
+      <button
+        type="button"
+        id="resetDefaultsBtn"
+        class="ui-btn ui-btn-destructive"
+        data-ui-interactive="true"
+        data-ui-destructive="true"
+      >
+        &#9888; Reset Inputs
+      </button>
+    </div>
+  </aside>
+
+  <script is:inline type="module" src="/heartrate-calculator/bundle.js"></script>
 </body>
 </html>
