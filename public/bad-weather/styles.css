@@ -66,30 +66,42 @@
   --ui-noise-url: none;
 }
 
-* {
+*, *::before, *::after {
   box-sizing: border-box;
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
 
+input, textarea, select {
+  user-select: text;
+  -webkit-user-select: text;
+  font-size: max(16px, 1rem);
+}
+
 html, body {
   margin: 0;
   padding: 0;
+  border: 0;
   width: 100%;
-  height: 100dvh;
+  height: 100%;
   overflow: hidden;
   overscroll-behavior: none;
   -webkit-touch-callout: none;
-  background: var(--ui-surface-base-solid);
+  background-color: #0B0E17;
   font-family: var(--ui-font-family);
   color: var(--ui-text-primary);
 }
 
 #game-canvas {
+  position: fixed;
+  inset: 0;
   display: block;
-  width: 100vw;
+  width: 100dvw;
+  height: 100svh;
   height: 100dvh;
+  height: var(--vvh, 100dvh);
+  overflow: hidden;
   cursor: crosshair;
   touch-action: none;
 }
@@ -424,7 +436,10 @@ button:active:not(.on-cooldown):not(:disabled) {
   box-shadow: var(--ui-shadow-3);
   pointer-events: none;
   z-index: 12;
-  white-space: nowrap;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  white-space: normal;
+  text-align: center;
 }
 
 /* Thumb-Zone Corner FABs (Elevation 2) */
@@ -637,6 +652,7 @@ body.touch-ui .dock-hint-touch {
   justify-content: center;
   font-size: 16px;
   font-weight: 900;
+  font-variant-numeric: tabular-nums;
   color: var(--ui-text-primary);
   text-shadow: var(--ui-text-shadow);
 }
@@ -654,7 +670,9 @@ body.touch-ui .dock-hint-touch {
   z-index: 20;
   padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   overflow-y: auto;
+  overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
 }
 
 .title-panel,
@@ -1010,7 +1028,9 @@ h2 {
     top: 138px;
     font-size: 14px;
     padding: 8px 16px;
-    max-width: 90vw;
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    white-space: normal;
     text-align: center;
   }
 
@@ -1230,6 +1250,13 @@ h2 {
   }
 }
 
+:root[data-reduced-transparency="true"] .hud-card,
+:root[data-reduced-transparency="true"] .power-tray,
+:root[data-reduced-transparency="true"] .dock-hint,
+:root[data-reduced-transparency="true"] .dock-hint-touch,
+:root[data-reduced-transparency="true"] .title-panel,
+:root[data-reduced-transparency="true"] .modal-panel,
+:root[data-reduced-transparency="true"] #synergy-toast,
 body.reduced-transparency .hud-card,
 body.reduced-transparency .power-tray,
 body.reduced-transparency .dock-hint,
@@ -1241,6 +1268,36 @@ body.reduced-transparency #synergy-toast {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   border-color: var(--ui-border-subtle-solid);
+}
+
+/* Idle Recede State (Dims non-essential chrome to 40% during passive play) */
+#hud-top .hud-card,
+.dock-hint,
+.dock-hint-touch,
+.touch-rebuild-btn {
+  transition: opacity 240ms ease;
+}
+
+:root[data-idle-recede="true"] #hud-top .hud-card,
+:root[data-idle-recede="true"] .dock-hint,
+:root[data-idle-recede="true"] .dock-hint-touch,
+:root[data-idle-recede="true"] .touch-rebuild-btn {
+  opacity: 0.40;
+}
+
+:root[data-idle-recede="true"] #hud-top .hud-card:hover,
+:root[data-idle-recede="true"] #hud-top .hud-card:focus-within,
+:root[data-idle-recede="true"] .touch-rebuild-btn:hover {
+  opacity: 1;
+}
+
+/* Panel Peek State for Debug / Bottom Sheet Detent */
+:root[data-panel-state="peek"] #hud-menu-sheet .sheet-panel {
+  max-height: 40dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
 }
 
 /* Reduced Motion Accessibility */
