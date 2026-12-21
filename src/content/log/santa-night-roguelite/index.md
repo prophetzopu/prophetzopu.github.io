@@ -1,6 +1,7 @@
 ---
 title: Santa Night Roguelite
 date: 2026-12-19
+updated: 2026-12-21
 summary: A campy single-page HTML roguelite where you play as Santa delivering chaos instead of cheer.
 tags:
   - game
@@ -17,3 +18,15 @@ Notable technical choices and features include:
 - **Lightweight bundling:** Uses an npm and esbuild pipeline to bundle and optimize the application source before deployment.
 
 [Play Santa Night Roguelite →](/santa-night-roguelite)
+
+<details class="changelog">
+<summary>Changelog</summary>
+
+<!-- release-note:site-latest@2425578 -->
+### site-latest (2425578, 2026-12-21)
+- 2425578 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- 97b7300 feat(ios): add bespoke app icon (public/icon.svg)
+- 9739db5 chore: add .antigravityignore
+- e96b505 chore: strip UTF-8 BOM and normalize LF in .gitignore and README
+
+</details>

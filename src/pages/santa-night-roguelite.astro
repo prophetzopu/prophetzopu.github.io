@@ -6,6 +6,10 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#121620" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <title>Silent Night, Loud Sleigh — Campy Santa Roguelite</title>
 <style is:global>
   :root {
@@ -24,43 +28,68 @@
     --ui-success: #22C55E;
     --ui-warning: #F59E0B;
     --ui-hazard: #EF4444;
+    --ui-semantic-success: #22C55E;
+    --ui-semantic-warning: #F59E0B;
+    --ui-semantic-hazard: #EF4444;
     --ui-reward: #F5C451;
     --ui-shadow-navy: #070A12;
+    --ui-shadow-e1: inset 0 1px 0 rgba(244, 247, 255, 0.18), 0 4px 16px rgba(7, 10, 18, 0.36);
+    --ui-shadow-e2: inset 0 1px 0 rgba(244, 247, 255, 0.24), inset 0 -1px 0 rgba(7, 10, 18, 0.45), 0 6px 18px rgba(7, 10, 18, 0.44);
+    --ui-shadow-e3: inset 0 1px 0 rgba(244, 247, 255, 0.26), 0 16px 40px rgba(7, 10, 18, 0.58);
+    --ui-shadow-pressed: inset 0 2px 6px rgba(7, 10, 18, 0.55), 0 1px 4px rgba(7, 10, 18, 0.40);
     --ui-scrim: rgba(10, 14, 24, 0.56);
     --ui-blur: 16px;
     --ui-radius-card: 16px;
     --ui-radius-sheet: 20px;
     --ui-radius-tool: 12px;
+    --ui-radius-control: 12px;
     --ui-radius-pill: 9999px;
     --safe-top: env(safe-area-inset-top, 0px);
     --safe-bottom: env(safe-area-inset-bottom, 0px);
     --safe-left: env(safe-area-inset-left, 0px);
     --safe-right: env(safe-area-inset-right, 0px);
+    --vvh: 100dvh;
   }
 
-  * {
+  *, *::before, *::after {
     box-sizing: border-box;
     -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
     user-select: none;
     -webkit-user-select: none;
+  }
+
+  input, textarea, [contenteditable="true"] {
+    user-select: text;
+    -webkit-user-select: text;
+    -webkit-touch-callout: default;
+  }
+
+  input, textarea, select {
+    font-size: max(16px, 1rem);
   }
 
   html, body {
     margin: 0;
     padding: 0;
+    border: 0;
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background: #141820;
+    overscroll-behavior: none;
+    background-color: #0B0E17;
     color: var(--ui-text-primary);
     font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     touch-action: none;
   }
 
   #game-root {
-    position: relative;
-    width: 100%;
-    height: 100%;
+    position: fixed;
+    inset: 0;
+    width: 100dvw;
+    height: 100svh;
+    height: 100dvh;
+    height: var(--vvh, 100dvh);
     overflow: hidden;
     background: #1F242D;
   }
@@ -81,6 +110,7 @@
     display: block;
     width: 100%;
     height: 100%;
+    touch-action: none;
   }
 
   /* Elevation 1 — Anchored Chrome */
@@ -102,17 +132,29 @@
       backdrop-filter: none !important;
       -webkit-backdrop-filter: none !important;
       background: var(--ui-surface-base-solid) !important;
-      border-color: rgba(220, 230, 255, 0.2) !important;
+      border-color: rgba(220, 230, 255, 0.20) !important;
     }
   }
 
   .reduced-transparency .glass-tray,
   .reduced-transparency .sheet-panel,
-  .reduced-transparency .modal-card {
+  .reduced-transparency .modal-card,
+  [data-reduced-transparency="true"] .glass-tray,
+  [data-reduced-transparency="true"] .sheet-panel,
+  [data-reduced-transparency="true"] .modal-card {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     background: var(--ui-surface-base-solid) !important;
-    border-color: rgba(220, 230, 255, 0.2) !important;
+    border-color: rgba(220, 230, 255, 0.20) !important;
+  }
+
+  [data-idle-recede="true"] #hud-top {
+    opacity: 0.40;
+    transition: opacity 240ms ease;
+  }
+  [data-idle-recede="true"] #hud-top:hover,
+  [data-idle-recede="true"] #hud-top:focus-within {
+    opacity: 1;
   }
 
   /* Elevation 2 — Pressable Hardware Plates */
@@ -281,7 +323,7 @@
   /* Bottom Thumb-Zone Controls */
   #hud-bottom {
     position: absolute;
-    bottom: calc(16px + var(--safe-bottom));
+    bottom: calc(20px + var(--safe-bottom));
     left: calc(16px + var(--safe-left));
     right: calc(16px + var(--safe-right));
     display: flex;
@@ -292,7 +334,8 @@
     gap: 12px;
   }
 
-  #hud-bottom.handed-left {
+  #hud-bottom.handed-left,
+  [data-handedness="left"] #hud-bottom {
     flex-direction: row-reverse;
   }
 
@@ -336,7 +379,8 @@
     gap: 10px;
   }
 
-  #hud-bottom.handed-left .action-cluster {
+  #hud-bottom.handed-left .action-cluster,
+  [data-handedness="left"] #hud-bottom .action-cluster {
     align-items: flex-start;
   }
 
@@ -348,7 +392,12 @@
     justify-content: flex-end;
   }
 
-  #hud-bottom.handed-left .action-row {
+  .action-row.primary-row {
+    gap: 12px;
+  }
+
+  #hud-bottom.handed-left .action-row,
+  [data-handedness="left"] #hud-bottom .action-row {
     justify-content: flex-start;
   }
 
@@ -399,7 +448,7 @@
   /* Context Hint Pill */
   #context-pill {
     position: absolute;
-    bottom: calc(150px + var(--safe-bottom));
+    bottom: calc(154px + var(--safe-bottom));
     left: 50%;
     transform: translateX(-50%);
     padding: 8px 14px;
@@ -409,10 +458,10 @@
     color: var(--ui-text-primary);
     z-index: 18;
     display: none;
-    white-space: nowrap;
-    max-width: calc(100% - 32px);
-    overflow: hidden;
-    text-overflow: ellipsis;
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    white-space: normal;
+    text-align: center;
     pointer-events: none;
   }
 
@@ -429,6 +478,10 @@
     font-size: 13px;
     font-weight: 600;
     z-index: 50;
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    white-space: normal;
+    text-align: center;
     opacity: 0;
     pointer-events: none;
     transition: opacity 180ms ease, transform 180ms ease;
@@ -462,8 +515,11 @@
 
   .modal-card {
     width: min(560px, 100%);
-    max-height: 90vh;
+    max-height: calc(var(--vvh, 100dvh) - 32px - var(--safe-top) - var(--safe-bottom));
     overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
     border-radius: var(--ui-radius-sheet);
     background: rgba(18, 22, 32, 0.90);
     backdrop-filter: blur(20px) saturate(135%);
@@ -477,8 +533,11 @@
 
   .sheet-panel {
     width: min(560px, 100%);
-    max-height: 78vh;
+    max-height: min(78dvh, calc(var(--vvh, 100dvh) * 0.78));
     overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
     border-radius: 20px 20px 0 0;
     background: rgba(18, 22, 32, 0.92);
     backdrop-filter: blur(20px) saturate(135%);
@@ -490,7 +549,11 @@
       0 -12px 36px rgba(7, 10, 18, 0.58);
     padding: 12px 18px calc(22px + var(--safe-bottom));
     transform: translateY(0);
-    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), max-height 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .sheet-panel.peek {
+    max-height: min(38dvh, calc(var(--vvh, 100dvh) * 0.38));
   }
 
   .sheet-handle {
@@ -663,13 +726,12 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .counter-jump, .shake, .hw-btn { animation: none !important; transition-duration: 80ms !important; }
+    .counter-jump, .shake, .ripple { animation: none !important; }
+    .hw-btn, .sheet-panel, .upgrade-card, #toast { transition-duration: 80ms !important; }
   }
 </style>
   <link rel="apple-touch-icon" sizes="180x180" href="/santa-night-roguelite/apple-touch-icon.png" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Silent Night," />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="/santa-night-roguelite/manifest.webmanifest" />
 </head>
 <body>
@@ -719,7 +781,7 @@
     <div class="hud-group">
       <button id="btn-mute" class="hw-btn icon-btn" aria-label="Toggle Sound" title="Mute / Unmute">🔊</button>
       <button id="btn-hand" class="hw-btn icon-btn" aria-label="Mirror Controls" title="Switch Left/Right Handed">⇆</button>
-      <button id="btn-pause" class="hw-btn icon-btn" aria-label="Pause Menu" title="Pause">⏸</button>
+      <button id="btn-pause" class="hw-btn icon-btn" aria-label="Pause Menu" aria-expanded="false" title="Pause">⏸</button>
     </div>
   </div>
 
@@ -748,7 +810,7 @@
 
     <div class="action-cluster">
       <div class="action-row">
-        <button id="btn-reindeer" class="hw-btn action-btn" title="Interact with Reindeer (R)">
+        <button id="btn-reindeer" class="hw-btn action-btn" aria-expanded="false" title="Interact with Reindeer (R)">
           <span class="glyph">🦌</span>
           <span id="reindeer-btn-label">Herd</span>
         </button>
@@ -768,7 +830,7 @@
           <span id="cd-dash" class="cd-tag">RDY</span>
         </button>
       </div>
-      <div class="action-row">
+      <div class="action-row primary-row">
         <button id="btn-coal" class="hw-btn hazard action-btn" title="Drop Coal / Judge Home (C)">
           <span class="glyph">🪨</span>
           <span>Coal</span>
@@ -807,7 +869,7 @@
       </p>
       <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
         <button id="btn-start" class="hw-btn reward" style="min-width:190px;font-size:16px;">▶ Launch Sleigh</button>
-        <button id="btn-how" class="hw-btn" style="min-height:56px;">Controls &amp; Tips</button>
+        <button id="btn-how" class="hw-btn" aria-expanded="false" style="min-height:56px;">Controls &amp; Tips</button>
       </div>
       <div id="how-panel" style="display:none;text-align:left;background:var(--ui-surface-control);border-radius:14px;padding:12px 14px;border:1px solid var(--ui-border-subtle);font-size:13px;color:var(--ui-text-muted);margin-top:8px;">
         <div style="margin-bottom:6px;"><strong style="color:#F1F5FD;">Fly:</strong> <span class="key-cap">WASD</span> / <span class="key-cap">Arrows</span> or bottom-left virtual stick.</div>
@@ -836,7 +898,7 @@
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <div>
           <h2 style="font-size:20px;margin:0;">🦌 Reindeer Herd</h2>
-          <div style="font-size:12px;color:#A2B0C9;">Bond Level: <strong id="rd-bond-val" style="color:#F5C451;">0</strong> &nbsp;|&nbsp; Carrots: <strong id="rd-carrot-val" style="color:#22C55E;">3</strong></div>
+          <div style="font-size:12px;color:#A2B0C9;font-variant-numeric:tabular-nums;">Bond Level: <strong id="rd-bond-val" style="color:#F5C451;">0</strong> &nbsp;|&nbsp; Carrots: <strong id="rd-carrot-val" style="color:#22C55E;">3</strong></div>
         </div>
         <button id="btn-close-reindeer" class="hw-btn icon-btn" aria-label="Close">✕</button>
       </div>

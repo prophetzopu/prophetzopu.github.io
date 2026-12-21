@@ -3,8 +3,8 @@
   "short_name": "Silent Night,",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#161A22",
-  "theme_color": "#161A22",
+  "background_color": "#121620",
+  "theme_color": "#121620",
   "icons": [
     {
       "src": "./icon-192.png",
