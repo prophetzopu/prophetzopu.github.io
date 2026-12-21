@@ -1,6 +1,7 @@
 ---
 title: Sports Fluency — Build & Deploy
 date: 2026-12-19
+updated: 2026-12-21
 summary: I built a single-page trivia application focused on sports terminology, concepts, and general sports IQ.
 tags:
   - site
@@ -17,3 +18,13 @@ I built Sports Fluency (originally imported as Sideline IQ) as a self-contained 
 - **Static Integration:** Published directly into the Slop Garden ecosystem for seamless routing and hosting.
 
 [Play Sports Fluency →](/sports-fluency)
+
+<details class="changelog">
+<summary>Changelog</summary>
+
+<!-- release-note:site-latest@40325fa -->
+### site-latest (40325fa, 2026-12-21)
+- 40325fa chore: add .antigravityignore
+- 51c8d61 chore: strip UTF-8 BOM and normalize LF in .gitignore and README
+
+</details>

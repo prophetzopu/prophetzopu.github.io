@@ -194,8 +194,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "66cc56eae597ca7431486e8b17354c3a75eb6599",
-      "last_synced_at": "2026-12-19T18:31:55.715Z"
+      "last_release_sha": "40325faaa131d8202583a8ae4ea674f7c57b8532",
+      "last_synced_at": "2026-12-21T04:25:56.213Z"
     },
     {
       "slug": "santa-night-roguelite",
