@@ -5,14 +5,19 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Real Time Battle Chess</title>
-    <script is:inline type="module" crossorigin src="/battle-chess/assets/index-kZi9v8GE.js"></script>
-    <link rel="stylesheet" crossorigin href="/battle-chess/assets/index-BRq2yc-V.css">
-    <link rel="apple-touch-icon" sizes="180x180" href="/battle-chess/apple-touch-icon.png" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#121620" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="Real Time" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>Real Time Battle Chess</title>
+    <script is:inline type="module" crossorigin src="/battle-chess/assets/index-njcv_ttx.js"></script>
+    <link rel="stylesheet" crossorigin href="/battle-chess/assets/index-Dej5NKNr.css">
+    <link rel="apple-touch-icon" sizes="180x180" href="/battle-chess/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Real Time" />
     <link rel="manifest" href="/battle-chess/manifest.webmanifest" />
   </head>
   <body>
@@ -20,7 +25,8 @@
       <main id="board-stage">
         <div id="pixi-host"></div>
       </main>
-      <aside id="hud-panel"></aside>
+      <div id="hud-overlay" class="hud-overlay" aria-label="Game controls"></div>
+      <aside id="hud-panel" data-panel-state="collapsed" aria-label="Tactical HUD"></aside>
     </div>
   </body>
 </html>

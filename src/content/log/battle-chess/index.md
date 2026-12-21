@@ -22,6 +22,13 @@ Here is what went into the implementation:
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@4166186 -->
+### site-latest (4166186, 2026-12-21)
+- 4166186 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- 1a64701 feat(ios): add bespoke app icon (public/icon.svg)
+- 2167a09 chore: add .antigravityignore
+
+
 <!-- release-note:site-latest@2167a09 -->
 ### site-latest (2167a09, 2026-12-21)
 - 2167a09 chore: add .antigravityignore
