@@ -32,6 +32,11 @@ The gameplay loop is built around risk management. Making noise alerts nearby pa
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@8de9420 -->
+### site-latest (8de9420, 2026-12-21)
+- 8de9420 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+
+
 <!-- release-note:site-latest@bc3d5d5 -->
 ### site-latest (bc3d5d5, 2026-12-21)
 - bc3d5d5 feat(ios): add bespoke app icon (public/icon.svg)
