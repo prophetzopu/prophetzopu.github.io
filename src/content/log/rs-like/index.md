@@ -22,6 +22,14 @@ This one was a fun stress test for how quickly an AI-assisted workflow can stand
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@f0d3f5d -->
+### site-latest (f0d3f5d, 2026-12-21)
+- f0d3f5d feat(ios): add bespoke app icon (public/icon.svg)
+- ca03727 chore: add .antigravityignore
+- 2a19256 ci: target tier-large self-hosted runner [skip ci]
+- c0d377e build: bundle and minify JS with esbuild for CI obfuscation
+
+
 <!-- release-note:site-latest@ca03727 -->
 ### site-latest (ca03727, 2026-12-21)
 - ca03727 chore: add .antigravityignore
