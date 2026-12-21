@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1B253A" />
+      <stop offset="100%" stop-color="#090D16" />
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="46%" r="66%">
+      <stop offset="0%" stop-color="#FACC15" stop-opacity="0.30" />
+      <stop offset="100%" stop-color="#FACC15" stop-opacity="0" />
+    </radialGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000000" flood-opacity="0.28" />
+    </filter>
+    
+      <linearGradient id="cob" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#FEF08A" />
+        <stop offset="100%" stop-color="#D97706" />
+      </linearGradient>
+      <linearGradient id="husk" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#4ADE80" />
+        <stop offset="100%" stop-color="#15803D" />
+      </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)" />
+  <rect width="1024" height="1024" fill="url(#glow)" />
+  <g filter="url(#sh)">
+    
+      <ellipse cx="512" cy="488" rx="146" ry="262" fill="url(#cob)" />
+      <path d="M366 430 Q512 406 658 430 L658 518 Q512 500 366 518 Z" fill="#111827" />
+      <circle cx="446" cy="466" r="28" fill="#FEF9C3" />
+      <circle cx="578" cy="466" r="28" fill="#FEF9C3" />
+      <path d="M366 544 C264 560 278 728 456 802 C486 734 452 630 366 544 Z" fill="url(#husk)" />
+      <path d="M658 544 C760 560 746 728 568 802 C538 734 572 630 658 544 Z" fill="url(#husk)" />
+  </g>
+</svg>

@@ -643,27 +643,41 @@ function sanitizeCustomSvgForSquare(svgText) {
   return { svg: out, bgColor };
 }
 
-function findCustomSource(dir, html, slug) {
-  // Note: skip already-auto-generated apple-touch-icon.png unless user passed custom source
-  const rasterCandidates = [
-    'app-icon.png',
-    'icon.png',
-    'apple-touch-icon-precomposed.png',
-  ];
-  for (const name of rasterCandidates) {
-    const p = path.join(dir, name);
-    if (fs.existsSync(p) && fs.statSync(p).isFile()) {
-      return { kind: 'raster', filePath: p };
+function findCustomSource(dir, html, slug, searchDirs = []) {
+  const dirs = [dir, ...searchDirs].filter(Boolean);
+  const uniqueDirs = [...new Set(dirs.map((d) => path.resolve(d)))];
+
+  // 1. Slug-specific override (supports monorepos like robot-butcher + robot-butcher-afterhours)
+  if (slug && slug !== 'slop-garden') {
+    for (const base of uniqueDirs) {
+      for (const ext of ['png', 'svg']) {
+        const p = path.join(base, `icon-${slug}.${ext}`);
+        if (fs.existsSync(p) && fs.statSync(p).isFile()) {
+          if (ext === 'png') return { kind: 'raster', filePath: p };
+          const svg = fs.readFileSync(p, 'utf8');
+          if (!isGenericTemplateSvg(svg)) return { kind: 'svg', ...sanitizeCustomSvgForSquare(svg) };
+        }
+      }
     }
   }
 
+  // 2. Standard custom icon files (skip apple-touch-icon.png so generated output is never treated as input)
+  const rasterCandidates = ['app-icon.png', 'icon.png', 'apple-touch-icon-precomposed.png'];
   const svgCandidates = ['app-icon.svg', 'icon.svg'];
-  for (const name of svgCandidates) {
-    const p = path.join(dir, name);
-    if (fs.existsSync(p) && fs.statSync(p).isFile()) {
-      const svg = fs.readFileSync(p, 'utf8');
-      if (!isGenericTemplateSvg(svg)) {
-        return { kind: 'svg', ...sanitizeCustomSvgForSquare(svg) };
+  for (const base of uniqueDirs) {
+    for (const name of rasterCandidates) {
+      const p = path.join(base, name);
+      if (fs.existsSync(p) && fs.statSync(p).isFile()) {
+        return { kind: 'raster', filePath: p };
+      }
+    }
+    for (const name of svgCandidates) {
+      const p = path.join(base, name);
+      if (fs.existsSync(p) && fs.statSync(p).isFile()) {
+        const svg = fs.readFileSync(p, 'utf8');
+        if (!isGenericTemplateSvg(svg)) {
+          return { kind: 'svg', ...sanitizeCustomSvgForSquare(svg) };
+        }
       }
     }
   }
@@ -1021,6 +1035,7 @@ function injectIosHeadTags(html, { appTitle, iconPrefix, manifestFilename }) {
 // ---------------------------------------------------------------------------
 async function processApp({
   assetDir,
+  searchDirs = [],
   htmlPath,
   iconPrefix,
   slug,
@@ -1053,7 +1068,7 @@ async function processApp({
   let palette = buildPaletteFromHints({ slug, themeColor, manifestBg, previewRgbSamples: null });
 
   if (needsRender) {
-    const customSource = findCustomSource(assetDir, html, slug);
+    const customSource = findCustomSource(assetDir, html, slug, searchDirs);
     const previewSamples =
       renderer === 'playwright'
         ? await samplePreviewWithPlaywright(browser, previewPath)
@@ -1218,6 +1233,7 @@ async function main() {
     const inferredSlug = args.slug || path.basename(process.cwd()).toLowerCase().replace(/[^a-z0-9-]+/g, '-');
     await processApp({
       assetDir: absDist,
+      searchDirs: [path.resolve('public'), process.cwd()],
       htmlPath: fs.existsSync(indexHtml) ? indexHtml : null,
       iconPrefix: './',
       slug: inferredSlug,

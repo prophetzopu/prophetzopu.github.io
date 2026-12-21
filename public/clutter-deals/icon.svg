@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#33241D" />
+      <stop offset="100%" stop-color="#140E0B" />
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="44%" r="66%">
+      <stop offset="0%" stop-color="#FB923C" stop-opacity="0.30" />
+      <stop offset="100%" stop-color="#FB923C" stop-opacity="0" />
+    </radialGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000000" flood-opacity="0.28" />
+    </filter>
+    
+      <linearGradient id="topF" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#FDE68A" />
+        <stop offset="100%" stop-color="#F59E0B" />
+      </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)" />
+  <rect width="1024" height="1024" fill="url(#glow)" />
+  <g filter="url(#sh)">
+    
+      <polygon points="512,216 786,368 512,518 238,368" fill="url(#topF)" />
+      <polygon points="238,368 512,518 512,806 238,654" fill="#EA580C" />
+      <polygon points="786,368 512,518 512,806 786,654" fill="#C2410C" />
+      <polygon points="446,252 578,324 578,370 446,298" fill="#FEF3C7" opacity="0.85" />
+      <path d="M512 518 L512 806" stroke="#140E0B" stroke-width="18" opacity="0.25" />
+  </g>
+</svg>

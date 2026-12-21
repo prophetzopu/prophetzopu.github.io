@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1A2B3D" />
+      <stop offset="100%" stop-color="#080E16" />
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="56%" r="66%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.30" />
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0" />
+    </radialGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000000" flood-opacity="0.28" />
+    </filter>
+    
+      <linearGradient id="cloud" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#F1F5F9" />
+        <stop offset="100%" stop-color="#94A3B8" />
+      </linearGradient>
+      <linearGradient id="bolt" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#FEF08A" />
+        <stop offset="100%" stop-color="#F59E0B" />
+      </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)" />
+  <rect width="1024" height="1024" fill="url(#glow)" />
+  <g filter="url(#sh)">
+    
+      <path d="M312 544 H712 C780 544 824 494 824 434 C824 374 776 326 716 322 C698 242 626 196 544 196 C462 196 394 248 372 320 C294 318 228 368 228 438 C228 500 264 544 312 544 Z" fill="url(#cloud)" />
+      <polygon points="564,468 418,676 520,676 462,846 664,598 552,598 624,468" fill="url(#bolt)" stroke="#080E16" stroke-width="18" stroke-linejoin="round" />
+  </g>
+</svg>
