@@ -1,10 +1,10 @@
 {
-  "name": "CLEAVER TO CLOVER: AFTERHOURS",
+  "name": "Robot Butcher: Afterhours",
   "short_name": "Afterhours",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#172120",
-  "theme_color": "#172120",
+  "background_color": "#121620",
+  "theme_color": "#121620",
   "icons": [
     {
       "src": "./icon-192.png",

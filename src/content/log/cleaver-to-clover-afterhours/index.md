@@ -20,6 +20,17 @@ Instead of the 3D single-file deli escape prototype, *Afterhours* leans into bra
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@7286dd2 -->
+### site-latest (7286dd2, 2026-12-21)
+- 7286dd2 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- 0aab482 feat(ios): add bespoke per-app icons for robot-butcher and afterhours
+- 488131a chore: add .antigravityignore
+- 975d217 chore: normalize LF line endings
+- 0957cc0 chore: untrack root node_modules and ignore it
+- e5f2b3f build: bundle and minify JS with esbuild for CI obfuscation
+- 4e32ca1 chore: verify rolling main release pipeline
+
+
 <!-- release-note:site-latest@488131a -->
 ### site-latest (488131a, 2026-12-21)
 - 488131a chore: add .antigravityignore

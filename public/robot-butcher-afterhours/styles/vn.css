@@ -66,7 +66,7 @@
   --ui-noise-bg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
 
   /* Story Scene Tokens (Stage / Accent only) */
-  --bg-page: #0a0c10;
+  --bg-page: #0B0E17;
   --accent: #3B82F6;
   --accent-alt: #A2B0C9;
   --stage-filter: grayscale(1) contrast(1.12);
@@ -114,9 +114,19 @@
   --vignette-color: rgba(20, 46, 20, 0.2);
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
+}
+
+input,
+textarea,
+select {
+  user-select: text;
+  -webkit-user-select: text;
+  font-size: max(16px, 1rem);
 }
 
 button {
@@ -131,25 +141,31 @@ button {
 }
 
 html,
-body,
-#root {
+body {
   margin: 0;
   padding: 0;
+  border: 0;
   width: 100%;
   height: 100%;
-  height: 100dvh;
   overflow: hidden;
   overscroll-behavior: none;
+  background-color: #0B0E17;
   background: var(--bg-page);
   color: var(--ui-text-primary);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
+#root,
 .vn-root {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  height: 100dvh;
+  position: fixed;
+  inset: 0;
+  width: 100dvw;
+  height: 100svh;
+  height: var(--vvh, 100dvh);
+  overflow: hidden;
   background: var(--bg-page);
   transition: background 0.5s ease;
 }
@@ -223,6 +239,7 @@ body,
   border: 1px solid var(--ui-border-subtle);
   background-color: var(--ui-surface-base);
   background-image: var(--ui-noise-bg);
+  -webkit-backdrop-filter: var(--ui-blur-glass);
   backdrop-filter: var(--ui-blur-glass);
   box-shadow: var(--ui-shadow-elev3);
   text-align: center;
@@ -238,6 +255,9 @@ body,
   justify-content: center;
   padding: calc(16px + env(safe-area-inset-top)) max(var(--ui-safe-edge), env(safe-area-inset-right)) max(var(--ui-safe-bottom), env(safe-area-inset-bottom)) max(var(--ui-safe-edge), env(safe-area-inset-left));
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
 }
 
 @media (min-width: 721px) {
@@ -268,6 +288,7 @@ body,
   width: min(680px, 100%);
   background-color: var(--ui-surface-base);
   background-image: var(--ui-noise-bg);
+  -webkit-backdrop-filter: var(--ui-blur-glass);
   backdrop-filter: var(--ui-blur-glass);
   border: 1px solid var(--ui-border-subtle);
   border-top-color: var(--ui-border-highlight);
@@ -277,6 +298,9 @@ body,
   text-align: center;
   max-height: 92dvh;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
 }
 
 .title-eyebrow {
@@ -511,10 +535,11 @@ button:disabled,
 
 /* Main In-Game Shell */
 .vn-shell {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  height: 100dvh;
+  position: fixed;
+  inset: 0;
+  width: 100dvw;
+  height: 100svh;
+  height: var(--vvh, 100dvh);
   overflow: hidden;
 }
 
@@ -552,6 +577,7 @@ button:disabled,
   padding: calc(8px + env(safe-area-inset-top)) max(var(--ui-safe-edge), env(safe-area-inset-right)) 8px max(var(--ui-safe-edge), env(safe-area-inset-left));
   background-color: var(--ui-surface-base);
   background-image: var(--ui-noise-bg);
+  -webkit-backdrop-filter: var(--ui-blur-glass);
   backdrop-filter: var(--ui-blur-glass);
   border-bottom: 1px solid var(--ui-border-subtle);
   box-shadow: var(--ui-shadow-elev1);
@@ -749,6 +775,7 @@ button:disabled,
   gap: 12px;
   background-color: var(--ui-surface-base);
   background-image: var(--ui-noise-bg);
+  -webkit-backdrop-filter: var(--ui-blur-glass);
   backdrop-filter: var(--ui-blur-glass);
   border: 1px solid var(--ui-border-subtle);
   border-top-color: var(--ui-border-highlight);
@@ -826,6 +853,7 @@ button:disabled,
   width: min(460px, 100%);
   background-color: var(--ui-surface-base);
   background-image: var(--ui-noise-bg);
+  -webkit-backdrop-filter: var(--ui-blur-glass);
   backdrop-filter: var(--ui-blur-glass);
   border: 1px solid var(--ui-border-subtle);
   border-radius: var(--ui-radius-card);
@@ -874,6 +902,7 @@ button:disabled,
 .inv-note-card {
   background-color: var(--ui-surface-base);
   background-image: var(--ui-noise-bg);
+  -webkit-backdrop-filter: var(--ui-blur-glass);
   backdrop-filter: var(--ui-blur-glass);
   border: 1px solid var(--ui-border-subtle);
   border-top-color: var(--ui-border-highlight);
@@ -881,6 +910,9 @@ button:disabled,
   padding: 12px 14px;
   max-height: 36dvh;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   box-shadow: var(--ui-shadow-elev3);
 }
 
@@ -950,6 +982,7 @@ button:disabled,
 .clue-toast {
   background-color: var(--ui-surface-base);
   background-image: var(--ui-noise-bg);
+  -webkit-backdrop-filter: var(--ui-blur-glass);
   backdrop-filter: var(--ui-blur-glass);
   border: 1px solid var(--ui-success);
   color: var(--ui-text-primary);
@@ -958,6 +991,10 @@ button:disabled,
   font-size: 13px;
   font-weight: 600;
   box-shadow: var(--ui-shadow-elev3);
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  white-space: normal;
+  text-align: center;
 }
 
 .choices-stack {
@@ -968,6 +1005,9 @@ button:disabled,
   max-height: 34dvh;
   overflow-y: auto;
   overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   padding: 2px 0;
 }
 
@@ -1023,6 +1063,7 @@ button:disabled,
   width: min(860px, 100%);
   background-color: var(--ui-surface-base);
   background-image: var(--ui-noise-bg);
+  -webkit-backdrop-filter: var(--ui-blur-glass);
   backdrop-filter: var(--ui-blur-glass);
   border: 1px solid var(--ui-border-subtle);
   border-top-color: var(--ui-border-highlight);
@@ -1128,7 +1169,8 @@ button:disabled,
     padding: 8px max(var(--ui-safe-edge), env(safe-area-inset-right)) max(var(--ui-safe-bottom), env(safe-area-inset-bottom)) max(var(--ui-safe-edge), env(safe-area-inset-left));
     background-color: var(--ui-surface-base);
     background-image: var(--ui-noise-bg);
-    backdrop-filter: var(--ui-blur-glass);
+    -webkit-backdrop-filter: var(--ui-blur-glass);
+  backdrop-filter: var(--ui-blur-glass);
     border-top: 1px solid var(--ui-border-highlight);
     box-shadow: var(--ui-shadow-elev1);
     flex-shrink: 0;
@@ -1196,6 +1238,7 @@ button:disabled,
   inset: 0;
   z-index: 45;
   background: var(--ui-scrim);
+  -webkit-backdrop-filter: var(--ui-blur-scrim);
   backdrop-filter: var(--ui-blur-scrim);
   display: flex;
   align-items: center;
@@ -1208,6 +1251,7 @@ button:disabled,
   max-height: 86dvh;
   background-color: var(--ui-surface-base);
   background-image: var(--ui-noise-bg);
+  -webkit-backdrop-filter: var(--ui-blur-glass);
   backdrop-filter: var(--ui-blur-glass);
   border: 1px solid var(--ui-border-subtle);
   border-top-color: var(--ui-border-highlight);
@@ -1217,6 +1261,9 @@ button:disabled,
   flex-direction: column;
   gap: 14px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   box-shadow: var(--ui-shadow-elev3);
 }
 
@@ -1246,7 +1293,8 @@ button:disabled,
 
   .modal-backdrop.is-peek {
     background: transparent;
-    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   }
 
   .bottom-sheet.is-dragging {
@@ -1384,6 +1432,9 @@ button:disabled,
   flex-direction: column;
   gap: var(--ui-gap-std);
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   max-height: 58dvh;
   padding-right: 4px;
 }
@@ -1499,8 +1550,12 @@ button:disabled,
   width: min(560px, 100%);
   max-height: 90dvh;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   background-color: var(--ui-surface-base);
   background-image: var(--ui-noise-bg);
+  -webkit-backdrop-filter: var(--ui-blur-glass);
   backdrop-filter: var(--ui-blur-glass);
   border: 1px solid var(--ui-border-subtle);
   border-top-color: var(--ui-border-highlight);
@@ -1569,6 +1624,7 @@ button:disabled,
   z-index: 55;
   background-color: var(--ui-surface-base);
   background-image: var(--ui-noise-bg);
+  -webkit-backdrop-filter: var(--ui-blur-glass);
   backdrop-filter: var(--ui-blur-glass);
   border: 1px solid var(--ui-success);
   color: var(--ui-text-primary);
@@ -1577,6 +1633,10 @@ button:disabled,
   font-size: 13px;
   font-weight: 600;
   box-shadow: var(--ui-shadow-elev3);
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  white-space: normal;
+  text-align: center;
 }
 
 /* Mobile & Handheld Responsive Adjustments */
@@ -1592,6 +1652,9 @@ button:disabled,
     min-height: 44px;
     max-height: 36dvh;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
   }
   .choice-key {
     display: none;
@@ -1607,6 +1670,9 @@ button:disabled,
   .mirror-gates-card {
     max-height: 42dvh;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
   }
   .ending-stats {
     grid-template-columns: repeat(2, 1fr);
@@ -1644,7 +1710,8 @@ button:disabled,
   .clue-toast,
   .status-banner,
   .boot-card {
-    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
     background-color: var(--ui-surface-base-solid) !important;
     border-color: var(--ui-border-subtle-solid) !important;
   }
@@ -1663,6 +1730,7 @@ button:disabled,
 :root[data-reduced-transparency='true'] .clue-toast,
 :root[data-reduced-transparency='true'] .status-banner,
 :root[data-reduced-transparency='true'] .boot-card {
+  -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   background-color: var(--ui-surface-base-solid) !important;
   border-color: var(--ui-border-subtle-solid) !important;
