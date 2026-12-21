@@ -1,6 +1,7 @@
 ---
 title: A RuneScape-Like Experience — Build & Deploy
 date: 2026-12-10
+updated: 2026-12-21
 summary: A tiny browser RPG prototype inspired by classic RuneScape, with point-and-click movement, skills, combat, and a small quest.
 tags:
   - game
@@ -17,3 +18,14 @@ It goes for the familiar loop in miniature: point-and-click around a 3D world, t
 This one was a fun stress test for how quickly an AI-assisted workflow can stand up a "big genre" slice: movement, UI panels, combat numbers, and a world that hangs together enough to click around in.
 
 [Play A RuneScape-Like Experience →](/rs-like)
+
+<details class="changelog">
+<summary>Changelog</summary>
+
+<!-- release-note:site-latest@ca03727 -->
+### site-latest (ca03727, 2026-12-21)
+- ca03727 chore: add .antigravityignore
+- 2a19256 ci: target tier-large self-hosted runner [skip ci]
+- c0d377e build: bundle and minify JS with esbuild for CI obfuscation
+
+</details>
