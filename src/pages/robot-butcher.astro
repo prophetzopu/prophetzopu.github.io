@@ -6,6 +6,10 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#121620" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="release-pipeline-check" content="2026-12-19" />
 <title>CLEAVER TO CLOVER — Extended Director's Cut</title>
 <style is:global>
@@ -62,16 +66,21 @@
     --ui-noise-bg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
   }
 
-  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+  *, *::before, *::after { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+  input, textarea, select { user-select: text; -webkit-user-select: text; font-size: max(16px, 1rem); }
   html, body {
-    margin: 0; padding: 0; width: 100%; height: 100%; height: 100dvh;
-    overflow: hidden; overscroll-behavior: none; background: #0a0a0c;
+    margin: 0; padding: 0; border: 0; width: 100%; height: 100%;
+    overflow: hidden; overscroll-behavior: none; background-color: #0B0E17;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
     color: var(--ui-text-primary);
   }
   button { position: relative; overflow: hidden; font-family: inherit; touch-action: manipulation; }
   .tabular-nums { font-variant-numeric: tabular-nums; }
-  #game-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #game-canvas {
+    position: fixed; inset: 0; display: block;
+    width: 100dvw; height: 100svh; height: var(--vvh, 100dvh);
+    overflow: hidden; touch-action: none;
+  }
 
   .ui-ripple {
     position: absolute; border-radius: 50%; background: rgba(244, 247, 255, 0.16);
@@ -97,7 +106,7 @@
   .panel {
     background-color: var(--ui-surface-base);
     background-image: var(--ui-noise-bg);
-    backdrop-filter: var(--ui-blur-glass);
+    -webkit-backdrop-filter: var(--ui-blur-glass); backdrop-filter: var(--ui-blur-glass);
     border: 1px solid var(--ui-border-subtle);
     border-top-color: var(--ui-border-highlight);
     border-radius: var(--ui-radius-card);
@@ -132,7 +141,7 @@
   .badge-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
   .badge {
     font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: var(--ui-radius-pill);
-    background-color: var(--ui-surface-base); backdrop-filter: var(--ui-blur-glass);
+    background-color: var(--ui-surface-base); -webkit-backdrop-filter: var(--ui-blur-glass); backdrop-filter: var(--ui-blur-glass);
     border: 1px solid var(--ui-border-subtle); color: var(--ui-text-primary);
     box-shadow: var(--ui-shadow-elev1); font-variant-numeric: tabular-nums;
   }
@@ -155,12 +164,13 @@
   #scanner-banner {
     align-self: center;
     background-color: var(--ui-surface-base); background-image: var(--ui-noise-bg);
-    backdrop-filter: var(--ui-blur-glass);
+    -webkit-backdrop-filter: var(--ui-blur-glass); backdrop-filter: var(--ui-blur-glass);
     border: 1px solid var(--ui-border-subtle); color: var(--ui-text-primary);
     padding: 6px 14px; border-radius: var(--ui-radius-pill);
     font-size: 12px; font-weight: 700; letter-spacing: 0.6px;
     pointer-events: none; display: none; text-align: center;
-    max-width: 100%; box-shadow: var(--ui-shadow-elev1);
+    width: max-content; max-width: calc(100vw - 24px); white-space: normal;
+    box-shadow: var(--ui-shadow-elev1);
   }
   #scanner-banner.alert {
     border-color: var(--ui-danger); color: #FCA5A5;
@@ -176,7 +186,7 @@
     position: fixed; bottom: calc(120px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
     width: min(320px, 86vw); min-height: var(--ui-primary-height);
     background-color: var(--ui-surface-base); background-image: var(--ui-noise-bg);
-    backdrop-filter: var(--ui-blur-glass);
+    -webkit-backdrop-filter: var(--ui-blur-glass); backdrop-filter: var(--ui-blur-glass);
     border: 1px solid var(--ui-border-subtle); border-top-color: var(--ui-border-highlight);
     border-radius: var(--ui-radius-card); padding: 12px 14px;
     display: none; z-index: 13; text-align: center; pointer-events: auto; cursor: pointer;
@@ -206,7 +216,7 @@
   #dialogue-box {
     width: min(700px, 94vw);
     background-color: var(--ui-surface-base); background-image: var(--ui-noise-bg);
-    backdrop-filter: var(--ui-blur-glass);
+    -webkit-backdrop-filter: var(--ui-blur-glass); backdrop-filter: var(--ui-blur-glass);
     border: 1px solid var(--ui-border-subtle); border-top-color: var(--ui-border-highlight);
     border-radius: var(--ui-radius-card); padding: 14px 16px;
     pointer-events: auto; display: none;
@@ -263,11 +273,11 @@
   .overlay-screen {
     position: fixed; inset: 0; z-index: 30;
     background: radial-gradient(circle at center, rgba(18, 22, 32, 0.78), rgba(10, 14, 24, 0.92));
-    backdrop-filter: var(--ui-blur-scrim);
+    -webkit-backdrop-filter: var(--ui-blur-scrim); backdrop-filter: var(--ui-blur-scrim);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     text-align: center;
     padding: calc(16px + env(safe-area-inset-top)) max(var(--ui-safe-edge), env(safe-area-inset-right)) max(var(--ui-safe-bottom), env(safe-area-inset-bottom)) max(var(--ui-safe-edge), env(safe-area-inset-left));
-    overflow-y: auto;
+    overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y;
   }
   .overlay-screen h1 {
     font-size: clamp(24px, 5vw, 46px); margin: 0 0 8px;
@@ -305,15 +315,16 @@
   /* Interactive Puzzle Modal & Chapter / Farm Shop Modal (Bottom Sheet on Mobile) */
   #puzzle-modal, #menu-modal {
     position: fixed; inset: 0; z-index: 29;
-    background: var(--ui-scrim); backdrop-filter: var(--ui-blur-scrim);
+    background: var(--ui-scrim); -webkit-backdrop-filter: var(--ui-blur-scrim); backdrop-filter: var(--ui-blur-scrim);
     display: none; align-items: center; justify-content: center;
     padding: calc(16px + env(safe-area-inset-top)) max(var(--ui-safe-edge), env(safe-area-inset-right)) max(var(--ui-safe-bottom), env(safe-area-inset-bottom)) max(var(--ui-safe-edge), env(safe-area-inset-left));
     overflow: hidden;
   }
   #puzzle-card, .menu-card {
     width: min(480px, 100%); max-height: 82dvh; overflow-y: auto;
+    overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y;
     background-color: var(--ui-surface-base); background-image: var(--ui-noise-bg);
-    backdrop-filter: var(--ui-blur-glass);
+    -webkit-backdrop-filter: var(--ui-blur-glass); backdrop-filter: var(--ui-blur-glass);
     border: 1px solid var(--ui-border-subtle); border-top-color: var(--ui-border-highlight);
     border-radius: var(--ui-radius-card); padding: 18px;
     text-align: center; box-shadow: var(--ui-shadow-elev3);
@@ -354,7 +365,7 @@
     align-self: center;
     width: min(360px, 85vw);
     background-color: var(--ui-surface-base); background-image: var(--ui-noise-bg);
-    backdrop-filter: var(--ui-blur-glass);
+    -webkit-backdrop-filter: var(--ui-blur-glass); backdrop-filter: var(--ui-blur-glass);
     border: 1px solid var(--ui-danger); border-radius: var(--ui-radius-card); padding: 8px 12px;
     display: none; text-align: center; box-shadow: var(--ui-shadow-elev1);
   }
@@ -374,7 +385,7 @@
   :root[data-handedness='left'] #touch-controls { flex-direction: row-reverse; }
   #joystick-zone {
     position: relative; width: 120px; height: 120px; border-radius: 50%;
-    background-color: var(--ui-surface-base); backdrop-filter: var(--ui-blur-glass);
+    background-color: var(--ui-surface-base); -webkit-backdrop-filter: var(--ui-blur-glass); backdrop-filter: var(--ui-blur-glass);
     border: 1px solid var(--ui-border-highlight);
     box-shadow: var(--ui-shadow-elev1);
     pointer-events: auto; touch-action: none;
@@ -434,7 +445,7 @@
   /* Solid Matte Fallback */
   @media (prefers-reduced-transparency: reduce) {
     .panel, .badge, #scanner-banner, #cut-bar-wrap, #dialogue-box, #puzzle-card, .menu-card, #meter-box, #joystick-zone {
-      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
       background-color: var(--ui-surface-base-solid) !important;
       border-color: var(--ui-border-subtle-solid) !important;
     }
@@ -448,9 +459,21 @@
   :root[data-reduced-transparency='true'] .menu-card,
   :root[data-reduced-transparency='true'] #meter-box,
   :root[data-reduced-transparency='true'] #joystick-zone {
-    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
     background-color: var(--ui-surface-base-solid) !important;
     border-color: var(--ui-border-subtle-solid) !important;
+  }
+
+  /* Idle Auto-Recede & Panel Detents */
+  :root[data-idle-recede='true'] .hud-top,
+  :root[data-idle-recede='true'] #scanner-banner,
+  :root[data-idle-recede='true'] #meter-box {
+    opacity: 0.40;
+    transition: opacity 240ms ease;
+  }
+  :root[data-panel-state='peek'] #menu-card {
+    height: 30dvh;
+    max-height: 35dvh;
   }
 
   /* Reduced Motion */
@@ -467,9 +490,7 @@
 }
 </script>
   <link rel="apple-touch-icon" sizes="180x180" href="/robot-butcher/apple-touch-icon.png" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Robot Butcher" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="/robot-butcher/manifest.webmanifest" />
 </head>
 <body>
@@ -479,7 +500,7 @@
   <div class="hud-top-wrap">
     <div class="hud-top">
       <div class="panel" id="objective-panel">
-        <div id="act-title">SHIFT 1: GRAYSCALE COMPLIANCE</div>
+        <div id="act-title" role="button" tabindex="0" aria-expanded="true">SHIFT 1: GRAYSCALE COMPLIANCE</div>
         <ul id="objective-list"></ul>
         <div id="order-ticket"></div>
       </div>
@@ -492,7 +513,7 @@
           <button class="mini-btn hide-mobile" id="btn-shader">🎨 SHADER: CEL-TOON</button>
           <button class="mini-btn hide-mobile" id="btn-music">🎵 MUSIC: ON</button>
           <button class="mini-btn" id="btn-mute">🔊 SFX: ON</button>
-          <button class="mini-btn" id="btn-chapters">☰ MENU</button>
+          <button class="mini-btn" id="btn-chapters" aria-expanded="false">☰ MENU</button>
         </div>
       </div>
     </div>
