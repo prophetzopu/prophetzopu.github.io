@@ -25,6 +25,14 @@ The fun bit is the elemental combo system: rain sets up chain lightning, fire pl
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@d940e28 -->
+### site-latest (d940e28, 2026-12-21)
+- d940e28 feat(ios): add bespoke app icon (public/icon.svg)
+- 846e610 chore: add .antigravityignore
+- 51da2a3 ci: target tier-large self-hosted runner [skip ci]
+- 36321a3 build: bundle and minify JS with esbuild for CI obfuscation
+
+
 <!-- release-note:site-latest@846e610 -->
 ### site-latest (846e610, 2026-12-21)
 - 846e610 chore: add .antigravityignore
