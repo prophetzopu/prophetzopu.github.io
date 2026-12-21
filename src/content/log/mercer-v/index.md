@@ -1,6 +1,7 @@
 ---
 title: Mercer V
 date: 2026-12-19
+updated: 2026-12-21
 summary: I built a prototype 3D look-dev rig and GLB loader called Mercer V for inspecting assets under blacklight conditions.
 tags:
   - threejs
@@ -19,3 +20,13 @@ The application is bundled using npm and esbuild, outputting a single-page HTML 
 - **Single-File Distribution:** Bundled cleanly via esbuild into `dist/index.html` for effortless deployment and zero external runtime dependencies.
 
 [Play Mercer V →](/mercer-v)
+
+<details class="changelog">
+<summary>Changelog</summary>
+
+<!-- release-note:site-latest@ac79d95 -->
+### site-latest (ac79d95, 2026-12-21)
+- ac79d95 chore: add .antigravityignore
+- ad9d946 chore: strip UTF-8 BOM and normalize LF in .gitignore and README
+
+</details>
