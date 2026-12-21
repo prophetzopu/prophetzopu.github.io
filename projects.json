@@ -49,10 +49,10 @@
       "site_path": "public/corpo",
       "astro_page": "src/pages/corpo.astro",
       "build_command": "npm run build",
-      "dist_dir": "dist",
-      "last_release_tag": "v2026.12.16-1e1dcff",
-      "last_release_sha": "1e1dcff85cddcb957465e966534a578e8ba308f7",
-      "last_synced_at": "2026-12-16T04:48:27.610Z"
+      "dist_dir": "client/dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "bc3d5d55be1404cacf2862e0eb82b17956aaa796",
+      "last_synced_at": "2026-12-21T12:38:55.341Z"
     },
     {
       "slug": "hearthcraft",
