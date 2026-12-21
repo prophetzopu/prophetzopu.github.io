@@ -1,10 +1,10 @@
 {
-  "name": "CLEAVER TO CLOVER",
-  "short_name": "Cleaver To Clover",
+  "name": "Robot Butcher",
+  "short_name": "Robot Butcher",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#161923",
-  "theme_color": "#161923",
+  "background_color": "#151923",
+  "theme_color": "#151923",
   "icons": [
     {
       "src": "./icon-192.png",

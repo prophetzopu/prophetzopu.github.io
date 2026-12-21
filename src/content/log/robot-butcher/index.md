@@ -1,7 +1,7 @@
 ---
 title: Robot Butcher
 date: 2026-12-10
-updated: 2026-12-20
+updated: 2026-12-21
 summary: A 3D story-driven stealth prototype about a deli robot who glitches, escapes the factory, and seeks a quieter life.
 tags:
   - game
@@ -18,6 +18,16 @@ Play through the escape arc: start as a "Happy Cleaver" unit doing grim deli wor
 
 <details class="changelog">
 <summary>Changelog</summary>
+
+<!-- release-note:site-latest@0aab482 -->
+### site-latest (0aab482, 2026-12-21)
+- 0aab482 feat(ios): add bespoke per-app icons for robot-butcher and afterhours
+- 488131a chore: add .antigravityignore
+- 975d217 chore: normalize LF line endings
+- 0957cc0 chore: untrack root node_modules and ignore it
+- e5f2b3f build: bundle and minify JS with esbuild for CI obfuscation
+- 4e32ca1 chore: verify rolling main release pipeline
+
 
 <!-- release-note:site-latest@975d217 -->
 ### site-latest (975d217, 2026-12-20)
