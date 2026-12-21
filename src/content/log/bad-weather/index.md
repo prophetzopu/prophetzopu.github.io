@@ -1,7 +1,7 @@
 ---
 title: Bad Weather — Build & Deploy
 date: 2026-12-10
-updated: 2026-12-17
+updated: 2026-12-21
 summary: A 3D storm-god sandbox where you pilot a storm cloud, chain elemental weather powers, and wreck (or defend) a tiny city.
 tags:
   - game
@@ -22,8 +22,14 @@ The fun bit is the elemental combo system: rain sets up chain lightning, fire pl
 
 [Play Bad Weather →](/bad-weather)
 
-## Changelog
+<details class="changelog">
+<summary>Changelog</summary>
 
+<!-- release-note:site-latest@846e610 -->
+### site-latest (846e610, 2026-12-21)
+- 846e610 chore: add .antigravityignore
+- 51da2a3 ci: target tier-large self-hosted runner [skip ci]
+- 36321a3 build: bundle and minify JS with esbuild for CI obfuscation
 
 <!-- release-note:v1.0.1 -->
 ### v1.0.1 (2026-12-17)
@@ -34,3 +40,5 @@ The fun bit is the elemental combo system: rain sets up chain lightning, fire pl
 - 540ced4 ci: add site release workflow
 - a07ae5d ci: add site release workflow
 - d1cc46e Initial commit: Bad Weather 3D Three.js game and distributable build
+
+</details>
