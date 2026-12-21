@@ -3,19 +3,18 @@ import Layout from '../../layouts/Layout.astro';
 import LogGallery from '../../components/LogGallery.astro';
 import { getCatalogData } from '../../lib/logCatalog';
 
-const { items, tagCounts, playableCount } = await getCatalogData();
+const { items, categories } = await getCatalogData();
 ---
 
 <Layout title="Log — Slop Garden">
-  <div class="max-w-5xl mx-auto px-6 py-12 space-y-8">
-    <header class="pb-6 border-b border-stone-200 dark:border-stone-800 space-y-2">
-      <h1 class="text-4xl font-bold tracking-tight text-stone-900 dark:text-stone-100">Log</h1>
-      <p class="text-base text-stone-600 dark:text-stone-400 leading-relaxed max-w-2xl">
-        A single stream of whatever I feel like sharing. Projects, notes, tutorials,
-        random thoughts — all in one place.
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-5">
+    <header class="pb-4 border-b border-[var(--border-subtle)] space-y-1.5">
+      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">Log Archive</h1>
+      <p class="text-sm text-[var(--text-muted)] leading-relaxed max-w-2xl">
+        A single stream of games, 3D sandboxes, small tools, and dev notes — all in one place.
       </p>
     </header>
 
-    <LogGallery items={items} tagCounts={tagCounts} playableCount={playableCount} defaultView="list" />
+    <LogGallery items={items} categories={categories} />
   </div>
 </Layout>

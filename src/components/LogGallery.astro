@@ -1,654 +1,904 @@
 ---
-import type { CatalogItem, TagCount } from '../lib/logCatalog';
+import type { CatalogItem, CategoryMeta } from '../lib/logCatalog';
 
 export interface Props {
   items: CatalogItem[];
-  tagCounts: TagCount[];
-  playableCount: number;
-  defaultView?: 'gallery' | 'list';
+  categories: CategoryMeta[];
 }
 
-const { items, tagCounts, playableCount, defaultView = 'gallery' } = Astro.props;
+const { items, categories } = Astro.props;
 
-function formatShortDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
-}
+const modalCatalog = items.map((item) => ({
+  slug: item.slug,
+  displayTitle: item.displayTitle,
+  summary: item.summary,
+  category: item.category,
+  categoryLabel: item.categoryLabel,
+  date: item.date,
+  shortDate: item.shortDate,
+  fullDate: item.fullDate,
+  playUrl: item.playUrl,
+  playLabel: item.playLabel,
+  previewUrl: item.previewUrl,
+  tags: item.tags,
+  bodyHtml: item.bodyHtml,
+  changelogHtml: item.changelogHtml,
+}));
+
+const serializedCatalog = JSON.stringify(modalCatalog).replace(/</g, '\\u003c');
 ---
 
-<div class="space-y-6" data-gallery-root data-default-view={defaultView}>
-  <!-- Controls Bar -->
-  <section class="space-y-4">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <!-- Scope Toggle -->
-      <div class="inline-flex rounded-lg p-1 bg-stone-100 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-xs font-medium">
+<div class="flex flex-col gap-4" data-gallery-root>
+  <!-- Desktop Filter Toolbar (>= 640px) -->
+  <section
+    class="hidden sm:flex flex-wrap items-center justify-between gap-3"
+    aria-label="Category filters and search"
+  >
+    <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by category">
+      <button
+        type="button"
+        data-category-btn="all"
+        aria-pressed="true"
+        class="hw-btn hw-btn-pill text-xs px-3.5"
+      >
+        <span>All</span>
+        <span class="tabular-nums text-[11px] text-[var(--text-muted)]">{items.length}</span>
+      </button>
+      {categories.map((cat) => (
         <button
           type="button"
-          data-scope="all"
-          class="scope-btn px-3 py-1.5 rounded-md transition-colors cursor-pointer bg-stone-900 text-stone-50 dark:bg-stone-100 dark:text-stone-950"
+          data-category-btn={cat.id}
+          aria-pressed="false"
+          class="hw-btn hw-btn-pill text-xs px-3.5"
         >
-          All Posts ({items.length})
+          <span>{cat.label}</span>
+          <span class="tabular-nums text-[11px] text-[var(--text-muted)]">{cat.count}</span>
         </button>
-        <button
-          type="button"
-          data-scope="playable"
-          class="scope-btn px-3 py-1.5 rounded-md transition-colors cursor-pointer text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100"
-        >
-          ▶ Playable Projects ({playableCount})
-        </button>
-      </div>
-
-      <!-- Search + Tags Toggle + View Switcher -->
-      <div class="flex items-center gap-2 flex-1 sm:flex-initial justify-end min-w-[220px]">
-        <input
-          id="gallery-search"
-          type="search"
-          placeholder="Search titles, summaries, tags…"
-          aria-label="Search posts"
-          class="w-full sm:w-56 px-3.5 py-2 rounded-lg text-sm border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 placeholder-stone-500 dark:placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-400 dark:focus:ring-stone-500 transition-colors"
-        />
-        {tagCounts.length > 0 && (
-          <button
-            type="button"
-            id="toggle-tags-drawer"
-            aria-expanded="false"
-            aria-controls="tag-filter-bar"
-            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-300 hover:border-stone-400 dark:hover:border-stone-600 transition-colors cursor-pointer shrink-0"
-          >
-            <span>Tags</span>
-            <span
-              id="active-tags-badge"
-              class="hidden px-1.5 py-0.5 rounded-full text-[11px] leading-none font-semibold bg-stone-900 text-stone-50 dark:bg-stone-100 dark:text-stone-950"
-            >
-              0
-            </span>
-            <svg
-              data-tags-chevron
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 20 20"
-              fill="currentColor"
-              class="w-3.5 h-3.5 transition-transform duration-150"
-              aria-hidden="true"
-            >
-              <path
-                fill-rule="evenodd"
-                d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
-                clip-rule="evenodd"
-              />
-            </svg>
-          </button>
-        )}
-        <div class="inline-flex rounded-lg p-1 bg-stone-100 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-xs shrink-0">
-          <button
-            type="button"
-            data-view-btn="gallery"
-            title="Gallery grid view"
-            aria-label="Gallery grid view"
-            class:list={[
-              'view-btn px-2.5 py-1.5 rounded-md transition-colors cursor-pointer',
-              defaultView === 'gallery'
-                ? 'bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 shadow-xs'
-                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100',
-            ]}
-          >
-            ▦
-          </button>
-          <button
-            type="button"
-            data-view-btn="list"
-            title="Compact list view"
-            aria-label="Compact list view"
-            class:list={[
-              'view-btn px-2.5 py-1.5 rounded-md transition-colors cursor-pointer',
-              defaultView === 'list'
-                ? 'bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 shadow-xs'
-                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100',
-            ]}
-          >
-            ☰
-          </button>
-        </div>
-      </div>
+      ))}
     </div>
 
-    <!-- Collapsible Tag Filter Bar -->
-    {tagCounts.length > 0 && (
-      <div
-        id="tag-filter-bar"
-        class="hidden flex-wrap items-center gap-1.5 p-3 rounded-lg bg-stone-50 dark:bg-stone-900/60 border border-stone-200 dark:border-stone-800"
+    <div class="flex items-center gap-2 min-w-[230px]">
+      <div class="relative flex-1 sm:w-60">
+        <svg
+          class="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+          viewBox="0 0 20 20"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path
+            fill-rule="evenodd"
+            d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z"
+            clip-rule="evenodd"
+          />
+        </svg>
+        <input
+          id="desktop-search"
+          type="search"
+          placeholder="Search projects &amp; notes…"
+          aria-label="Search projects and notes"
+          class="hw-well w-full min-h-[40px] pl-9 pr-3 rounded-[12px] text-sm"
+        />
+      </div>
+      <button
+        type="button"
+        id="desktop-clear-btn"
+        class="hw-btn hidden text-xs px-3"
       >
-        {tagCounts.map(({ tag, count }) => (
-          <button
-            type="button"
-            data-filter-tag={tag}
-            class="tag-filter-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-400 border-stone-200 dark:border-stone-800 hover:border-stone-400 dark:hover:border-stone-600"
-          >
-            <span>#{tag}</span>
-            <span class="opacity-75">{count}</span>
-          </button>
-        ))}
-      </div>
-    )}
-
-    <!-- Status + Sort Bar -->
-    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-600 dark:text-stone-400">
-      <div class="flex flex-wrap items-center gap-2">
-        <span>
-          Showing <strong id="visible-count" class="text-stone-900 dark:text-stone-100">{items.length}</strong> of {items.length} entries
-        </span>
-        <div id="active-tag-chips" class="hidden flex-wrap items-center gap-1"></div>
-        <button
-          type="button"
-          id="clear-filters"
-          class="hidden underline underline-offset-2 text-stone-900 dark:text-stone-100 cursor-pointer"
-        >
-          Clear filters
-        </button>
-      </div>
-      <div class="flex items-center gap-1.5">
-        <span>Sort:</span>
-        <button
-          type="button"
-          id="sort-toggle"
-          class="underline underline-offset-2 hover:text-stone-900 dark:hover:text-stone-100 cursor-pointer"
-        >
-          Latest activity
-        </button>
-      </div>
+        Clear
+      </button>
     </div>
   </section>
 
-  <!-- Gallery Grid View -->
+  <!-- Mobile Status Chip Row (< 640px) -->
+  <section
+    class="sm:hidden flex items-center justify-between gap-2"
+    aria-label="Active filter status"
+  >
+    <div
+      id="mobile-status-chip"
+      class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--surface-control)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)] tabular-nums"
+    >
+      <span class="w-2 h-2 rounded-full bg-[var(--accent)]" aria-hidden="true"></span>
+      <span id="mobile-status-text">All · {items.length}</span>
+    </div>
+    <button
+      type="button"
+      id="mobile-clear-btn"
+      class="hw-btn hidden min-h-[40px] px-3.5 text-xs"
+    >
+      Clear
+    </button>
+  </section>
+
+  <!-- Unified Card Grid -->
   <section
     id="gallery-grid"
-    class:list={[
-      'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6',
-      defaultView !== 'gallery' && 'hidden',
-    ]}
+    class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
+    aria-label="Projects and notes"
   >
-    {items.map((item) => {
-      const primaryTag = item.tags[0] ?? 'note';
-      const displayDate = formatShortDate(item.updated ?? item.date);
-      return (
-        <article
-          data-entry-card
-          data-slug={item.slug}
-          data-title={item.title.toLowerCase()}
-          data-summary={item.summary.toLowerCase()}
-          data-tags={item.tags.join(',')}
-          data-playable={item.playUrl ? '1' : '0'}
-          data-activity={item.activityDate}
-          data-published={item.date}
-          class="group rounded-xl overflow-hidden border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 hover:border-stone-400 dark:hover:border-stone-600 transition-all duration-150 flex flex-col"
-        >
-          <!-- 16:9 Preview -->
-          <a
-            href={`/log/${item.slug}`}
-            class="relative aspect-video overflow-hidden border-b border-stone-200 dark:border-stone-800 bg-stone-100 dark:bg-stone-800/70 block"
-          >
-            {item.previewUrl ? (
-              <img
-                src={item.previewUrl}
-                alt={`Preview of ${item.title}`}
-                loading="lazy"
-                decoding="async"
-                class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
-              />
-            ) : (
-              <div class="w-full h-full p-4 flex flex-col justify-between bg-gradient-to-br from-stone-100 to-stone-200/70 dark:from-stone-900 dark:to-stone-800/80">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-xs font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-stone-200/80 dark:bg-stone-800 text-stone-600 dark:text-stone-300">
-                    {primaryTag}
-                  </span>
-                  <span class="text-xs text-stone-600 dark:text-stone-400">note</span>
-                </div>
-                <div class="text-base font-semibold text-stone-900 dark:text-stone-100 line-clamp-2 leading-snug">
-                  {item.title}
-                </div>
-              </div>
-            )}
-
-            {item.playUrl && (
-              <div class="absolute top-2.5 left-2.5 flex items-center gap-1.5">
-                <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-stone-950/80 text-emerald-300 backdrop-blur-xs border border-emerald-500/30">
-                  ● Playable
+    {items.map((item) => (
+      <article
+        data-entry-card
+        data-slug={item.slug}
+        data-category={item.category}
+        data-title={item.displayTitle.toLowerCase()}
+        data-summary={item.summary.toLowerCase()}
+        data-tags={item.tags.join(',')}
+        data-playable={item.playUrl ? '1' : '0'}
+        class="hw-card cursor-pointer"
+      >
+        <!-- 16:9 Media -->
+        <div class="hw-card-media">
+          {item.previewUrl ? (
+            <img
+              src={item.previewUrl}
+              alt={`Preview of ${item.displayTitle}`}
+              loading="lazy"
+              decoding="async"
+            />
+          ) : (
+            <div
+              class="w-full h-full p-4 flex flex-col justify-between"
+              style="background: radial-gradient(rgba(220, 230, 255, 0.08) 1px, transparent 1px) 0 0 / 16px 16px, linear-gradient(135deg, #1B2436 0%, #141A27 58%, #0E131D 100%);"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[var(--surface-control)] border border-[var(--border-subtle)] text-[var(--accent-hover)]">
+                  Field Note
                 </span>
-                {item.releaseTag && (
-                  <span class="px-2 py-0.5 rounded-full text-xs font-mono bg-stone-950/75 text-stone-200 backdrop-blur-xs">
-                    {item.releaseTag}
+                <svg class="w-4 h-4 text-[var(--text-muted)]" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                  <path d="M10.75 16.82A7.462 7.462 0 0115 15.5c.71 0 1.396.098 2.046.282A.75.75 0 0018 15.06v-11a.75.75 0 00-.546-.721A9.006 9.006 0 0015 3a8.963 8.963 0 00-4.25 1.065V16.82zM9.25 4.065A8.963 8.963 0 005 3c-.85 0-1.673.118-2.454.339A.75.75 0 002 4.06v11a.75.75 0 00.954.721A7.506 7.506 0 015 15.5c1.579 0 3.042.487 4.25 1.32V4.065z" />
+                </svg>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                {item.tags.slice(0, 3).map((tag) => (
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-[var(--surface-base-solid)]/90 border border-[var(--border-subtle)] text-[var(--text-muted)]">
+                    #{tag}
                   </span>
-                )}
-              </div>
-            )}
-          </a>
-
-          <!-- Card Content -->
-          <div class="p-4 flex-1 flex flex-col justify-between gap-3">
-            <div class="space-y-2">
-              <div class="flex items-center justify-between gap-2 text-xs text-stone-600 dark:text-stone-400">
-                <time datetime={item.updated ?? item.date}>{displayDate}</time>
-                {item.updated && (
-                  <span class="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300">
-                    Updated
-                  </span>
-                )}
-              </div>
-
-              <h2 class="text-base font-semibold text-stone-900 dark:text-stone-100 leading-snug">
-                <a href={`/log/${item.slug}`} class="hover:underline underline-offset-2">
-                  {item.title}
-                </a>
-              </h2>
-
-              <p class="text-sm text-stone-600 dark:text-stone-400 leading-relaxed line-clamp-2">
-                {item.summary}
-              </p>
-            </div>
-
-            <div class="space-y-3 pt-1">
-              {item.tags.length > 0 && (
-                <div class="flex flex-wrap gap-1.5">
-                  {item.tags.map((tag) => (
-                    <button
-                      type="button"
-                      data-card-tag={tag}
-                      class="card-tag-btn px-2 py-0.5 rounded-full text-xs font-medium bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-200 dark:hover:bg-stone-700 transition-colors cursor-pointer"
-                    >
-                      {tag}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-stone-100 dark:border-stone-800">
-                {item.playUrl ? (
-                  <>
-                    <a
-                      href={item.playUrl}
-                      class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-900 hover:bg-stone-700 text-stone-50 dark:bg-stone-200 dark:hover:bg-stone-100 dark:text-stone-950 transition-colors"
-                    >
-                      <span>▶</span>
-                      <span>{item.playLabel}</span>
-                    </a>
-                    <a
-                      href={`/log/${item.slug}`}
-                      class="text-xs font-medium text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 transition-colors"
-                    >
-                      Read log →
-                    </a>
-                  </>
-                ) : (
-                  <a
-                    href={`/log/${item.slug}`}
-                    class="text-xs font-medium text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 transition-colors"
-                  >
-                    Read entry →
-                  </a>
-                )}
-              </div>
-            </div>
-          </div>
-        </article>
-      );
-    })}
-  </section>
-
-  <!-- Compact List View -->
-  <section
-    id="gallery-list"
-    class:list={[
-      'divide-y divide-stone-200 dark:divide-stone-800 border-y border-stone-200 dark:border-stone-800',
-      defaultView !== 'list' && 'hidden',
-    ]}
-  >
-    {items.map((item) => {
-      const displayDate = formatShortDate(item.updated ?? item.date);
-      return (
-        <div
-          data-entry-row
-          data-slug={item.slug}
-          data-title={item.title.toLowerCase()}
-          data-summary={item.summary.toLowerCase()}
-          data-tags={item.tags.join(',')}
-          data-playable={item.playUrl ? '1' : '0'}
-          data-activity={item.activityDate}
-          data-published={item.date}
-          class="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-        >
-          <div class="space-y-1 min-w-0">
-            <div class="flex flex-wrap items-center gap-2.5">
-              <a
-                href={`/log/${item.slug}`}
-                class="text-base font-semibold text-stone-900 dark:text-stone-100 hover:underline underline-offset-2"
-              >
-                {item.title}
-              </a>
-              <time class="text-xs text-stone-600 dark:text-stone-400" datetime={item.updated ?? item.date}>
-                {displayDate}
-              </time>
-              {item.updated && (
-                <span class="text-xs px-1.5 py-0.5 rounded bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300">
-                  Updated
-                </span>
-              )}
-            </div>
-            <p class="text-sm text-stone-600 dark:text-stone-400 line-clamp-2">{item.summary}</p>
-            {item.tags.length > 0 && (
-              <div class="flex flex-wrap gap-1.5 pt-1">
-                {item.tags.map((tag) => (
-                  <button
-                    type="button"
-                    data-card-tag={tag}
-                    class="card-tag-btn px-2 py-0.5 rounded-full text-xs font-medium bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-200 dark:hover:bg-stone-700 transition-colors cursor-pointer"
-                  >
-                    {tag}
-                  </button>
                 ))}
               </div>
-            )}
+            </div>
+          )}
+        </div>
+
+        <!-- Card Body -->
+        <div class="p-4 flex-1 flex flex-col justify-between gap-3.5">
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-hover)]">{item.categoryLabel}</span>
+              <time
+                datetime={item.date}
+                class="text-[var(--text-muted)] font-medium tabular-nums"
+              >
+                {item.shortDate}
+              </time>
+            </div>
+
+            <h2 class="text-base font-bold text-[var(--text-primary)] leading-snug">
+              <button
+                type="button"
+                data-open-modal={item.slug}
+                class="text-left hover:text-[var(--accent-hover)] transition-colors cursor-pointer focus-visible:outline-2"
+              >
+                {item.displayTitle}
+              </button>
+            </h2>
+
+            <p class="text-sm text-[var(--text-muted)] leading-relaxed line-clamp-2">
+              {item.summary}
+            </p>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
-            {item.playUrl && (
+
+          <!-- Obvious Tactile Elevation-2 Footer Buttons -->
+          <div class="pt-3 border-t border-[var(--border-subtle)] flex items-center gap-2.5">
+            {item.playUrl ? (
               <a
                 href={item.playUrl}
-                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-900 hover:bg-stone-700 text-stone-50 dark:bg-stone-200 dark:hover:bg-stone-100 dark:text-stone-950 transition-colors"
+                data-card-action
+                class="hw-btn hw-btn-accent flex-1 min-h-[42px] px-3.5 text-xs"
               >
-                <span>▶</span>
+                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                  <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z" />
+                </svg>
                 <span>Play</span>
               </a>
+            ) : (
+              <button
+                type="button"
+                data-open-modal={item.slug}
+                data-card-action
+                class="hw-btn hw-btn-accent flex-1 min-h-[42px] px-3.5 text-xs"
+              >
+                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                  <path d="M10.75 16.82A7.462 7.462 0 0115 15.5c.71 0 1.396.098 2.046.282A.75.75 0 0018 15.06v-11a.75.75 0 00-.546-.721A9.006 9.006 0 0015 3a8.963 8.963 0 00-4.25 1.065V16.82zM9.25 4.065A8.963 8.963 0 005 3c-.85 0-1.673.118-2.454.339A.75.75 0 002 4.06v11a.75.75 0 00.954.721A7.506 7.506 0 015 15.5c1.579 0 3.042.487 4.25 1.32V4.065z" />
+                </svg>
+                <span>Read</span>
+              </button>
             )}
-            <a
-              href={`/log/${item.slug}`}
-              class="px-3 py-1.5 rounded-lg text-xs font-medium border border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:border-stone-500 transition-colors"
+
+            <button
+              type="button"
+              data-open-modal={item.slug}
+              data-card-action
+              class="hw-btn min-h-[42px] px-3.5 text-xs"
             >
-              Read
-            </a>
+              Details
+            </button>
           </div>
         </div>
-      );
-    })}
+      </article>
+    ))}
   </section>
 
   <!-- Empty State -->
   <div
     id="gallery-empty"
-    class="hidden py-14 text-center rounded-xl border border-dashed border-stone-300 dark:border-stone-700 text-stone-600 dark:text-stone-400 space-y-3"
+    class="hidden hw-sheet rounded-2xl py-12 px-6 text-center space-y-4"
   >
-    <p class="text-sm">No entries match those filters.</p>
+    <p class="text-sm text-[var(--text-muted)]">No entries match your active filters.</p>
     <button
       type="button"
-      id="empty-reset"
-      class="px-3.5 py-1.5 rounded-lg text-xs font-medium bg-stone-900 text-stone-50 dark:bg-stone-100 dark:text-stone-950 cursor-pointer"
+      id="empty-reset-btn"
+      class="hw-btn hw-btn-accent px-5"
     >
       Reset filters
     </button>
   </div>
+
+  <!-- Mobile Filter Bottom Sheet (< 640px, collapsed by default) -->
+  <div
+    id="mobile-filter-sheet"
+    class="sm:hidden hidden fixed inset-0 z-40 flex flex-col justify-end"
+    style="background: rgba(7, 10, 18, 0.68); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="mobile-filter-title"
+  >
+    <div
+      class="hw-sheet w-full rounded-t-[22px] p-4 space-y-4"
+      style="padding-bottom: max(18px, env(safe-area-inset-bottom));"
+      data-sheet-panel
+    >
+      <div class="w-[38px] h-[4px] rounded-full bg-white/25 mx-auto" aria-hidden="true"></div>
+      <div class="flex items-center justify-between gap-3">
+        <h2 id="mobile-filter-title" class="text-base font-bold text-[var(--text-primary)]">
+          Filter Category
+        </h2>
+        <button
+          type="button"
+          data-close-mobile-sheets
+          class="hw-btn min-w-[44px] min-h-[44px] px-3 text-xs"
+        >
+          Done
+        </button>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button
+          type="button"
+          data-category-btn="all"
+          aria-pressed="true"
+          class="hw-btn min-h-[48px] justify-between px-3.5 text-xs"
+        >
+          <span>All</span>
+          <span class="tabular-nums text-[var(--text-muted)]">{items.length}</span>
+        </button>
+        {categories.map((cat) => (
+          <button
+            type="button"
+            data-category-btn={cat.id}
+            aria-pressed="false"
+            class="hw-btn min-h-[48px] justify-between px-3.5 text-xs"
+          >
+            <span>{cat.label}</span>
+            <span class="tabular-nums text-[var(--text-muted)]">{cat.count}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Search Sheet (< 640px, collapsed by default) -->
+  <div
+    id="mobile-search-sheet"
+    class="sm:hidden hidden fixed inset-0 z-40 flex flex-col justify-end"
+    style="background: rgba(7, 10, 18, 0.68); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="mobile-search-title"
+  >
+    <div
+      class="hw-sheet w-full rounded-t-[22px] p-4 space-y-4"
+      style="padding-bottom: max(18px, env(safe-area-inset-bottom));"
+      data-sheet-panel
+    >
+      <div class="w-[38px] h-[4px] rounded-full bg-white/25 mx-auto" aria-hidden="true"></div>
+      <div class="flex items-center justify-between gap-3">
+        <h2 id="mobile-search-title" class="text-base font-bold text-[var(--text-primary)]">
+          Search Catalog
+        </h2>
+        <button
+          type="button"
+          data-close-mobile-sheets
+          class="hw-btn min-w-[44px] min-h-[44px] px-3 text-xs"
+        >
+          Done
+        </button>
+      </div>
+      <div class="space-y-3">
+        <input
+          id="mobile-search"
+          type="search"
+          placeholder="Search titles, summaries, tags…"
+          aria-label="Search titles, summaries, tags"
+          class="hw-well w-full min-h-[48px] px-3.5 rounded-[12px] text-[16px]"
+          style="font-size: 16px;"
+        />
+        <div class="flex items-center gap-2.5">
+          <button
+            type="button"
+            id="mobile-search-clear"
+            class="hw-btn flex-1 min-h-[48px] text-xs"
+          >
+            Clear Search
+          </button>
+          <button
+            type="button"
+            data-close-mobile-sheets
+            class="hw-btn hw-btn-accent flex-1 min-h-[48px] text-xs"
+          >
+            Show Results
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-Place Detail Modal / Mobile Bottom Sheet -->
+  <div
+    id="project-modal-backdrop"
+    class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-6"
+    style="background: rgba(10, 14, 24, 0.62); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-title"
+  >
+    <div
+      id="project-modal-panel"
+      class="hw-sheet w-full max-h-[90dvh] sm:max-w-2xl sm:max-h-[86dvh] rounded-t-[22px] rounded-b-none sm:rounded-[20px] flex flex-col overflow-hidden"
+    >
+      <!-- Mobile grabber pill -->
+      <div class="sm:hidden pt-2.5 pb-1 shrink-0 flex justify-center">
+        <div class="w-[38px] h-[4px] rounded-full bg-white/25" aria-hidden="true"></div>
+      </div>
+
+      <!-- Modal Header: Category, Date, Title ABOVE thumbnail + tactile Close -->
+      <header class="shrink-0 flex items-start justify-between gap-3 px-5 pt-2 sm:pt-4 pb-3.5 border-b border-[var(--border-subtle)]">
+        <div class="min-w-0 space-y-1">
+          <div class="flex flex-wrap items-center gap-2 text-xs tabular-nums">
+            <span id="modal-category" class="font-semibold text-[var(--accent-hover)]"></span>
+            <span class="text-[var(--text-muted)]" aria-hidden="true">·</span>
+            <time id="modal-date" class="text-[var(--text-muted)]"></time>
+          </div>
+          <h2
+            id="modal-title"
+            class="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)] leading-tight"
+          ></h2>
+        </div>
+
+        <button
+          type="button"
+          id="modal-header-close"
+          aria-label="Close modal"
+          class="hw-btn shrink-0 min-w-[44px] min-h-[44px] w-11 h-11 p-0 text-lg leading-none"
+        >
+          ×
+        </button>
+      </header>
+
+      <!-- Modal Scrollable Body -->
+      <div
+        id="modal-scroll-body"
+        class="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-4 space-y-4"
+        style="-webkit-overflow-scrolling: touch;"
+      >
+        <!-- 16:9 Screenshot / Preview (strictly below Title) -->
+        <div
+          id="modal-media-wrap"
+          class="aspect-video w-full rounded-xl overflow-hidden border border-[var(--border-subtle)] bg-[var(--surface-base-solid)]"
+        >
+          <img
+            id="modal-image"
+            src=""
+            alt=""
+            class="w-full h-full object-cover block"
+          />
+        </div>
+
+        <!-- Summary -->
+        <p id="modal-summary" class="text-base font-medium text-[var(--text-primary)] leading-relaxed"></p>
+
+        <!-- Key bullet points & pre-rendered body -->
+        <div id="modal-body-html" class="hw-prose"></div>
+
+        <!-- Tags -->
+        <div id="modal-tags" class="flex flex-wrap gap-1.5 pt-1"></div>
+
+        <!-- Collapsed Build / Release Notes -->
+        <details id="modal-changelog-details" class="hw-details hidden">
+          <summary>Build &amp; Release Notes</summary>
+          <div id="modal-changelog-html" class="hw-prose text-xs pt-2"></div>
+        </details>
+      </div>
+
+      <!-- Sticky Footer with Obvious Tactile Buttons -->
+      <footer
+        class="shrink-0 px-5 pt-3 border-t border-[var(--border-subtle)] bg-[var(--surface-base-solid)]"
+        style="padding-bottom: max(12px, env(safe-area-inset-bottom));"
+      >
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+          <a
+            id="modal-primary-cta"
+            href="/"
+            class="hw-btn hw-btn-accent w-full sm:w-auto sm:flex-1 min-h-[48px] px-4 text-sm"
+          >
+            Launch Project
+          </a>
+
+          <div class="grid grid-cols-3 sm:flex items-center gap-2">
+            <button
+              type="button"
+              id="modal-prev-btn"
+              aria-label="Previous project"
+              class="hw-btn min-h-[48px] min-w-[48px] px-3 text-xs"
+            >
+              ← Prev
+            </button>
+            <button
+              type="button"
+              id="modal-next-btn"
+              aria-label="Next project"
+              class="hw-btn min-h-[48px] min-w-[48px] px-3 text-xs"
+            >
+              Next →
+            </button>
+            <button
+              type="button"
+              id="modal-footer-close"
+              class="hw-btn min-h-[48px] min-w-[48px] px-3.5 text-xs"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </div>
 </div>
 
-<script>
-  const root = document.querySelector<HTMLElement>('[data-gallery-root]');
-  if (root) {
-    const searchInput = document.getElementById('gallery-search') as HTMLInputElement | null;
-    const gridEl = document.getElementById('gallery-grid');
-    const listEl = document.getElementById('gallery-list');
-    const emptyEl = document.getElementById('gallery-empty');
-    const countEl = document.getElementById('visible-count');
-    const clearBtn = document.getElementById('clear-filters');
-    const emptyResetBtn = document.getElementById('empty-reset');
-    const sortBtn = document.getElementById('sort-toggle');
-    const tagsDrawerBtn = document.getElementById('toggle-tags-drawer');
-    const tagFilterBar = document.getElementById('tag-filter-bar');
-    const activeTagsBadge = document.getElementById('active-tags-badge');
-    const activeTagChipsEl = document.getElementById('active-tag-chips');
-    const tagsChevron = tagsDrawerBtn?.querySelector<SVGElement>('[data-tags-chevron]');
+<script type="application/json" id="catalog-data" set:html={serializedCatalog} />
 
+<script>
+  interface ModalCatalogItem {
+    slug: string;
+    displayTitle: string;
+    summary: string;
+    category: string;
+    categoryLabel: string;
+    date: string;
+    shortDate: string;
+    fullDate: string;
+    playUrl: string | null;
+    playLabel: string;
+    previewUrl: string | null;
+    tags: string[];
+    bodyHtml: string;
+    changelogHtml: string | null;
+  }
+
+  const root = document.querySelector<HTMLElement>('[data-gallery-root]');
+  const dataEl = document.getElementById('catalog-data');
+
+  if (root && dataEl) {
+    const items: ModalCatalogItem[] = JSON.parse(dataEl.textContent || '[]');
+    const itemBySlug = new Map(items.map((it) => [it.slug, it]));
+
+    const gridEl = document.getElementById('gallery-grid');
+    const emptyEl = document.getElementById('gallery-empty');
     const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-entry-card]'));
-    const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-entry-row]'));
-    const scopeBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('.scope-btn'));
-    const viewBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('.view-btn'));
-    const tagFilterBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('.tag-filter-btn'));
-    const cardTagBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('.card-tag-btn'));
+    const categoryBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-category-btn]'));
+
+    const desktopSearch = document.getElementById('desktop-search') as HTMLInputElement | null;
+    const desktopClearBtn = document.getElementById('desktop-clear-btn');
+    const mobileSearch = document.getElementById('mobile-search') as HTMLInputElement | null;
+    const mobileClearBtn = document.getElementById('mobile-clear-btn');
+    const mobileStatusText = document.getElementById('mobile-status-text');
+    const emptyResetBtn = document.getElementById('empty-reset-btn');
+
+    const mobileFilterSheet = document.getElementById('mobile-filter-sheet');
+    const mobileSearchSheet = document.getElementById('mobile-search-sheet');
+    const mobileSearchClear = document.getElementById('mobile-search-clear');
+    const dockFilterBtn = document.getElementById('dock-filter-btn');
+    const dockSearchBtn = document.getElementById('dock-search-btn');
+    const navProjectsLink = document.querySelector<HTMLElement>('[data-nav-projects]');
+    const navWritingLink = document.querySelector<HTMLElement>('[data-nav-writing]');
+
+    // Modal elements
+    const modalBackdrop = document.getElementById('project-modal-backdrop');
+    const modalScrollBody = document.getElementById('modal-scroll-body');
+    const modalCategory = document.getElementById('modal-category');
+    const modalDate = document.getElementById('modal-date');
+    const modalTitle = document.getElementById('modal-title');
+    const modalMediaWrap = document.getElementById('modal-media-wrap');
+    const modalImage = document.getElementById('modal-image') as HTMLImageElement | null;
+    const modalSummary = document.getElementById('modal-summary');
+    const modalBodyHtml = document.getElementById('modal-body-html');
+    const modalTags = document.getElementById('modal-tags');
+    const modalChangelogDetails = document.getElementById('modal-changelog-details') as HTMLDetailsElement | null;
+    const modalChangelogHtml = document.getElementById('modal-changelog-html');
+    const modalPrimaryCta = document.getElementById('modal-primary-cta') as HTMLAnchorElement | null;
+    const modalPrevBtn = document.getElementById('modal-prev-btn') as HTMLButtonElement | null;
+    const modalNextBtn = document.getElementById('modal-next-btn') as HTMLButtonElement | null;
+    const modalHeaderClose = document.getElementById('modal-header-close');
+    const modalFooterClose = document.getElementById('modal-footer-close');
+
+    const CATEGORY_NAMES: Record<string, string> = {
+      all: 'All',
+      games: 'Games',
+      sandboxes: 'Sandboxes & 3D',
+      tools: 'Tools & Trivia',
+      writing: 'Writing',
+    };
 
     const params = new URLSearchParams(window.location.search);
-    const selectedTags = new Set<string>(
-      (params.get('tag') ?? '')
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean)
-    );
-    let playableOnly = params.get('playable') === '1';
+    let activeCategory = params.get('category') || 'all';
+    if (!CATEGORY_NAMES[activeCategory]) activeCategory = 'all';
+    if (params.get('playable') === '1' && activeCategory === 'all') {
+      activeCategory = 'games';
+    }
     let query = params.get('q') ?? '';
-    let viewMode: 'gallery' | 'list' =
-      params.get('view') === 'list'
-        ? 'list'
-        : params.get('view') === 'gallery'
-          ? 'gallery'
-          : (root.dataset.defaultView as 'gallery' | 'list') || 'gallery';
-    let sortBy: 'activity' | 'published' = params.get('sort') === 'published' ? 'published' : 'activity';
-    let tagsDrawerOpen = false;
+    let activeModalSlug: string | null = null;
+    let lastFocusEl: HTMLElement | null = null;
 
-    if (searchInput && query) searchInput.value = query;
+    if (desktopSearch && query) desktopSearch.value = query;
+    if (mobileSearch && query) mobileSearch.value = query;
 
     function syncUrl() {
       const next = new URLSearchParams();
-      if (playableOnly) next.set('playable', '1');
-      if (selectedTags.size > 0) next.set('tag', Array.from(selectedTags).join(','));
+      if (activeCategory !== 'all') next.set('category', activeCategory);
       if (query.trim()) next.set('q', query.trim());
-      if (viewMode !== (root.dataset.defaultView || 'gallery')) next.set('view', viewMode);
-      if (sortBy !== 'activity') next.set('sort', sortBy);
       const qs = next.toString();
       const target = `${window.location.pathname}${qs ? '?' + qs : ''}`;
       window.history.replaceState(null, '', target);
     }
 
-    function applySort(container: HTMLElement | null, items: HTMLElement[]) {
-      if (!container) return;
-      const key = sortBy === 'activity' ? 'activity' : 'published';
-      const sorted = [...items].sort((a, b) =>
-        (b.dataset[key] ?? '').localeCompare(a.dataset[key] ?? '')
-      );
-      for (const el of sorted) container.appendChild(el);
-    }
-
-    function matchesItem(el: HTMLElement): boolean {
-      if (playableOnly && el.dataset.playable !== '1') return false;
-      const itemTags = (el.dataset.tags ?? '').split(',').filter(Boolean);
-      for (const t of selectedTags) {
-        if (!itemTags.includes(t)) return false;
+    function matchesCard(card: HTMLElement): boolean {
+      if (activeCategory !== 'all' && card.dataset.category !== activeCategory) {
+        return false;
       }
       const q = query.trim().toLowerCase();
       if (q) {
-        const hay = `${el.dataset.title ?? ''} ${el.dataset.summary ?? ''} ${itemTags.join(' ')}`;
+        const hay = `${card.dataset.title ?? ''} ${card.dataset.summary ?? ''} ${card.dataset.tags ?? ''}`;
         if (!hay.includes(q)) return false;
       }
       return true;
     }
 
-    function updateUI() {
-      applySort(gridEl, cards);
-      applySort(listEl, rows);
+    function getVisibleSlugs(): string[] {
+      return cards
+        .filter((card) => card.style.display !== 'none')
+        .map((card) => card.dataset.slug || '')
+        .filter(Boolean);
+    }
 
+    function updateUI() {
       let visible = 0;
       for (const card of cards) {
-        const ok = matchesItem(card);
+        const ok = matchesCard(card);
         card.style.display = ok ? '' : 'none';
         if (ok) visible++;
       }
-      for (const row of rows) {
-        row.style.display = matchesItem(row) ? '' : 'none';
-      }
 
-      if (countEl) countEl.textContent = String(visible);
+      if (gridEl) gridEl.classList.toggle('hidden', visible === 0);
       if (emptyEl) emptyEl.classList.toggle('hidden', visible > 0);
-      if (gridEl) gridEl.classList.toggle('hidden', viewMode !== 'gallery' || visible === 0);
-      if (listEl) listEl.classList.toggle('hidden', viewMode !== 'list' || visible === 0);
 
-      const hasFilters = playableOnly || selectedTags.size > 0 || query.trim().length > 0;
-      if (clearBtn) clearBtn.classList.toggle('hidden', !hasFilters);
+      const hasFilters = activeCategory !== 'all' || query.trim().length > 0;
+      if (desktopClearBtn) desktopClearBtn.classList.toggle('hidden', !hasFilters);
+      if (mobileClearBtn) mobileClearBtn.classList.toggle('hidden', !hasFilters);
 
-      for (const btn of scopeBtns) {
-        const active = (btn.dataset.scope === 'playable') === playableOnly;
-        btn.classList.toggle('bg-stone-900', active);
-        btn.classList.toggle('text-stone-50', active);
-        btn.classList.toggle('dark:bg-stone-100', active);
-        btn.classList.toggle('dark:text-stone-950', active);
-        btn.classList.toggle('text-stone-600', !active);
-        btn.classList.toggle('dark:text-stone-400', !active);
+      for (const btn of categoryBtns) {
+        const isActive = (btn.dataset.categoryBtn || 'all') === activeCategory;
+        btn.setAttribute('aria-pressed', String(isActive));
+        btn.setAttribute('data-active', String(isActive));
       }
 
-      for (const btn of viewBtns) {
-        const active = btn.dataset.viewBtn === viewMode;
-        btn.classList.toggle('bg-white', active);
-        btn.classList.toggle('dark:bg-stone-800', active);
-        btn.classList.toggle('text-stone-900', active);
-        btn.classList.toggle('dark:text-stone-100', active);
-        btn.classList.toggle('shadow-xs', active);
-        btn.classList.toggle('text-stone-600', !active);
-        btn.classList.toggle('dark:text-stone-400', !active);
+      if (navProjectsLink && navWritingLink) {
+        navProjectsLink.setAttribute('data-active', activeCategory === 'writing' ? 'false' : 'true');
+        navWritingLink.setAttribute('data-active', activeCategory === 'writing' ? 'true' : 'false');
       }
 
-      for (const btn of tagFilterBtns) {
-        const tag = btn.dataset.filterTag ?? '';
-        const active = selectedTags.has(tag);
-        btn.classList.toggle('bg-stone-900', active);
-        btn.classList.toggle('text-stone-50', active);
-        btn.classList.toggle('border-stone-900', active);
-        btn.classList.toggle('dark:bg-stone-100', active);
-        btn.classList.toggle('dark:text-stone-950', active);
-        btn.classList.toggle('dark:border-stone-100', active);
-        btn.classList.toggle('bg-white', !active);
-        btn.classList.toggle('text-stone-600', !active);
-        btn.classList.toggle('border-stone-200', !active);
-        btn.classList.toggle('dark:bg-stone-900', !active);
-        btn.classList.toggle('dark:text-stone-400', !active);
-        btn.classList.toggle('dark:border-stone-800', !active);
-      }
-
-      if (tagFilterBar) {
-        tagFilterBar.classList.toggle('hidden', !tagsDrawerOpen);
-        tagFilterBar.classList.toggle('flex', tagsDrawerOpen);
-      }
-      if (tagsDrawerBtn) {
-        tagsDrawerBtn.setAttribute('aria-expanded', String(tagsDrawerOpen));
-        const highlighted = tagsDrawerOpen || selectedTags.size > 0;
-        tagsDrawerBtn.classList.toggle('border-stone-500', highlighted);
-        tagsDrawerBtn.classList.toggle('dark:border-stone-500', highlighted);
-        tagsDrawerBtn.classList.toggle('text-stone-900', highlighted);
-        tagsDrawerBtn.classList.toggle('dark:text-stone-100', highlighted);
-      }
-      if (tagsChevron) {
-        tagsChevron.classList.toggle('rotate-180', tagsDrawerOpen);
-      }
-      if (activeTagsBadge) {
-        activeTagsBadge.textContent = String(selectedTags.size);
-        activeTagsBadge.classList.toggle('hidden', selectedTags.size === 0);
-      }
-      if (activeTagChipsEl) {
-        activeTagChipsEl.replaceChildren();
-        const hasSelected = selectedTags.size > 0;
-        activeTagChipsEl.classList.toggle('hidden', !hasSelected);
-        activeTagChipsEl.classList.toggle('flex', hasSelected);
-        for (const tag of selectedTags) {
-          const chip = document.createElement('button');
-          chip.type = 'button';
-          chip.className =
-            'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-stone-900 text-stone-50 dark:bg-stone-100 dark:text-stone-950 hover:opacity-85 transition-opacity cursor-pointer';
-          chip.setAttribute('aria-label', `Remove tag filter ${tag}`);
-          const label = document.createElement('span');
-          label.textContent = `#${tag}`;
-          const close = document.createElement('span');
-          close.textContent = '×';
-          close.setAttribute('aria-hidden', 'true');
-          chip.append(label, close);
-          chip.addEventListener('click', () => toggleTag(tag));
-          activeTagChipsEl.appendChild(chip);
-        }
-      }
-
-      for (const btn of cardTagBtns) {
-        const tag = btn.dataset.cardTag ?? '';
-        const active = selectedTags.has(tag);
-        btn.classList.toggle('bg-stone-900', active);
-        btn.classList.toggle('text-stone-50', active);
-        btn.classList.toggle('dark:bg-stone-100', active);
-        btn.classList.toggle('dark:text-stone-950', active);
-        btn.classList.toggle('bg-stone-100', !active);
-        btn.classList.toggle('text-stone-600', !active);
-        btn.classList.toggle('hover:bg-stone-200', !active);
-        btn.classList.toggle('dark:bg-stone-800', !active);
-        btn.classList.toggle('dark:text-stone-400', !active);
-        btn.classList.toggle('dark:hover:bg-stone-700', !active);
-      }
-
-      if (sortBtn) {
-        sortBtn.textContent = sortBy === 'activity' ? 'Latest activity' : 'Publish date';
+      if (mobileStatusText) {
+        const catName = CATEGORY_NAMES[activeCategory] || 'All';
+        const qTrim = query.trim();
+        mobileStatusText.textContent = qTrim
+          ? `${catName} · "${qTrim}" (${visible})`
+          : `${catName} · ${visible}`;
       }
 
       syncUrl();
     }
 
-    function toggleTag(tag: string) {
-      if (!tag) return;
-      if (selectedTags.has(tag)) selectedTags.delete(tag);
-      else selectedTags.add(tag);
+    function setCategory(cat: string) {
+      activeCategory = CATEGORY_NAMES[cat] ? cat : 'all';
+      updateUI();
+    }
+
+    function setQuery(val: string) {
+      query = val;
+      if (desktopSearch && desktopSearch.value !== val) desktopSearch.value = val;
+      if (mobileSearch && mobileSearch.value !== val) mobileSearch.value = val;
       updateUI();
     }
 
     function resetFilters() {
-      selectedTags.clear();
-      playableOnly = false;
-      query = '';
-      if (searchInput) searchInput.value = '';
-      updateUI();
+      activeCategory = 'all';
+      setQuery('');
     }
 
-    scopeBtns.forEach((btn) =>
+    function closeMobileSheets() {
+      mobileFilterSheet?.classList.add('hidden');
+      mobileSearchSheet?.classList.add('hidden');
+      dockFilterBtn?.setAttribute('aria-expanded', 'false');
+      dockFilterBtn?.setAttribute('data-active', 'false');
+      dockSearchBtn?.setAttribute('aria-expanded', 'false');
+      dockSearchBtn?.setAttribute('data-active', 'false');
+    }
+
+    function openMobileSheet(which: 'filter' | 'search') {
+      const target = which === 'filter' ? mobileFilterSheet : mobileSearchSheet;
+      const wasHidden = target?.classList.contains('hidden');
+      closeMobileSheets();
+      if (!wasHidden) return;
+
+      target?.classList.remove('hidden');
+      if (which === 'filter') {
+        dockFilterBtn?.setAttribute('aria-expanded', 'true');
+        dockFilterBtn?.setAttribute('data-active', 'true');
+      } else {
+        dockSearchBtn?.setAttribute('aria-expanded', 'true');
+        dockSearchBtn?.setAttribute('data-active', 'true');
+        setTimeout(() => mobileSearch?.focus(), 40);
+      }
+    }
+
+    function renderModal(slug: string) {
+      const item = itemBySlug.get(slug);
+      if (!item) return;
+
+      activeModalSlug = slug;
+
+      if (modalCategory) modalCategory.textContent = item.categoryLabel;
+      if (modalDate) {
+        modalDate.textContent = item.fullDate;
+        modalDate.setAttribute('datetime', item.date);
+      }
+      if (modalTitle) modalTitle.textContent = item.displayTitle;
+
+      if (modalMediaWrap && modalImage) {
+        if (item.previewUrl) {
+          modalMediaWrap.classList.remove('hidden');
+          modalImage.src = item.previewUrl;
+          modalImage.alt = `Preview of ${item.displayTitle}`;
+        } else {
+          modalMediaWrap.classList.add('hidden');
+          modalImage.removeAttribute('src');
+          modalImage.alt = '';
+        }
+      }
+
+      if (modalSummary) modalSummary.textContent = item.summary;
+
+      if (modalBodyHtml) {
+        modalBodyHtml.innerHTML = item.bodyHtml || '';
+      }
+
+      if (modalTags) {
+        modalTags.replaceChildren();
+        for (const tag of item.tags) {
+          const pill = document.createElement('span');
+          pill.className =
+            'px-2.5 py-0.5 rounded-full text-xs font-medium bg-[var(--surface-control)] border border-[var(--border-subtle)] text-[var(--text-muted)]';
+          pill.textContent = `#${tag}`;
+          modalTags.appendChild(pill);
+        }
+        modalTags.classList.toggle('hidden', item.tags.length === 0);
+      }
+
+      if (modalChangelogDetails && modalChangelogHtml) {
+        modalChangelogDetails.open = false;
+        if (item.changelogHtml) {
+          modalChangelogHtml.innerHTML = item.changelogHtml;
+          modalChangelogDetails.classList.remove('hidden');
+        } else {
+          modalChangelogHtml.innerHTML = '';
+          modalChangelogDetails.classList.add('hidden');
+        }
+      }
+
+      if (modalPrimaryCta) {
+        if (item.playUrl) {
+          modalPrimaryCta.href = item.playUrl;
+          modalPrimaryCta.textContent = 'Launch Project';
+        } else {
+          modalPrimaryCta.href = `/log/${item.slug}`;
+          modalPrimaryCta.textContent = 'Open Full Article';
+        }
+      }
+
+      const visibleSlugs = getVisibleSlugs();
+      const idx = visibleSlugs.indexOf(slug);
+      const hasListNav = visibleSlugs.length > 1 && idx !== -1;
+      if (modalPrevBtn) modalPrevBtn.disabled = !hasListNav;
+      if (modalNextBtn) modalNextBtn.disabled = !hasListNav;
+
+      if (modalScrollBody) modalScrollBody.scrollTop = 0;
+    }
+
+    function openModal(slug: string, triggerEl?: HTMLElement | null) {
+      if (!itemBySlug.has(slug) || !modalBackdrop) return;
+      closeMobileSheets();
+      lastFocusEl = triggerEl ?? (document.activeElement as HTMLElement | null);
+      renderModal(slug);
+      modalBackdrop.classList.remove('hidden');
+      setTimeout(() => modalHeaderClose?.focus(), 20);
+    }
+
+    function closeModal() {
+      if (!modalBackdrop || modalBackdrop.classList.contains('hidden')) return;
+      modalBackdrop.classList.add('hidden');
+      activeModalSlug = null;
+      if (lastFocusEl && document.contains(lastFocusEl)) {
+        lastFocusEl.focus();
+      }
+      lastFocusEl = null;
+    }
+
+    function stepModal(delta: -1 | 1) {
+      if (!activeModalSlug) return;
+      const visibleSlugs = getVisibleSlugs();
+      if (visibleSlugs.length <= 1) return;
+      const idx = visibleSlugs.indexOf(activeModalSlug);
+      const currentIdx = idx === -1 ? 0 : idx;
+      const nextIdx = (currentIdx + delta + visibleSlugs.length) % visibleSlugs.length;
+      renderModal(visibleSlugs[nextIdx]);
+    }
+
+    function openRandom() {
+      const visibleSlugs = getVisibleSlugs();
+      const pool = visibleSlugs.length > 0 ? visibleSlugs : items.map((i) => i.slug);
+      if (pool.length === 0) return;
+      const filteredPool =
+        activeModalSlug && pool.length > 1
+          ? pool.filter((s) => s !== activeModalSlug)
+          : pool;
+      const chosen = filteredPool[Math.floor(Math.random() * filteredPool.length)];
+      openModal(chosen);
+    }
+
+    // Event bindings
+    categoryBtns.forEach((btn) =>
       btn.addEventListener('click', () => {
-        playableOnly = btn.dataset.scope === 'playable';
-        updateUI();
+        setCategory(btn.dataset.categoryBtn || 'all');
+        if (!mobileFilterSheet?.classList.contains('hidden')) {
+          closeMobileSheets();
+        }
       })
     );
 
-    viewBtns.forEach((btn) =>
-      btn.addEventListener('click', () => {
-        viewMode = btn.dataset.viewBtn === 'list' ? 'list' : 'gallery';
-        updateUI();
-      })
-    );
+    desktopSearch?.addEventListener('input', () => setQuery(desktopSearch.value));
+    mobileSearch?.addEventListener('input', () => setQuery(mobileSearch.value));
 
-    tagFilterBtns.forEach((btn) =>
-      btn.addEventListener('click', () => toggleTag(btn.dataset.filterTag ?? ''))
-    );
-
-    cardTagBtns.forEach((btn) =>
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        toggleTag(btn.dataset.cardTag ?? '');
-      })
-    );
-
-    searchInput?.addEventListener('input', () => {
-      query = searchInput.value;
-      updateUI();
-    });
-
-    sortBtn?.addEventListener('click', () => {
-      sortBy = sortBy === 'activity' ? 'published' : 'activity';
-      updateUI();
-    });
-
-    tagsDrawerBtn?.addEventListener('click', () => {
-      tagsDrawerOpen = !tagsDrawerOpen;
-      updateUI();
-    });
-
-    clearBtn?.addEventListener('click', resetFilters);
+    desktopClearBtn?.addEventListener('click', resetFilters);
+    mobileClearBtn?.addEventListener('click', resetFilters);
     emptyResetBtn?.addEventListener('click', resetFilters);
+    mobileSearchClear?.addEventListener('click', () => {
+      setQuery('');
+      mobileSearch?.focus();
+    });
+
+    cards.forEach((card) => {
+      card.addEventListener('click', (e) => {
+        const target = e.target as HTMLElement | null;
+        if (!target) return;
+        // Let direct Play anchor navigate immediately
+        const anchor = target.closest('a[href]');
+        if (anchor) return;
+        const slug = card.dataset.slug;
+        if (slug) openModal(slug, card);
+      });
+    });
+
+    document.querySelectorAll<HTMLElement>('[data-open-modal]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const slug = btn.dataset.openModal;
+        if (slug) openModal(slug, btn);
+      });
+    });
+
+    modalHeaderClose?.addEventListener('click', closeModal);
+    modalFooterClose?.addEventListener('click', closeModal);
+    modalPrevBtn?.addEventListener('click', () => stepModal(-1));
+    modalNextBtn?.addEventListener('click', () => stepModal(1));
+
+    modalBackdrop?.addEventListener('click', (e) => {
+      if (e.target === modalBackdrop) closeModal();
+    });
+
+    [mobileFilterSheet, mobileSearchSheet].forEach((sheet) => {
+      sheet?.addEventListener('click', (e) => {
+        if (e.target === sheet) closeMobileSheets();
+      });
+    });
+
+    document.querySelectorAll('[data-close-mobile-sheets]').forEach((btn) => {
+      btn.addEventListener('click', closeMobileSheets);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (activeModalSlug) {
+          closeModal();
+        } else {
+          closeMobileSheets();
+        }
+        return;
+      }
+      if (!activeModalSlug) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stepModal(-1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stepModal(1);
+      }
+    });
+
+    // Global layout shell events
+    window.addEventListener('sg:random', openRandom);
+    window.addEventListener('sg:nav-category', (e: Event) => {
+      const custom = e as CustomEvent<{ category?: string }>;
+      closeModal();
+      closeMobileSheets();
+      setCategory(custom.detail?.category || 'all');
+    });
+    window.addEventListener('sg:dock-browse', () => {
+      closeModal();
+      closeMobileSheets();
+      const scroller = document.getElementById('main-scroll-region');
+      scroller?.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    window.addEventListener('sg:dock-filter', () => {
+      closeModal();
+      openMobileSheet('filter');
+    });
+    window.addEventListener('sg:dock-search', () => {
+      closeModal();
+      openMobileSheet('search');
+    });
 
     updateUI();
+
+    // Handle cross-page deep actions (?random=1, ?open=filter, ?open=search)
+    const initialOpen = params.get('open');
+    const initialRandom = params.get('random') === '1';
+    if (initialOpen === 'filter') {
+      openMobileSheet('filter');
+      syncUrl();
+    } else if (initialOpen === 'search') {
+      openMobileSheet('search');
+      syncUrl();
+    } else if (initialRandom) {
+      openRandom();
+      syncUrl();
+    }
   }
 </script>

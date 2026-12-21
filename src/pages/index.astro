@@ -3,28 +3,26 @@ import Layout from '../layouts/Layout.astro';
 import LogGallery from '../components/LogGallery.astro';
 import { getCatalogData } from '../lib/logCatalog';
 
-const { items, tagCounts, playableCount } = await getCatalogData();
+const { items, categories, playableCount, writingCount } = await getCatalogData();
 ---
 
 <Layout title="Slop Garden — Projects, Games &amp; Log">
-  <div class="max-w-5xl mx-auto px-6 py-12 space-y-8">
-    <header class="pb-6 border-b border-stone-200 dark:border-stone-800 flex flex-wrap items-end justify-between gap-4">
-      <div class="space-y-2 max-w-2xl">
-        <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-stone-900 dark:text-stone-100">
-          Welcome to George's Slop Garden
-        </h1>
-        <p class="text-base text-stone-600 dark:text-stone-400 leading-relaxed">
-          A low-overhead corner of the web for AI-built games, half-baked web toys, tutorials, and dev notes.
-        </p>
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-5 space-y-4">
+    <!-- Compact 1-line intro strip (no giant hero spotlight) -->
+    <section class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
+      <p class="text-sm text-[var(--text-muted)] leading-snug">
+        Games, 3D sandboxes, small tools, and dev notes — built fast by George Miller with zero ads.
+      </p>
+      <div class="flex items-center gap-2 text-xs font-semibold tabular-nums shrink-0">
+        <span class="px-2.5 py-1 rounded-full bg-[var(--surface-control)] border border-[var(--border-subtle)] text-[var(--text-primary)]">
+          {playableCount} playable
+        </span>
+        <span class="px-2.5 py-1 rounded-full bg-[var(--surface-control)] border border-[var(--border-subtle)] text-[var(--text-muted)]">
+          {writingCount} notes
+        </span>
       </div>
-      <a
-        href="/about"
-        class="text-sm font-medium text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 underline underline-offset-4 transition-colors shrink-0"
-      >
-        About the site &amp; author →
-      </a>
-    </header>
+    </section>
 
-    <LogGallery items={items} tagCounts={tagCounts} playableCount={playableCount} defaultView="gallery" />
+    <LogGallery items={items} categories={categories} />
   </div>
 </Layout>

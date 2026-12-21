@@ -3,23 +3,27 @@ import Layout from '../layouts/Layout.astro';
 ---
 
 <Layout title="About — Slop Garden">
-  <div class="max-w-3xl mx-auto px-6 py-16">
-    <a
-      href="/"
-      class="inline-flex items-center gap-1 text-sm text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 transition-colors mb-8"
-    >
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-      </svg>
-      Back to Gallery
-    </a>
+  <div class="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-6">
+    <div>
+      <a href="/" class="hw-btn text-xs px-3.5">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+        </svg>
+        <span>Back to Projects</span>
+      </a>
+    </div>
 
-    <section class="space-y-8">
-      <h1 class="text-4xl font-bold tracking-tight text-stone-900 dark:text-stone-100">
-        About Slop Garden
-      </h1>
+    <section class="hw-sheet rounded-2xl p-6 sm:p-8 space-y-6">
+      <header class="space-y-2 border-b border-[var(--border-subtle)] pb-4">
+        <p class="text-xs font-semibold uppercase tracking-wider text-[var(--accent-hover)]">
+          Site &amp; Author
+        </p>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
+          About Slop Garden
+        </h1>
+      </header>
 
-      <div class="prose prose-stone dark:prose-invert max-w-none space-y-6 text-lg leading-relaxed text-stone-700 dark:text-stone-300 prose-a:text-stone-900 dark:prose-a:text-stone-100 prose-a:underline-offset-4">
+      <div class="hw-prose space-y-4">
         <p>
           Hi, I'm George. I build software for a living. I'm a husband and a dad.
         </p>
@@ -43,19 +47,19 @@ import Layout from '../layouts/Layout.astro';
         </p>
 
         <p>
-          Contact me at <a href="mailto:prophetzopu@gmail.com" class="underline underline-offset-4 hover:text-stone-900 dark:hover:text-stone-100 transition-colors">prophetzopu@gmail.com</a> if you want.
+          Contact me at <a href="mailto:prophetzopu@gmail.com">prophetzopu@gmail.com</a> if you want.
           I don't check the inbox frequently, so sorry in advance if it takes me a while to respond.
         </p>
       </div>
-    </section>
 
-    <div class="mt-12 pt-8 border-t border-stone-200 dark:border-stone-800">
-      <a
-        href="/"
-        class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-stone-900 hover:bg-stone-700 text-stone-50 dark:bg-stone-200 dark:hover:bg-stone-100 dark:text-stone-950 transition-colors"
-      >
-        Browse the Gallery →
-      </a>
-    </div>
+      <div class="pt-4 border-t border-[var(--border-subtle)] flex flex-wrap gap-3">
+        <a href="/" class="hw-btn hw-btn-accent px-4">
+          Browse Projects →
+        </a>
+        <a href="/log" class="hw-btn px-4">
+          Full Log Archive
+        </a>
+      </div>
+    </section>
   </div>
 </Layout>

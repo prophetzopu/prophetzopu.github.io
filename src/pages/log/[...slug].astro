@@ -1,7 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import Layout from '../../layouts/Layout.astro';
-import { entrySlug, resolveEntryMeta } from '../../lib/logCatalog';
+import { cleanDisplayTitle, entrySlug, resolveEntryMeta } from '../../lib/logCatalog';
 
 export async function getStaticPaths() {
   const entries = await getCollection('log');
@@ -18,6 +18,7 @@ const allEntries = await getCollection('log');
 const thisSlug = entrySlug(entry);
 const rootSlug = entry.data.versionOf ?? thisSlug;
 const meta = resolveEntryMeta(entry);
+const displayTitle = cleanDisplayTitle(entry.data.title);
 
 const versions = allEntries
   .filter((e) => {
@@ -30,39 +31,46 @@ const isCurrentVersion = !entry.data.versionOf;
 const currentEntry = versions.find((v) => !v.data.versionOf);
 ---
 
-<Layout title={`${entry.data.title} — Slop Garden Log`}>
-  <div class="max-w-3xl mx-auto px-6 py-16">
-    <a href="/" class="inline-flex items-center gap-1 text-sm text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 transition-colors mb-8">
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-      </svg>
-      Back to Gallery
-    </a>
+<Layout
+  title={`${displayTitle} — Slop Garden`}
+  description={entry.data.summary}
+  ogImage={meta.previewUrl ?? undefined}
+  ogType="article"
+>
+  <div class="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
+    <div>
+      <a href="/" class="hw-btn text-xs px-3.5">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+        </svg>
+        <span>Back to Projects</span>
+      </a>
+    </div>
 
     {!isCurrentVersion && currentEntry && (
-      <div class="mb-8 px-4 py-3 rounded-lg border border-stone-300 dark:border-stone-700 bg-stone-100 dark:bg-stone-900 text-sm text-stone-600 dark:text-stone-400">
-        This is an older version of this entry.
-        <a href={`/log/${rootSlug}`} class="font-medium text-stone-900 dark:text-stone-100 hover:underline">
+      <div class="px-4 py-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-control)] text-sm text-[var(--text-muted)]">
+        This is an older version of this entry.{' '}
+        <a href={`/log/${rootSlug}`} class="font-semibold text-[var(--accent-hover)] hover:underline">
           View current version →
         </a>
       </div>
     )}
 
     {versions.length > 1 && (
-      <div class="mb-8 flex flex-wrap items-center gap-2 text-sm text-stone-600 dark:text-stone-400">
-        <span class="font-medium">Versions:</span>
+      <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
+        <span class="font-semibold text-[var(--text-primary)]">Versions:</span>
         {versions.map((v, i) => {
           const slug = entrySlug(v);
           const label = v.data.updated
-            ? `Current (${new Date(v.data.updated).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })})`
-            : new Date(v.data.date).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+            ? `Current (${new Date(v.data.updated).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' })})`
+            : new Date(v.data.date).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
           return (
             <>
-              {i > 0 && <span class="text-stone-300 dark:text-stone-600">·</span>}
+              {i > 0 && <span aria-hidden="true">·</span>}
               {slug === thisSlug ? (
-                <span class="font-medium text-stone-900 dark:text-stone-100">{label}</span>
+                <span class="font-semibold text-[var(--text-primary)]">{label}</span>
               ) : (
-                <a href={`/log/${slug}`} class="hover:text-stone-900 dark:hover:text-stone-100 hover:underline">{label}</a>
+                <a href={`/log/${slug}`} class="hover:text-[var(--text-primary)] hover:underline">{label}</a>
               )}
             </>
           );
@@ -70,73 +78,70 @@ const currentEntry = versions.find((v) => !v.data.versionOf);
       </div>
     )}
 
-    <article>
-      <header class="mb-8">
-        <h1 class="text-4xl font-bold tracking-tight text-stone-900 dark:text-stone-100 mb-3">{entry.data.title}</h1>
-        <div class="flex flex-wrap items-center gap-3">
-          <time class="text-sm text-stone-600 dark:text-stone-400" datetime={entry.data.date.toISOString()}>
+    <article class="hw-sheet rounded-2xl p-5 sm:p-8 space-y-6">
+      <header class="space-y-3 border-b border-[var(--border-subtle)] pb-5">
+        <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)] tabular-nums">
+          <time datetime={entry.data.date.toISOString()}>
             {entry.data.date.toLocaleDateString('en-US', {
               year: 'numeric',
               month: 'long',
               day: 'numeric',
+              timeZone: 'UTC',
             })}
           </time>
           {entry.data.updated && (
-            <span class="text-sm text-stone-600 dark:text-stone-400">
-              Updated {new Date(entry.data.updated).toLocaleDateString('en-US', {
+            <span>
+              · Updated {new Date(entry.data.updated).toLocaleDateString('en-US', {
                 year: 'numeric',
                 month: 'long',
                 day: 'numeric',
+                timeZone: 'UTC',
               })}
             </span>
           )}
-          {entry.data.tags && entry.data.tags.length > 0 && (
-            <div class="flex flex-wrap gap-2">
-              {entry.data.tags.map((tag) => (
-                <a
-                  href={`/?tag=${encodeURIComponent(tag)}`}
-                  class="inline-flex items-center rounded-full bg-stone-100 dark:bg-stone-800 px-2.5 py-0.5 text-xs font-medium text-stone-600 dark:text-stone-400 hover:bg-stone-200 dark:hover:bg-stone-700 transition-colors"
-                >
-                  #{tag}
-                </a>
-              ))}
-            </div>
-          )}
         </div>
+
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
+          {displayTitle}
+        </h1>
+
+        {entry.data.tags && entry.data.tags.length > 0 && (
+          <div class="flex flex-wrap gap-1.5">
+            {entry.data.tags.map((tag) => (
+              <span class="inline-flex items-center rounded-full bg-[var(--surface-control)] border border-[var(--border-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-muted)]">
+                #{tag}
+              </span>
+            ))}
+          </div>
+        )}
       </header>
 
       {meta.playUrl && (
-        <div class="mb-8 rounded-xl overflow-hidden border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900">
+        <div class="rounded-xl overflow-hidden border border-[var(--border-subtle)] bg-[var(--surface-control)]">
           {meta.previewUrl && (
-            <div class="aspect-video max-h-72 w-full overflow-hidden border-b border-stone-200 dark:border-stone-800 bg-stone-100 dark:bg-stone-800">
+            <div class="aspect-video w-full overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--surface-base-solid)]">
               <img
                 src={meta.previewUrl}
-                alt={`Preview of ${entry.data.title}`}
+                alt={`Preview of ${displayTitle}`}
                 class="w-full h-full object-cover"
               />
             </div>
           )}
           <div class="p-4 flex flex-wrap items-center justify-between gap-3">
-            <div class="text-sm text-stone-600 dark:text-stone-400">
-              <strong class="text-stone-900 dark:text-stone-100">Live Browser Build</strong>
-              {meta.releaseTag && (
-                <span class="ml-2 text-xs font-mono px-2 py-0.5 rounded bg-stone-100 dark:bg-stone-800">
-                  {meta.releaseTag}
-                </span>
-              )}
+            <div class="text-sm font-semibold text-[var(--text-primary)]">
+              Live Browser Build
             </div>
-            <a
-              href={meta.playUrl}
-              class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-stone-900 hover:bg-stone-700 text-stone-50 dark:bg-stone-200 dark:hover:bg-stone-100 dark:text-stone-950 transition-colors"
-            >
-              <span>▶</span>
-              <span>{meta.playLabel} →</span>
+            <a href={meta.playUrl} class="hw-btn hw-btn-accent px-4">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z" />
+              </svg>
+              <span>Launch Project</span>
             </a>
           </div>
         </div>
       )}
 
-      <div class="prose prose-stone dark:prose-invert max-w-none text-stone-700 dark:text-stone-300 leading-relaxed space-y-4 prose-a:underline-offset-4">
+      <div class="hw-prose">
         <Content />
       </div>
     </article>
