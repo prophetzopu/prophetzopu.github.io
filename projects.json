@@ -298,8 +298,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "4ae74847f6803bc032150ab085475747df308c09",
-      "last_synced_at": "2026-12-21T04:30:50.957Z"
+      "last_release_sha": "cf9c6b719dbfce4bd7eed2c73ff98db20c159fc5",
+      "last_synced_at": "2026-12-21T14:08:27.334Z"
     }
   ]
 }
