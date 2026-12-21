@@ -90,8 +90,10 @@ When asked to build or update an external web project (e.g. a Phaser/Vite game) 
 
 **Important: Always ask the user for the project's directory path.** Do not guess or assume a location from previous conversation context — the user may have moved it or be referring to a different project entirely.
 
-### 1. Build the project
+### 1. Build the project & ensure a bespoke iOS app icon
 
+- Every linked project should include a custom app icon at `public/icon.svg` (or `public/icon.png`; `public/icon-<slug>.svg` for monorepos) following the iOS Look-Dev spec: full-bleed `1024×1024` square, strictly opaque background (no pre-rounded corners, borders, or transparency), single bold silhouette centered in the 65–70% safe zone.
+- CI (`reusable-project-release.yml`) runs `scripts/generate-ios-icons.mjs` to render verified opaque 24-bit sRGB PNGs (`apple-touch-icon.png` `180×180`, `icon-192.png`, `icon-512.png`), create/update `manifest.webmanifest` (or existing `manifest.json`), and inject missing iOS `<head>` tags automatically.
 - `cd` to the project directory and run its build command (check `package.json` scripts).
 - Fix any build errors (TS strict mode issues like unused imports, definite assignments, null checks are common).
 
