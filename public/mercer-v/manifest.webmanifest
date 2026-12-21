@@ -3,8 +3,8 @@
   "short_name": "Prototype-01",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#120A0F",
-  "theme_color": "#120A0F",
+  "background_color": "#121620",
+  "theme_color": "#121620",
   "icons": [
     {
       "src": "./icon-192.png",
