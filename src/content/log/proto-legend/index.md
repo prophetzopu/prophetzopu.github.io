@@ -23,6 +23,14 @@ This release focuses entirely on cleaning up the player experience and reducing 
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@0f38e25 -->
+### site-latest (0f38e25, 2026-12-21)
+- 0f38e25 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- 58327a9 feat(ios): add bespoke app icon (public/icon.svg)
+- 134c026 chore: add .antigravityignore
+- ed8591f ci: target tier-large self-hosted runner [skip ci]
+
+
 <!-- release-note:site-latest@58327a9 -->
 ### site-latest (58327a9, 2026-12-21)
 - 58327a9 feat(ios): add bespoke app icon (public/icon.svg)
