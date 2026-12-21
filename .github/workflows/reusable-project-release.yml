@@ -380,6 +380,127 @@ jobs:
           console.log(`Obfuscation complete: ${obfuscated} obfuscated, ${skipped} skipped.`);
           JS
 
+      - name: Capture project preview screenshot
+        env:
+          DIST_DIR: ${{ inputs.dist_dir }}
+        run: |
+          set -euo pipefail
+          PW_CACHE="${PLAYWRIGHT_BROWSERS_PATH:-/cache/playwright}"
+          export PLAYWRIGHT_BROWSERS_PATH="$PW_CACHE"
+          mkdir -p /tmp/pw-tool
+          npm --prefix /tmp/pw-tool install --no-save playwright-core >/dev/null
+          PW_EXE=$(node -e "const {chromium}=require('/tmp/pw-tool/node_modules/playwright-core'); console.log(chromium.executablePath());" 2>/dev/null || true)
+          if [ -z "$PW_EXE" ] || [ ! -x "$PW_EXE" ]; then
+            if [ ! -w "$PW_CACHE" ] 2>/dev/null; then
+              PW_CACHE="/tmp/pw-browsers"
+              export PLAYWRIGHT_BROWSERS_PATH="$PW_CACHE"
+            fi
+            /tmp/pw-tool/node_modules/.bin/playwright-core install chromium >/dev/null
+          fi
+          echo "PLAYWRIGHT_BROWSERS_PATH=$PW_CACHE" >> "$GITHUB_ENV"
+          node - <<'JS' "$DIST_DIR" "preview.jpg" || echo "::warning::Preview screenshot capture failed; continuing with release."
+          const fs = require('node:fs');
+          const http = require('node:http');
+          const path = require('node:path');
+          const { chromium } = require('/tmp/pw-tool/node_modules/playwright-core');
+
+          const MIME = {
+            '.html': 'text/html; charset=utf-8',
+            '.js': 'application/javascript; charset=utf-8',
+            '.mjs': 'application/javascript; charset=utf-8',
+            '.css': 'text/css; charset=utf-8',
+            '.json': 'application/json; charset=utf-8',
+            '.svg': 'image/svg+xml',
+            '.png': 'image/png',
+            '.jpg': 'image/jpeg',
+            '.jpeg': 'image/jpeg',
+            '.webp': 'image/webp',
+            '.wasm': 'application/wasm',
+            '.woff2': 'font/woff2',
+            '.mp3': 'audio/mpeg',
+            '.wav': 'audio/wav',
+            '.ogg': 'audio/ogg',
+          };
+
+          const [distDir, outFile] = process.argv.slice(2);
+          const absRoot = path.resolve(distDir);
+
+          (async () => {
+            const server = http.createServer((req, res) => {
+              const urlPath = (req.url || '/').split('?')[0];
+              let filePath = path.join(absRoot, decodeURIComponent(urlPath).replace(/^\/+/, ''));
+              if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
+                filePath = path.join(filePath, 'index.html');
+              }
+              if (!filePath.startsWith(absRoot) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+                res.statusCode = 404;
+                res.end('Not found');
+                return;
+              }
+              res.setHeader('Content-Type', MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream');
+              fs.createReadStream(filePath).pipe(res);
+            });
+
+            await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+            const port = server.address().port;
+            const browser = await chromium.launch({
+              headless: true,
+              args: [
+                '--no-sandbox',
+                '--disable-setuid-sandbox',
+                '--use-gl=angle',
+                '--use-angle=swiftshader',
+                '--enable-webgl',
+                '--ignore-gpu-blocklist',
+              ],
+            });
+            try {
+              const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+              const page = await context.newPage();
+              await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'load', timeout: 25000 });
+              await page.waitForTimeout(2500);
+              await page.screenshot({ path: outFile, type: 'jpeg', quality: 82 });
+              console.log(`Captured ${outFile}`);
+            } finally {
+              await browser.close();
+              server.close();
+            }
+          })().catch((err) => {
+            console.error(err);
+            process.exit(1);
+          });
+          JS
+
+      - name: Generate iOS Home Screen icons & manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SITE_REPO: ${{ inputs.site_repo }}
+          DIST_DIR: ${{ inputs.dist_dir }}
+          PROJECT_SLUG: ${{ inputs.project_slug }}
+          PROJECT_TITLE: ${{ inputs.project_title }}
+        run: |
+          set -euo pipefail
+          if ! gh api "repos/${SITE_REPO}/contents/scripts/generate-ios-icons.mjs" \
+            -H "Accept: application/vnd.github.raw" > /tmp/generate-ios-icons.mjs 2>/dev/null; then
+            curl -fsSL "https://raw.githubusercontent.com/${SITE_REPO}/main/scripts/generate-ios-icons.mjs" \
+              -o /tmp/generate-ios-icons.mjs
+          fi
+          EXTRA_ARGS=()
+          if [ -f preview.jpg ]; then
+            EXTRA_ARGS+=(--preview preview.jpg)
+          fi
+          if [ -n "${PROJECT_TITLE:-}" ]; then
+            EXTRA_ARGS+=(--title "$PROJECT_TITLE")
+          fi
+          node /tmp/generate-ios-icons.mjs \
+            --dist "$DIST_DIR" \
+            --slug "$PROJECT_SLUG" \
+            --pw-module /tmp/pw-tool/node_modules/playwright-core \
+            "${EXTRA_ARGS[@]}"
+          node /tmp/generate-ios-icons.mjs --verify "$DIST_DIR/apple-touch-icon.png" --size 180
+          node /tmp/generate-ios-icons.mjs --verify "$DIST_DIR/icon-192.png" --size 192
+          node /tmp/generate-ios-icons.mjs --verify "$DIST_DIR/icon-512.png" --size 512
+
       - name: Resolve release metadata & package dist.tar.gz
         id: meta
         env:
@@ -457,97 +578,6 @@ jobs:
           echo "site_path=${RESOLVED_SITE_PATH}" >> "$GITHUB_OUTPUT"
           echo "is_rolling=${IS_ROLLING}" >> "$GITHUB_OUTPUT"
           echo "skip_changelog=${SKIP_CHANGELOG}" >> "$GITHUB_OUTPUT"
-
-      - name: Capture project preview screenshot
-        continue-on-error: true
-        env:
-          DIST_DIR: ${{ inputs.dist_dir }}
-        run: |
-          set -euo pipefail
-          PW_CACHE="${PLAYWRIGHT_BROWSERS_PATH:-/cache/playwright}"
-          export PLAYWRIGHT_BROWSERS_PATH="$PW_CACHE"
-          mkdir -p /tmp/pw-tool
-          npm --prefix /tmp/pw-tool install --no-save playwright-core >/dev/null
-          PW_EXE=$(node -e "const {chromium}=require('/tmp/pw-tool/node_modules/playwright-core'); console.log(chromium.executablePath());" 2>/dev/null || true)
-          if [ -z "$PW_EXE" ] || [ ! -x "$PW_EXE" ]; then
-            if [ ! -w "$PW_CACHE" ] 2>/dev/null; then
-              PW_CACHE="/tmp/pw-browsers"
-              export PLAYWRIGHT_BROWSERS_PATH="$PW_CACHE"
-            fi
-            /tmp/pw-tool/node_modules/.bin/playwright-core install chromium >/dev/null
-          fi
-          node - <<'JS' "$DIST_DIR" "preview.jpg"
-          const fs = require('node:fs');
-          const http = require('node:http');
-          const path = require('node:path');
-          const { chromium } = require('/tmp/pw-tool/node_modules/playwright-core');
-
-          const MIME = {
-            '.html': 'text/html; charset=utf-8',
-            '.js': 'application/javascript; charset=utf-8',
-            '.mjs': 'application/javascript; charset=utf-8',
-            '.css': 'text/css; charset=utf-8',
-            '.json': 'application/json; charset=utf-8',
-            '.svg': 'image/svg+xml',
-            '.png': 'image/png',
-            '.jpg': 'image/jpeg',
-            '.jpeg': 'image/jpeg',
-            '.webp': 'image/webp',
-            '.wasm': 'application/wasm',
-            '.woff2': 'font/woff2',
-            '.mp3': 'audio/mpeg',
-            '.wav': 'audio/wav',
-            '.ogg': 'audio/ogg',
-          };
-
-          const [distDir, outFile] = process.argv.slice(2);
-          const absRoot = path.resolve(distDir);
-
-          (async () => {
-            const server = http.createServer((req, res) => {
-              const urlPath = (req.url || '/').split('?')[0];
-              let filePath = path.join(absRoot, decodeURIComponent(urlPath).replace(/^\/+/, ''));
-              if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
-                filePath = path.join(filePath, 'index.html');
-              }
-              if (!filePath.startsWith(absRoot) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
-                res.statusCode = 404;
-                res.end('Not found');
-                return;
-              }
-              res.setHeader('Content-Type', MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream');
-              fs.createReadStream(filePath).pipe(res);
-            });
-
-            await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-            const port = server.address().port;
-            const browser = await chromium.launch({
-              headless: true,
-              args: [
-                '--no-sandbox',
-                '--disable-setuid-sandbox',
-                '--use-gl=angle',
-                '--use-angle=swiftshader',
-                '--enable-webgl',
-                '--ignore-gpu-blocklist',
-              ],
-            });
-            try {
-              const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
-              const page = await context.newPage();
-              await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'load', timeout: 25000 });
-              await page.waitForTimeout(2500);
-              await page.screenshot({ path: outFile, type: 'jpeg', quality: 82 });
-              console.log(`Captured ${outFile}`);
-            } finally {
-              await browser.close();
-              server.close();
-            }
-          })().catch((err) => {
-            console.error(err);
-            process.exit(1);
-          });
-          JS
 
       - name: Create or update GitHub Release
         env:
