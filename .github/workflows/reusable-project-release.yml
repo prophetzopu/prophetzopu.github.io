@@ -72,6 +72,11 @@ on:
         required: false
         type: boolean
         default: true
+      runner_tier:
+        description: "Self-hosted runner tier (tier-small or tier-large)"
+        required: false
+        type: string
+        default: "tier-small"
     secrets:
       SITE_DISPATCH_TOKEN:
         description: "Fine-Grained PAT with Contents: Read and write on the site repo (optional when host-mounted at /run/secrets/site_dispatch_token)"
@@ -82,7 +87,7 @@ permissions:
 
 jobs:
   build-and-release:
-    runs-on: self-hosted
+    runs-on: [self-hosted, linux, x64, neeerrrds, "${{ inputs.runner_tier }}"]
     steps:
       - name: Checkout project
         uses: actions/checkout@v4
@@ -460,13 +465,17 @@ jobs:
         run: |
           set -euo pipefail
           PW_CACHE="${PLAYWRIGHT_BROWSERS_PATH:-/cache/playwright}"
-          if [ ! -w "$(dirname "$PW_CACHE")" ] 2>/dev/null; then
-            PW_CACHE="/tmp/pw-browsers"
-          fi
           export PLAYWRIGHT_BROWSERS_PATH="$PW_CACHE"
           mkdir -p /tmp/pw-tool
           npm --prefix /tmp/pw-tool install --no-save playwright-core >/dev/null
-          /tmp/pw-tool/node_modules/.bin/playwright-core install chromium >/dev/null
+          PW_EXE=$(node -e "const {chromium}=require('/tmp/pw-tool/node_modules/playwright-core'); console.log(chromium.executablePath());" 2>/dev/null || true)
+          if [ -z "$PW_EXE" ] || [ ! -x "$PW_EXE" ]; then
+            if [ ! -w "$PW_CACHE" ] 2>/dev/null; then
+              PW_CACHE="/tmp/pw-browsers"
+              export PLAYWRIGHT_BROWSERS_PATH="$PW_CACHE"
+            fi
+            /tmp/pw-tool/node_modules/.bin/playwright-core install chromium >/dev/null
+          fi
           node - <<'JS' "$DIST_DIR" "preview.jpg"
           const fs = require('node:fs');
           const http = require('node:http');

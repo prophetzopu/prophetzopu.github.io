@@ -32,6 +32,7 @@ jobs:
       build_command: "__BUILD_COMMAND__"
       dist_dir: "__DIST_DIR__"
       site_path: "__SITE_PATH__"
+      runner_tier: "tier-small"
       major_update: ${{ inputs.major_update || false }}
       force_republish: ${{ inputs.force_republish || false }}
     secrets:
