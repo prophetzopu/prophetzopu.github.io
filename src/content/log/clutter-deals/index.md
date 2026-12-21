@@ -1,6 +1,7 @@
 ---
 title: Clutter Deals
 date: 2026-12-19
+updated: 2026-12-21
 summary: I built a cozy-introspective puzzle prototype combining a daily bargain feed with spatial home organization and mindful letting go.
 tags:
   - prototype
@@ -26,3 +27,14 @@ The application relies on a strict separation between UI rendering and game stat
 - **Persistence & Debugging:** State automatically saves to `localStorage`, and a full browser console debug hook (`window.__DEAL_DWELLING_DEBUG__`) exposes methods to jump days, manipulate state, and spawn item bundles instantly.
 
 [Play Clutter Deals →](/clutter-deals)
+
+<details class="changelog">
+<summary>Changelog</summary>
+
+<!-- release-note:site-latest@80d09b8 -->
+### site-latest (80d09b8, 2026-12-21)
+- 80d09b8 feat(ios): add bespoke app icon (public/icon.svg)
+- 8b4ce2d chore: add .antigravityignore
+- 156b013 ci: target tier-large self-hosted runner [skip ci]
+
+</details>
