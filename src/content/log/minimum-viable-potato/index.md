@@ -1,6 +1,7 @@
 ---
 title: Minimum Viable Potato
 date: 2026-12-19
+updated: 2026-12-21
 summary: I built a self-contained single-page HTML game where a potato attempts to escape the fry-er.
 tags:
   - game
@@ -17,3 +18,14 @@ I built Minimum Viable Potato, a single-page HTML game centered around a straigh
 - **Bundling & Obfuscation:** Integrated an npm and esbuild build step to bundle and protect the client-side code prior to deployment.
 
 [Play Minimum Viable Potato →](/minimum-viable-potato)
+
+<details class="changelog">
+<summary>Changelog</summary>
+
+<!-- release-note:site-latest@72b8886 -->
+### site-latest (72b8886, 2026-12-21)
+- 72b8886 feat(ios): add bespoke app icon (public/icon.svg)
+- b9ee107 chore: add .antigravityignore
+- e24dc04 chore: strip UTF-8 BOM and normalize LF in .gitignore and README
+
+</details>
