@@ -24,9 +24,9 @@
       "astro_page": "src/pages/flyborg.astro",
       "build_command": "npm run build",
       "dist_dir": "dist",
-      "last_release_tag": null,
-      "last_release_sha": null,
-      "last_synced_at": null
+      "last_release_tag": "site-latest",
+      "last_release_sha": "3ff156abccef9395f61d6524df8514047d4bf1ea",
+      "last_synced_at": "2026-12-21T14:14:21.485Z"
     },
     {
       "slug": "flyborg-3d",

@@ -1,7 +1,7 @@
 ---
 title: Flyborg — Build & Deploy
 date: 2026-06-20
-updated: 2026-06-25
+updated: 2026-12-21
 summary: A dark absurdist cyberpunk bullet-hell game about a cybernetic fly purging biological deviants (frogs) from the marsh.
 tags:
   - game-dev
@@ -39,3 +39,12 @@ The player controls the Flyborg, a cybernetic enforcer of the "Fly Overlords," e
 Built with Vite + TypeScript. Version 0.1.0.
 
 [Play Flyborg →](/flyborg)
+
+<details class="changelog">
+<summary>Changelog</summary>
+
+<!-- release-note:site-latest@3ff156a -->
+### site-latest (3ff156a, 2026-12-21)
+- 3ff156a Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+
+</details>
