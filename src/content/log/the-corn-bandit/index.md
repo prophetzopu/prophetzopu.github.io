@@ -19,6 +19,11 @@ Sneak through corn mazes, hide in tall stalks, toss pop-kernel distractions, sli
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@32b81dd -->
+### site-latest (32b81dd, 2026-12-21)
+- 32b81dd feat(ios): add bespoke app icon (public/icon.svg)
+
+
 <!-- release-note:site-latest@3eec07b -->
 ### site-latest (3eec07b, 2026-12-21)
 - 3eec07b chore: add .antigravityignore
