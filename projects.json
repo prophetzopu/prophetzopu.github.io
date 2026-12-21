@@ -155,8 +155,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "80d09b8006f24aa0c99f725ffa5c971e15254f40",
-      "last_synced_at": "2026-12-21T12:41:11.479Z"
+      "last_release_sha": "8246770465e0607af288aa01bac3cd979e2f944d",
+      "last_synced_at": "2026-12-21T14:23:54.490Z"
     },
     {
       "slug": "rs-like",

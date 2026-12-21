@@ -3,8 +3,8 @@
   "short_name": "Deal & Dwelling",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#291B14",
-  "theme_color": "#291B14",
+  "background_color": "#121620",
+  "theme_color": "#121620",
   "icons": [
     {
       "src": "./icon-192.png",
