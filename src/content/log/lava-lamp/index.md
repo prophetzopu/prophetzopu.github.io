@@ -22,6 +22,18 @@ I built Magma Lumina, a fullscreen 2D and 3D lava lamp designed to run as a sing
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@d2e30e9 -->
+### site-latest (d2e30e9, 2026-12-21)
+- d2e30e9 feat(ios): add bespoke app icon (public/icon.svg)
+- eca3e66 chore: add .antigravityignore
+- 3497f76 fix(render): project Lumina orbs in 3D space so they rotate with the lamp
+- 2d68dcb fix: repair UTF-8 mojibake, strip BOMs/CRLF, and harden text rendering
+- 48c6405 Add configurable frame rate limit (default 30 FPS)
+- 85d6e56 fix: timer/reminder/shortcut bugs, sim stability; perf: adaptive resolution, shader and upload optimizations
+- 8fd3a72 fix(render): eliminate base SDF overstep clipping and add zoom/pan controls
+- 4dc2f0e fix(render): antialias wax silhouettes and 2D/globe edges
+
+
 <!-- release-note:site-latest@eca3e66 -->
 ### site-latest (eca3e66, 2026-12-21)
 - eca3e66 chore: add .antigravityignore
