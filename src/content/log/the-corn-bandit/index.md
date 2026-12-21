@@ -1,7 +1,7 @@
 ---
 title: The Corn Bandit
 date: 2026-12-10
-updated: 2026-12-18
+updated: 2026-12-21
 summary: A cartoony 2D stealth-heist game about stealing buttered corn, dodging scarecrow guards, and feeding the Root Village.
 tags:
   - game
@@ -16,8 +16,17 @@ Sneak through corn mazes, hide in tall stalks, toss pop-kernel distractions, sli
 
 [Play The Corn Bandit →](/the-corn-bandit)
 
-## Changelog
+<details class="changelog">
+<summary>Changelog</summary>
+
+<!-- release-note:site-latest@3eec07b -->
+### site-latest (3eec07b, 2026-12-21)
+- 3eec07b chore: add .antigravityignore
+- 5545601 ci: target tier-large self-hosted runner [skip ci]
+- 36a4e24 ci: standardize on main with rolling site-latest release workflow [skip ci]
 
 <!-- release-note:v2026.12.18-adc13c5 -->
 ### v2026.12.18-adc13c5 (2026-12-18)
 - adc13c5 chore: fix esbuild peer dep and bump version to 0.0.4
+
+</details>
