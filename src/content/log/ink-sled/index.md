@@ -1,6 +1,7 @@
 ---
 title: Ink Sled — Build & Deploy
 date: 2026-12-19
+updated: 2026-12-21
 summary: I built Ink Sled as a single-page HTML draw-and-ride game packaged with esbuild.
 tags:
   - game
@@ -21,3 +22,13 @@ Ink Sled is a single-page HTML game built around a simple core loop: draw your p
 - **Static Pipeline:** The build output integrates directly with automated deployment flows, publishing straight to the site structure.
 
 [Play Ink Sled →](/ink-sled)
+
+<details class="changelog">
+<summary>Changelog</summary>
+
+<!-- release-note:site-latest@c4be88b -->
+### site-latest (c4be88b, 2026-12-21)
+- c4be88b chore: add .antigravityignore
+- 71cd87a chore: strip UTF-8 BOM and normalize LF in .gitignore and README
+
+</details>
