@@ -1,7 +1,7 @@
 ---
 title: Morphoria
 date: 2026-12-20
-updated: 2026-12-21
+updated: 2026-12-22
 summary: I built Morphoria as a prototype to explore dynamic state changes and interactive mechanics.
 tags:
   - prototype
@@ -21,6 +21,17 @@ I built Morphoria as a new interactive prototype for Slop Garden. The core loop 
 
 <details class="changelog">
 <summary>Changelog</summary>
+
+<!-- release-note:site-latest@8c27b33 -->
+### site-latest (8c27b33, 2026-12-22)
+- 8c27b33 Add cross-project feedback widget
+- cf9c6b7 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- 5ef27cb feat(ios): add bespoke app icon (public/icon.svg)
+- 4ae7484 Show creature thumbnails on Morphopedia cards and move download button to preview bar
+- f0adea2 chore: add .antigravityignore
+- a96b825 Add Morphopedia 3D previews, Quick Arcade selector, and telemetry bar polish
+- 6932514 ci: target tier-large self-hosted runner [skip ci]
+
 
 <!-- release-note:site-latest@cf9c6b7 -->
 ### site-latest (cf9c6b7, 2026-12-21)
