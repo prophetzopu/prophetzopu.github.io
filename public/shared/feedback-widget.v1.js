@@ -45,6 +45,9 @@ const MAX_SNAPSHOT_EDGE = 1280;
 const MAX_SNAPSHOT_BYTES = 500 * 1024;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const SNAPSHOT_QUALITIES = [0.7, 0.5, 0.35];
+const DRAG_THRESHOLD_PX = 5;
+const VIEWPORT_MARGIN_PX = 8;
+const STORAGE_KEY_PREFIX = "feedback-widget:";
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -62,6 +65,7 @@ class FeedbackWidget extends HTMLElement {
     this._consoleErrors = [];
     this._webglContextLost = false;
     this._isOpen = false;
+    this._isHidden = false;
     this._isSubmitting = false;
     this._getDebugState = null;
     this._allowScreenshots = null;
@@ -69,6 +73,10 @@ class FeedbackWidget extends HTMLElement {
     this._screenshotPreviewUrl = null;
     this._db = null;
     this._firestoreMod = null;
+    this._dragState = null;
+    this._suppressNextFabClick = false;
+    this._customPos = null;
+    this._onResize = () => this._clampToViewport();
     this._initConsoleCapture();
     this._initWebGLContextListener();
   }
@@ -103,8 +111,107 @@ class FeedbackWidget extends HTMLElement {
   }
 
   connectedCallback() {
+    this._loadPreferences();
     this._render();
+    this._applyHiddenState();
+    this._applyCustomPosition();
     this._bindEvents();
+    window.addEventListener("resize", this._onResize);
+  }
+
+  disconnectedCallback() {
+    window.removeEventListener("resize", this._onResize);
+  }
+
+  show() {
+    this._isHidden = false;
+    this._savePreference("hidden", false);
+    this._applyHiddenState();
+  }
+
+  hide() {
+    this._toggle(false);
+    this._isHidden = true;
+    this._savePreference("hidden", true);
+    this._applyHiddenState();
+    this._showToast("Feedback button hidden. Tap the edge tab to restore.");
+  }
+
+  _storageKey(suffix) {
+    const app = (this.getAttribute("app") || "default").trim();
+    return `${STORAGE_KEY_PREFIX}${app}:${suffix}`;
+  }
+
+  _loadPreferences() {
+    try {
+      this._isHidden = localStorage.getItem(this._storageKey("hidden")) === "1";
+      const rawPos = localStorage.getItem(this._storageKey("pos"));
+      if (rawPos) {
+        const parsed = JSON.parse(rawPos);
+        if (parsed && Number.isFinite(parsed.left) && Number.isFinite(parsed.top)) {
+          this._customPos = { left: parsed.left, top: parsed.top };
+        }
+      }
+    } catch {
+      // Ignore storage errors in restricted environments.
+    }
+  }
+
+  _savePreference(suffix, value) {
+    try {
+      const key = this._storageKey(suffix);
+      if (suffix === "hidden") {
+        if (value) localStorage.setItem(key, "1");
+        else localStorage.removeItem(key);
+      } else if (suffix === "pos") {
+        if (value) localStorage.setItem(key, JSON.stringify(value));
+        else localStorage.removeItem(key);
+      }
+    } catch {
+      // Ignore storage errors.
+    }
+  }
+
+  _applyHiddenState() {
+    const fab = this.shadowRoot && this.shadowRoot.querySelector(".fab");
+    const restoreTab = this.shadowRoot && this.shadowRoot.querySelector(".restore-tab");
+    if (fab) {
+      fab.style.display = this._isHidden ? "none" : "";
+    }
+    if (restoreTab) {
+      restoreTab.classList.toggle("visible", this._isHidden);
+      const pos = this.getAttribute("position") || "bottom-right";
+      const onLeft = this._customPos
+        ? this._customPos.left < window.innerWidth / 2
+        : pos === "bottom-left";
+      restoreTab.classList.toggle("left", onLeft);
+      restoreTab.classList.toggle("right", !onLeft);
+    }
+  }
+
+  _applyCustomPosition() {
+    if (!this._customPos) return;
+    this.style.left = `${this._customPos.left}px`;
+    this.style.top = `${this._customPos.top}px`;
+    this.style.right = "auto";
+    this.style.bottom = "auto";
+    this._clampToViewport();
+  }
+
+  _clampToViewport() {
+    if (!this._customPos) return;
+    const fab = this.shadowRoot && this.shadowRoot.querySelector(".fab");
+    const width = (fab && fab.offsetWidth) || 96;
+    const height = (fab && fab.offsetHeight) || 44;
+    const maxLeft = Math.max(VIEWPORT_MARGIN_PX, window.innerWidth - width - VIEWPORT_MARGIN_PX);
+    const maxTop = Math.max(VIEWPORT_MARGIN_PX, window.innerHeight - height - VIEWPORT_MARGIN_PX);
+    const left = Math.min(Math.max(VIEWPORT_MARGIN_PX, this._customPos.left), maxLeft);
+    const top = Math.min(Math.max(VIEWPORT_MARGIN_PX, this._customPos.top), maxTop);
+    this._customPos = { left, top };
+    this.style.left = `${left}px`;
+    this.style.top = `${top}px`;
+    this.style.right = "auto";
+    this.style.bottom = "auto";
   }
 
   _initConsoleCapture() {
@@ -232,9 +339,55 @@ class FeedbackWidget extends HTMLElement {
           color: #f8fafc;
           font-size: 14px;
           font-weight: 600;
-          cursor: pointer;
+          cursor: grab;
           box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+          touch-action: none;
+          user-select: none;
+          -webkit-user-select: none;
+        }
+        .fab.dragging {
+          cursor: grabbing;
+        }
+        .restore-tab {
+          position: fixed;
+          bottom: max(16px, env(safe-area-inset-bottom));
+          width: 22px;
+          height: 44px;
+          padding: 0;
+          border: 1px solid rgba(255, 255, 255, 0.16);
+          background: rgba(15, 23, 42, 0.55);
+          -webkit-backdrop-filter: blur(8px);
+          backdrop-filter: blur(8px);
+          color: #e2e8f0;
+          font-size: 13px;
+          font-weight: 700;
+          line-height: 1;
+          cursor: pointer;
+          opacity: 0.35;
+          transition: opacity 0.18s ease, background 0.18s ease;
+          display: none;
+          align-items: center;
+          justify-content: center;
           touch-action: manipulation;
+          z-index: 9999;
+        }
+        .restore-tab.visible {
+          display: flex;
+        }
+        .restore-tab.right {
+          right: 0;
+          border-right: none;
+          border-radius: 10px 0 0 10px;
+        }
+        .restore-tab.left {
+          left: 0;
+          border-left: none;
+          border-radius: 0 10px 10px 0;
+        }
+        .restore-tab:hover,
+        .restore-tab:focus-visible {
+          opacity: 0.95;
+          background: rgba(15, 23, 42, 0.88);
         }
         .panel {
           position: fixed;
@@ -266,6 +419,26 @@ class FeedbackWidget extends HTMLElement {
         .title {
           font-size: 15px;
           font-weight: 700;
+        }
+        .header-actions {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+        }
+        .hide-btn {
+          min-height: 32px;
+          padding: 0 8px;
+          border: 1px solid rgba(255, 255, 255, 0.14);
+          border-radius: 8px;
+          background: transparent;
+          color: #94a3b8;
+          font-size: 12px;
+          cursor: pointer;
+          touch-action: manipulation;
+        }
+        .hide-btn:hover {
+          color: #e2e8f0;
+          border-color: rgba(255, 255, 255, 0.28);
         }
         .close {
           min-width: 36px;
@@ -415,10 +588,14 @@ class FeedbackWidget extends HTMLElement {
         }
       </style>
       <button class="fab" type="button" aria-label="Send feedback">Feedback</button>
+      <button class="restore-tab right" type="button" aria-label="Show feedback button" title="Show feedback button">&lsaquo;</button>
       <div class="panel" role="dialog" aria-label="Send feedback">
         <div class="header">
           <span class="title">Send Feedback</span>
-          <button class="close" type="button" aria-label="Close">&times;</button>
+          <div class="header-actions">
+            <button class="hide-btn" type="button" aria-label="Hide feedback button">Hide</button>
+            <button class="close" type="button" aria-label="Close">&times;</button>
+          </div>
         </div>
         <form>
           <label for="category">Category</label>
@@ -457,12 +634,117 @@ class FeedbackWidget extends HTMLElement {
 
   _bindEvents() {
     const fab = this.shadowRoot.querySelector(".fab");
+    const restoreTab = this.shadowRoot.querySelector(".restore-tab");
+    const panel = this.shadowRoot.querySelector(".panel");
+    const hideBtn = this.shadowRoot.querySelector(".hide-btn");
     const closeBtn = this.shadowRoot.querySelector(".close");
     const form = this.shadowRoot.querySelector("form");
     const textarea = this.shadowRoot.querySelector("#rawText");
     const charCount = this.shadowRoot.querySelector("#charCount");
 
-    fab.addEventListener("click", () => this._toggle(true));
+    // Capture all user inputs inside the panel so they never leak to the host app/game.
+    const stopEvent = (e) => e.stopPropagation();
+    const panelEvents = [
+      "keydown",
+      "keyup",
+      "keypress",
+      "pointerdown",
+      "pointermove",
+      "pointerup",
+      "pointercancel",
+      "mousedown",
+      "mousemove",
+      "mouseup",
+      "touchstart",
+      "touchmove",
+      "touchend",
+      "wheel",
+      "click",
+      "dblclick",
+      "contextmenu",
+    ];
+    for (const evt of panelEvents) {
+      panel.addEventListener(evt, stopEvent);
+    }
+
+    // Also stop pointer/mouse/touch events on the FAB from reaching the host game.
+    const fabStopEvents = ["mousedown", "touchstart", "contextmenu"];
+    for (const evt of fabStopEvents) {
+      fab.addEventListener(evt, stopEvent);
+    }
+
+    // Pointer-based dragging for the FAB.
+    fab.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+      if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+      const rect = this.getBoundingClientRect();
+      this._dragState = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        originLeft: rect.left,
+        originTop: rect.top,
+        moved: false,
+      };
+      this._suppressNextFabClick = false;
+      try {
+        fab.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore if pointer capture is unsupported.
+      }
+    });
+
+    fab.addEventListener("pointermove", (e) => {
+      e.stopPropagation();
+      if (!this._dragState || e.pointerId !== this._dragState.pointerId) return;
+      const dx = e.clientX - this._dragState.startX;
+      const dy = e.clientY - this._dragState.startY;
+      if (!this._dragState.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
+      this._dragState.moved = true;
+      fab.classList.add("dragging");
+      this._customPos = {
+        left: this._dragState.originLeft + dx,
+        top: this._dragState.originTop + dy,
+      };
+      this._clampToViewport();
+    });
+
+    const endDrag = (e) => {
+      e.stopPropagation();
+      if (!this._dragState || e.pointerId !== this._dragState.pointerId) return;
+      const moved = this._dragState.moved;
+      this._dragState = null;
+      fab.classList.remove("dragging");
+      if (moved) {
+        this._suppressNextFabClick = true;
+        this._savePreference("pos", this._customPos);
+      }
+    };
+    fab.addEventListener("pointerup", endDrag);
+    fab.addEventListener("pointercancel", endDrag);
+
+    fab.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (this._suppressNextFabClick) {
+        this._suppressNextFabClick = false;
+        return;
+      }
+      this._toggle(true);
+    });
+
+    if (restoreTab) {
+      for (const evt of fabStopEvents) {
+        restoreTab.addEventListener(evt, stopEvent);
+      }
+      restoreTab.addEventListener("pointerdown", stopEvent);
+      restoreTab.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this.show();
+      });
+    }
+    if (hideBtn) {
+      hideBtn.addEventListener("click", () => this.hide());
+    }
     closeBtn.addEventListener("click", () => this._toggle(false));
     textarea.addEventListener("input", () => {
       charCount.textContent = `${textarea.value.length} / ${MAX_RAW_TEXT}`;
@@ -628,8 +910,8 @@ class FeedbackWidget extends HTMLElement {
         this._setSnapshotStatus("Could not capture canvas snapshot.");
         return;
       }
-      if (blob.size > MAX_IMAGE_BYTES) {
-        this._setSnapshotStatus("Snapshot exceeds the 5 MiB limit and was not attached.");
+      if (blob.size > MAX_SNAPSHOT_BYTES) {
+        this._setSnapshotStatus("Snapshot exceeds the 500 KB limit and was not attached.");
         return;
       }
 
