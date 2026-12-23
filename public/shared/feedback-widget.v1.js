@@ -73,6 +73,7 @@ const DISPUTABLE_STATUSES = new Set([
   "resolved",
   "duplicate",
   "dismissed",
+  "truncated",
   "flagged_injection",
   "flagged_harassment",
   "flagged_spam",
@@ -93,6 +94,8 @@ function getStatusMessage(status) {
       return "This submission was flagged as spam by our auto-mod classifier.";
     case "dismissed":
       return "Dismissed";
+    case "truncated":
+      return "This report was truncated during processing. Please resubmit it.";
     case "open":
       return "Open";
     default:
@@ -104,6 +107,7 @@ function getStatusPillLabel(status) {
   if (status === "resolved") return "Fixed";
   if (status === "duplicate") return "Duplicate";
   if (status === "dismissed") return "Dismissed";
+  if (status === "truncated") return "Truncated";
   if (status === "open") return "Open";
   if (status && status.startsWith("flagged_")) return "Flagged";
   if (status === "mixed") return "Mixed";
@@ -237,6 +241,9 @@ function getDisputeConfig(status) {
   }
   if (status === "dismissed") {
     return { label: "Reconsider", disputeType: "reconsider" };
+  }
+  if (status === "truncated") {
+    return { label: "Resubmit", disputeType: "reconsider" };
   }
   return null;
 }
