@@ -6,11 +6,13 @@
  *   version           (optional) App version string (default: "1.0.0", max 32 chars)
  *   data-app-version  (optional) Same as version; takes precedence when both are set (max 32 chars)
  *   data-build-sha    (optional) Rolling build ID / git commit SHA (7-40 hex chars)
+ *   (fallback)        window.__APP_BUILD__ (string SHA or { version/appVersion, sha/buildSha })
  *   firebase-config   (optional) JSON override for Firebase web config (defaults to cross-project-feedback)
  *   recaptcha-key     (optional) reCAPTCHA Enterprise site key for Firebase App Check
  *   position          (optional) "bottom-right" | "bottom-left" (default: "bottom-right")
  *   allow-screenshots      (optional) "true" | "false" (default: "true"). Hides canvas snapshot when "false".
  *   data-allow-screenshots (optional) Same as allow-screenshots; takes precedence when both are set.
+ *   status-url        (optional) Status index JSON URL (default: https://prophetzopu.github.io/feedback-status/<slug>.json)
  *
  * Optional JS properties:
  *   el.getDebugState = () => ({ ... }); // max 50 keys
@@ -48,6 +50,81 @@ const SNAPSHOT_QUALITIES = [0.7, 0.5, 0.35];
 const DRAG_THRESHOLD_PX = 5;
 const VIEWPORT_MARGIN_PX = 8;
 const STORAGE_KEY_PREFIX = "feedback-widget:";
+const HISTORY_KEY_PREFIX = "feedback_widget_history_v1:";
+const STATUS_POLL_KEY_PREFIX = "feedback_widget_status_poll_v1:";
+const DEFAULT_STATUS_URL_BASE = "https://prophetzopu.github.io/feedback-status/";
+const MAX_HISTORY_ENTRIES = 50;
+const STATUS_POLL_INTERVAL_MS = 60 * 60 * 1000; // 1 hour
+const NOTIFICATION_STATUSES = new Set([
+  "resolved",
+  "flagged_injection",
+  "flagged_harassment",
+  "flagged_spam",
+]);
+const FINAL_STATUSES = new Set([
+  "resolved",
+  "dismissed",
+  "duplicate",
+  "flagged_injection",
+  "flagged_harassment",
+  "flagged_spam",
+]);
+const DISPUTABLE_STATUSES = new Set([
+  "resolved",
+  "duplicate",
+  "dismissed",
+  "flagged_injection",
+  "flagged_harassment",
+  "flagged_spam",
+]);
+const REF_ID_LEN = 8;
+
+function getStatusMessage(status) {
+  switch (status) {
+    case "resolved":
+      return "Fixed";
+    case "duplicate":
+      return "Marked as duplicate (linked to original issue)";
+    case "flagged_injection":
+      return "This submission was flagged as prompt injection by our auto-mod classifier.";
+    case "flagged_harassment":
+      return "This submission was flagged as harassment by our auto-mod classifier.";
+    case "flagged_spam":
+      return "This submission was flagged as spam by our auto-mod classifier.";
+    case "dismissed":
+      return "Dismissed";
+    case "open":
+      return "Open";
+    default:
+      return "Submitted";
+  }
+}
+
+function getDisputeConfig(status) {
+  if (status === "resolved") {
+    return { label: "Still broken?", disputeType: "not_fixed" };
+  }
+  if (status === "duplicate") {
+    return { label: "Not a duplicate", disputeType: "not_duplicate" };
+  }
+  if (status && status.startsWith("flagged_")) {
+    return { label: "Request review", disputeType: "false_flag" };
+  }
+  if (status === "dismissed") {
+    return { label: "Reconsider", disputeType: "reconsider" };
+  }
+  return null;
+}
+
+function formatShortDate(iso) {
+  try {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  } catch {
+    return "";
+  }
+}
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -67,6 +144,8 @@ class FeedbackWidget extends HTMLElement {
     this._isOpen = false;
     this._isHidden = false;
     this._isSubmitting = false;
+    this._lastRefId = "";
+    this._copyResetTimer = null;
     this._getDebugState = null;
     this._allowScreenshots = null;
     this._screenshot = null;
@@ -76,6 +155,10 @@ class FeedbackWidget extends HTMLElement {
     this._dragState = null;
     this._suppressNextFabClick = false;
     this._customPos = null;
+    this._activeTab = "new";
+    this._expandedDisputeId = null;
+    this._history = [];
+    this._isRefreshingStatus = false;
     this._onResize = () => this._clampToViewport();
     this._initConsoleCapture();
     this._initWebGLContextListener();
@@ -112,11 +195,15 @@ class FeedbackWidget extends HTMLElement {
 
   connectedCallback() {
     this._loadPreferences();
+    this._loadHistory();
     this._render();
     this._applyHiddenState();
     this._applyCustomPosition();
     this._bindEvents();
+    this._updateBadge();
+    this._renderHistory();
     window.addEventListener("resize", this._onResize);
+    this._pollStatusIfNeeded(false);
   }
 
   disconnectedCallback() {
@@ -140,6 +227,192 @@ class FeedbackWidget extends HTMLElement {
   _storageKey(suffix) {
     const app = (this.getAttribute("app") || "default").trim();
     return `${STORAGE_KEY_PREFIX}${app}:${suffix}`;
+  }
+
+  _getAppSlug() {
+    return (this.getAttribute("app") || "default").trim();
+  }
+
+  _historyStorageKey() {
+    return `${HISTORY_KEY_PREFIX}${this._getAppSlug()}`;
+  }
+
+  _statusPollStorageKey() {
+    return `${STATUS_POLL_KEY_PREFIX}${this._getAppSlug()}`;
+  }
+
+  _getStatusUrl() {
+    const attr = this.getAttribute("status-url");
+    if (attr && attr.trim()) return attr.trim();
+    return `${DEFAULT_STATUS_URL_BASE}${encodeURIComponent(this._getAppSlug())}.json`;
+  }
+
+  _loadHistory() {
+    try {
+      const raw = localStorage.getItem(this._historyStorageKey());
+      if (!raw) {
+        this._history = [];
+        return;
+      }
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        this._history = parsed.slice(0, MAX_HISTORY_ENTRIES);
+      } else {
+        this._history = [];
+      }
+    } catch {
+      this._history = [];
+    }
+  }
+
+  _saveHistory() {
+    try {
+      const capped = this._history.slice(0, MAX_HISTORY_ENTRIES);
+      this._history = capped;
+      localStorage.setItem(this._historyStorageKey(), JSON.stringify(capped));
+    } catch {
+      // Ignore missing or full localStorage gracefully.
+    }
+  }
+
+  _addHistoryEntry(entry) {
+    const normalized = {
+      id: String(entry.id || ""),
+      submittedAt: entry.submittedAt || new Date().toISOString(),
+      text: String(entry.text || ""),
+      category: entry.category ? String(entry.category) : "",
+      hasScreenshot: Boolean(entry.hasScreenshot),
+      status: entry.status || "submitted",
+      disputed: Boolean(entry.disputed),
+      seenNotification: Boolean(entry.seenNotification),
+    };
+    if (entry.parentSubmissionId) {
+      normalized.parentSubmissionId = String(entry.parentSubmissionId);
+    }
+    if (entry.disputeType) {
+      normalized.disputeType = String(entry.disputeType);
+    }
+    if (entry.previousStatus) {
+      normalized.previousStatus = String(entry.previousStatus);
+    }
+    this._history = [normalized, ...this._history].slice(0, MAX_HISTORY_ENTRIES);
+    this._saveHistory();
+    this._updateBadge();
+    this._renderHistory();
+  }
+
+  _getUnreadNotificationCount() {
+    return this._history.reduce(
+      (acc, entry) =>
+        acc + (NOTIFICATION_STATUSES.has(entry.status) && entry.seenNotification === false ? 1 : 0),
+      0
+    );
+  }
+
+  _updateBadge() {
+    const badge = this.shadowRoot && this.shadowRoot.querySelector(".fab-badge");
+    const tabBtn = this.shadowRoot && this.shadowRoot.querySelector("#tabHistory");
+    const unread = this._getUnreadNotificationCount();
+    if (badge) {
+      badge.textContent = unread > 9 ? "9+" : String(unread);
+      badge.classList.toggle("visible", unread > 0);
+    }
+    if (tabBtn) {
+      tabBtn.textContent = `History (${this._history.length})`;
+    }
+  }
+
+  _markNotificationsSeen() {
+    let changed = false;
+    for (const entry of this._history) {
+      if (NOTIFICATION_STATUSES.has(entry.status) && entry.seenNotification === false) {
+        entry.seenNotification = true;
+        changed = true;
+      }
+    }
+    if (changed) {
+      this._saveHistory();
+    }
+    this._updateBadge();
+  }
+
+  _hasUnfinalizedEntries() {
+    return this._history.some(
+      (entry) => !FINAL_STATUSES.has(entry.status) || !entry.seenNotification
+    );
+  }
+
+  _extractStatusMap(data) {
+    if (!data || typeof data !== "object" || Array.isArray(data)) return {};
+    if (data.items && typeof data.items === "object" && !Array.isArray(data.items)) {
+      return data.items;
+    }
+    if (data.statuses && typeof data.statuses === "object" && !Array.isArray(data.statuses)) {
+      return data.statuses;
+    }
+    return data;
+  }
+
+  async _pollStatusIfNeeded(force) {
+    if (!this._history.length) return;
+    if (!force && !this._hasUnfinalizedEntries()) return;
+    if (typeof fetch !== "function") return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+
+    const now = Date.now();
+    if (!force) {
+      try {
+        const lastRaw = localStorage.getItem(this._statusPollStorageKey());
+        const last = Number(lastRaw);
+        if (Number.isFinite(last) && last > 0 && now - last < STATUS_POLL_INTERVAL_MS) {
+          return;
+        }
+      } catch {
+        // Ignore storage errors.
+      }
+    }
+
+    try {
+      localStorage.setItem(this._statusPollStorageKey(), String(now));
+    } catch {
+      // Ignore storage errors.
+    }
+
+    this._isRefreshingStatus = true;
+    this._renderHistory();
+    try {
+      const res = await fetch(this._getStatusUrl(), { cache: "no-store" });
+      if (!res || !res.ok) return;
+      const data = await res.json();
+      const map = this._extractStatusMap(data);
+      let changed = false;
+      for (const entry of this._history) {
+        if (!entry.id) continue;
+        const rawVal = map[entry.id];
+        if (!rawVal) continue;
+        const nextStatus =
+          typeof rawVal === "string"
+            ? rawVal
+            : typeof rawVal === "object" && typeof rawVal.status === "string"
+              ? rawVal.status
+              : null;
+        if (!nextStatus || nextStatus === entry.status) continue;
+        entry.status = nextStatus;
+        if (NOTIFICATION_STATUSES.has(nextStatus)) {
+          entry.seenNotification = false;
+        }
+        changed = true;
+      }
+      if (changed) {
+        this._saveHistory();
+        this._updateBadge();
+      }
+    } catch {
+      // Fail silently when offline, 404, or invalid JSON.
+    } finally {
+      this._isRefreshingStatus = false;
+      this._renderHistory();
+    }
   }
 
   _loadPreferences() {
@@ -329,6 +602,7 @@ class FeedbackWidget extends HTMLElement {
           font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         }
         .fab {
+          position: relative;
           min-height: 44px;
           padding: 0 16px;
           border-radius: 999px;
@@ -344,6 +618,28 @@ class FeedbackWidget extends HTMLElement {
           touch-action: none;
           user-select: none;
           -webkit-user-select: none;
+        }
+        .fab-badge {
+          position: absolute;
+          top: -4px;
+          right: -4px;
+          min-width: 18px;
+          height: 18px;
+          padding: 0 5px;
+          box-sizing: border-box;
+          border-radius: 999px;
+          background: #f43f5e;
+          color: #fff;
+          font-size: 11px;
+          font-weight: 700;
+          line-height: 18px;
+          text-align: center;
+          border: 2px solid #0f172a;
+          display: none;
+          pointer-events: none;
+        }
+        .fab-badge.visible {
+          display: inline-block;
         }
         .fab.dragging {
           cursor: grabbing;
@@ -563,6 +859,256 @@ class FeedbackWidget extends HTMLElement {
           opacity: 0.6;
           cursor: not-allowed;
         }
+        .confirmation {
+          display: none;
+          padding: 8px 0 2px;
+        }
+        .confirmation.visible {
+          display: block;
+        }
+        form.hidden {
+          display: none;
+        }
+        .confirm-title {
+          font-size: 14px;
+          font-weight: 600;
+          color: #f8fafc;
+          margin-bottom: 10px;
+        }
+        .confirm-ref-row {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 8px 10px;
+          border-radius: 10px;
+          border: 1px solid rgba(56, 189, 248, 0.35);
+          background: rgba(30, 41, 59, 0.85);
+          margin-bottom: 12px;
+        }
+        .confirm-ref-label {
+          font-size: 12px;
+          color: #94a3b8;
+          flex-shrink: 0;
+        }
+        .confirm-ref-id {
+          font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+          font-size: 13px;
+          font-weight: 600;
+          color: #e2e8f0;
+          letter-spacing: 0.04em;
+          flex: 1;
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .copy-ref-btn {
+          min-height: 32px;
+          padding: 0 10px;
+          border-radius: 8px;
+          border: 1px solid rgba(56, 189, 248, 0.45);
+          background: rgba(15, 23, 42, 0.85);
+          color: #38bdf8;
+          font-size: 12px;
+          font-weight: 600;
+          cursor: pointer;
+          flex-shrink: 0;
+          touch-action: manipulation;
+        }
+        .copy-ref-btn:hover {
+          background: rgba(51, 65, 85, 0.9);
+        }
+        .confirm-done-btn {
+          width: 100%;
+          min-height: 40px;
+          border: 1px solid rgba(255, 255, 255, 0.16);
+          border-radius: 10px;
+          background: rgba(30, 41, 59, 0.85);
+          color: #f8fafc;
+          font-size: 14px;
+          font-weight: 600;
+          cursor: pointer;
+          touch-action: manipulation;
+        }
+        .confirm-done-btn:hover {
+          background: rgba(51, 65, 85, 0.9);
+        }
+        .tabs {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 6px;
+          margin-bottom: 12px;
+        }
+        .tab-btn {
+          min-height: 36px;
+          border-radius: 10px;
+          border: 1px solid rgba(255, 255, 255, 0.14);
+          background: rgba(30, 41, 59, 0.55);
+          color: #cbd5e1;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+          touch-action: manipulation;
+        }
+        .tab-btn.active {
+          border-color: rgba(56, 189, 248, 0.55);
+          background: rgba(56, 189, 248, 0.16);
+          color: #f8fafc;
+        }
+        .tab-panel {
+          display: none;
+        }
+        .tab-panel.active {
+          display: block;
+        }
+        .history-toolbar {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          margin-bottom: 8px;
+        }
+        .history-privacy {
+          font-size: 11px;
+          color: #94a3b8;
+          margin-bottom: 8px;
+          line-height: 1.35;
+        }
+        .history-actions {
+          display: flex;
+          gap: 6px;
+        }
+        .history-ctrl-btn {
+          min-height: 30px;
+          padding: 0 10px;
+          border-radius: 8px;
+          border: 1px solid rgba(255, 255, 255, 0.16);
+          background: rgba(30, 41, 59, 0.85);
+          color: #e2e8f0;
+          font-size: 12px;
+          font-weight: 600;
+          cursor: pointer;
+          touch-action: manipulation;
+        }
+        .history-ctrl-btn:disabled {
+          opacity: 0.6;
+          cursor: not-allowed;
+        }
+        .history-empty {
+          font-size: 12px;
+          color: #94a3b8;
+          padding: 16px 0;
+          text-align: center;
+        }
+        .history-list {
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+        }
+        .history-item {
+          padding: 10px;
+          border-radius: 12px;
+          border: 1px solid rgba(255, 255, 255, 0.12);
+          background: rgba(30, 41, 59, 0.72);
+        }
+        .history-item-head {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          margin-bottom: 6px;
+          font-size: 11px;
+          color: #94a3b8;
+        }
+        .history-ref {
+          font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+          color: #cbd5e1;
+        }
+        .status-pill {
+          display: inline-block;
+          padding: 2px 8px;
+          border-radius: 999px;
+          font-size: 11px;
+          font-weight: 600;
+          background: rgba(148, 163, 184, 0.2);
+          color: #e2e8f0;
+        }
+        .status-pill.resolved {
+          background: rgba(16, 185, 129, 0.2);
+          color: #6ee7b7;
+        }
+        .status-pill.duplicate,
+        .status-pill.dismissed {
+          background: rgba(148, 163, 184, 0.22);
+          color: #cbd5e1;
+        }
+        .status-pill.flagged_injection,
+        .status-pill.flagged_harassment,
+        .status-pill.flagged_spam {
+          background: rgba(244, 63, 94, 0.22);
+          color: #fda4af;
+        }
+        .status-note {
+          font-size: 11px;
+          color: #cbd5e1;
+          margin: 4px 0 6px;
+          line-height: 1.35;
+        }
+        .status-note.flagged {
+          color: #fda4af;
+        }
+        .history-text {
+          font-size: 13px;
+          color: #f1f5f9;
+          white-space: pre-wrap;
+          word-break: break-word;
+          margin: 6px 0 8px;
+          line-height: 1.4;
+        }
+        .history-item-foot {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          flex-wrap: wrap;
+        }
+        .dispute-submitted {
+          font-size: 11px;
+          font-weight: 600;
+          color: #38bdf8;
+        }
+        .history-btn {
+          min-height: 28px;
+          padding: 0 9px;
+          border-radius: 8px;
+          border: 1px solid rgba(255, 255, 255, 0.16);
+          background: rgba(15, 23, 42, 0.75);
+          color: #e2e8f0;
+          font-size: 11px;
+          font-weight: 600;
+          cursor: pointer;
+          touch-action: manipulation;
+        }
+        .history-btn.danger {
+          border-color: rgba(248, 113, 113, 0.35);
+          color: #fecaca;
+        }
+        .dispute-box {
+          margin-top: 8px;
+          padding-top: 8px;
+          border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .dispute-box textarea {
+          min-height: 64px;
+          font-size: 12px;
+          padding: 8px 10px;
+          margin-bottom: 6px;
+        }
+        .dispute-box-actions {
+          display: flex;
+          gap: 6px;
+          justify-content: flex-end;
+        }
         .toast {
           position: fixed;
           left: 50%;
@@ -587,7 +1133,7 @@ class FeedbackWidget extends HTMLElement {
           display: block;
         }
       </style>
-      <button class="fab" type="button" aria-label="Send feedback">Feedback</button>
+      <button class="fab" type="button" aria-label="Send feedback">Feedback<span class="fab-badge" aria-hidden="true"></span></button>
       <button class="restore-tab right" type="button" aria-label="Show feedback button" title="Show feedback button">&lsaquo;</button>
       <div class="panel" role="dialog" aria-label="Send feedback">
         <div class="header">
@@ -597,6 +1143,11 @@ class FeedbackWidget extends HTMLElement {
             <button class="close" type="button" aria-label="Close">&times;</button>
           </div>
         </div>
+        <div class="tabs" role="tablist">
+          <button class="tab-btn active" id="tabNew" type="button" role="tab" aria-selected="true">New Feedback</button>
+          <button class="tab-btn" id="tabHistory" type="button" role="tab" aria-selected="false">History (0)</button>
+        </div>
+        <div class="tab-panel active" id="panelNew" role="tabpanel">
         <form>
           <label for="category">Category</label>
           <select id="category" name="category">
@@ -627,6 +1178,26 @@ class FeedbackWidget extends HTMLElement {
 
           <button class="submit" type="submit">Submit Feedback</button>
         </form>
+        <div class="confirmation" id="confirmation" role="status" aria-live="polite">
+          <div class="confirm-title">Thanks! Feedback received.</div>
+          <div class="confirm-ref-row" id="confirmRefRow">
+            <span class="confirm-ref-label">Ref</span>
+            <code class="confirm-ref-id" id="confirmRefId"></code>
+            <button class="copy-ref-btn" id="copyRefBtn" type="button" aria-label="Copy reference ID">Copy</button>
+          </div>
+          <button class="confirm-done-btn" id="confirmDoneBtn" type="button">Done</button>
+        </div>
+        </div>
+        <div class="tab-panel" id="panelHistory" role="tabpanel">
+          <div class="history-privacy">Your feedback history is stored only on this device.</div>
+          <div class="history-toolbar">
+            <div class="history-actions">
+              <button class="history-ctrl-btn" id="historyRefreshBtn" type="button">Refresh</button>
+              <button class="history-ctrl-btn" id="historyClearFixedBtn" type="button" style="display:none">Clear Fixed</button>
+            </div>
+          </div>
+          <div class="history-list" id="historyList"></div>
+        </div>
       </div>
       <div class="toast" role="status" aria-live="polite"></div>
     `;
@@ -757,8 +1328,316 @@ class FeedbackWidget extends HTMLElement {
     if (snapshotRemove) {
       snapshotRemove.addEventListener("click", () => this._clearScreenshot());
     }
+    const copyRefBtn = this.shadowRoot.querySelector("#copyRefBtn");
+    const confirmDoneBtn = this.shadowRoot.querySelector("#confirmDoneBtn");
+    if (copyRefBtn) {
+      copyRefBtn.addEventListener("click", () => this._copyRefId());
+    }
+    if (confirmDoneBtn) {
+      confirmDoneBtn.addEventListener("click", () => this._toggle(false));
+    }
+    const tabNew = this.shadowRoot.querySelector("#tabNew");
+    const tabHistory = this.shadowRoot.querySelector("#tabHistory");
+    const refreshBtn = this.shadowRoot.querySelector("#historyRefreshBtn");
+    const clearFixedBtn = this.shadowRoot.querySelector("#historyClearFixedBtn");
+    const historyList = this.shadowRoot.querySelector("#historyList");
+    if (tabNew) {
+      tabNew.addEventListener("click", () => this._switchTab("new"));
+    }
+    if (tabHistory) {
+      tabHistory.addEventListener("click", () => this._switchTab("history"));
+    }
+    if (refreshBtn) {
+      refreshBtn.addEventListener("click", () => this._pollStatusIfNeeded(true));
+    }
+    if (clearFixedBtn) {
+      clearFixedBtn.addEventListener("click", () => this._clearResolvedHistory());
+    }
+    if (historyList) {
+      historyList.addEventListener("click", (e) => {
+        const target = e.target && e.target.closest ? e.target.closest("button[data-action]") : null;
+        if (!target) return;
+        const action = target.getAttribute("data-action");
+        const entryId = target.getAttribute("data-id") || "";
+        if (action === "delete") {
+          this._deleteHistoryEntry(entryId);
+        } else if (action === "dispute-toggle") {
+          this._expandedDisputeId = this._expandedDisputeId === entryId ? null : entryId;
+          this._renderHistory();
+        } else if (action === "dispute-cancel") {
+          this._expandedDisputeId = null;
+          this._renderHistory();
+        } else if (action === "dispute-submit") {
+          const box = target.closest(".dispute-box");
+          const noteEl = box && box.querySelector("textarea");
+          const note = noteEl ? noteEl.value : "";
+          this._handleDisputeSubmit(entryId, note, target);
+        }
+      });
+    }
     form.addEventListener("submit", (e) => this._handleSubmit(e));
     this._updateSnapshotVisibility();
+  }
+
+  _switchTab(tab) {
+    this._activeTab = tab === "history" ? "history" : "new";
+    const tabNew = this.shadowRoot && this.shadowRoot.querySelector("#tabNew");
+    const tabHistory = this.shadowRoot && this.shadowRoot.querySelector("#tabHistory");
+    const panelNew = this.shadowRoot && this.shadowRoot.querySelector("#panelNew");
+    const panelHistory = this.shadowRoot && this.shadowRoot.querySelector("#panelHistory");
+    const isHistory = this._activeTab === "history";
+    if (tabNew) {
+      tabNew.classList.toggle("active", !isHistory);
+      tabNew.setAttribute("aria-selected", String(!isHistory));
+    }
+    if (tabHistory) {
+      tabHistory.classList.toggle("active", isHistory);
+      tabHistory.setAttribute("aria-selected", String(isHistory));
+    }
+    if (panelNew) panelNew.classList.toggle("active", !isHistory);
+    if (panelHistory) panelHistory.classList.toggle("active", isHistory);
+    if (isHistory) {
+      this._markNotificationsSeen();
+      this._renderHistory();
+    }
+  }
+
+  _deleteHistoryEntry(entryId) {
+    this._history = this._history.filter((entry) => entry.id !== entryId);
+    if (this._expandedDisputeId === entryId) {
+      this._expandedDisputeId = null;
+    }
+    this._saveHistory();
+    this._updateBadge();
+    this._renderHistory();
+  }
+
+  _clearResolvedHistory() {
+    this._history = this._history.filter((entry) => entry.status !== "resolved");
+    this._saveHistory();
+    this._updateBadge();
+    this._renderHistory();
+  }
+
+  _renderHistory() {
+    const list = this.shadowRoot && this.shadowRoot.querySelector("#historyList");
+    const clearFixedBtn = this.shadowRoot && this.shadowRoot.querySelector("#historyClearFixedBtn");
+    const refreshBtn = this.shadowRoot && this.shadowRoot.querySelector("#historyRefreshBtn");
+    const tabHistory = this.shadowRoot && this.shadowRoot.querySelector("#tabHistory");
+    if (tabHistory) {
+      tabHistory.textContent = `History (${this._history.length})`;
+    }
+    if (refreshBtn) {
+      refreshBtn.disabled = this._isRefreshingStatus;
+      refreshBtn.textContent = this._isRefreshingStatus ? "Refreshing..." : "Refresh";
+    }
+    if (clearFixedBtn) {
+      const hasResolved = this._history.some((entry) => entry.status === "resolved");
+      clearFixedBtn.style.display = hasResolved ? "" : "none";
+    }
+    if (!list) return;
+    if (!this._history.length) {
+      list.innerHTML = `<div class="history-empty">No feedback submitted on this device yet.</div>`;
+      return;
+    }
+
+    list.innerHTML = this._history
+      .map((entry) => {
+        const shortId = entry.id ? entry.id.slice(0, REF_ID_LEN) : "pending";
+        const dateStr = formatShortDate(entry.submittedAt);
+        const status = entry.status || "submitted";
+        const statusMsg = getStatusMessage(status);
+        const isFlagged = status.startsWith("flagged_");
+        const pillLabel =
+          status === "resolved"
+            ? "Fixed"
+            : status === "duplicate"
+              ? "Duplicate"
+              : status === "dismissed"
+                ? "Dismissed"
+                : status === "open"
+                  ? "Open"
+                  : isFlagged
+                    ? "Flagged"
+                    : "Submitted";
+        const showStatusNote = status === "duplicate" || isFlagged;
+        const disputeCfg = DISPUTABLE_STATUSES.has(status) ? getDisputeConfig(status) : null;
+        const isExpanded = this._expandedDisputeId === entry.id;
+        const safeId = escapeHtml(entry.id);
+
+        let disputeActionHtml = "";
+        if (disputeCfg) {
+          if (entry.disputed) {
+            disputeActionHtml = `<span class="dispute-submitted">Dispute submitted</span>`;
+          } else {
+            disputeActionHtml = `<button class="history-btn" type="button" data-action="dispute-toggle" data-id="${safeId}">${escapeHtml(disputeCfg.label)}</button>`;
+          }
+        }
+
+        const disputeBoxHtml =
+          disputeCfg && !entry.disputed && isExpanded
+            ? `
+          <div class="dispute-box" data-id="${safeId}">
+            <textarea maxlength="${MAX_RAW_TEXT}" placeholder="Optional note explaining why you disagree..."></textarea>
+            <div class="dispute-box-actions">
+              <button class="history-btn" type="button" data-action="dispute-cancel" data-id="${safeId}">Cancel</button>
+              <button class="history-btn" type="button" data-action="dispute-submit" data-id="${safeId}">Send for Review</button>
+            </div>
+          </div>`
+            : "";
+
+        return `
+        <div class="history-item" data-entry-id="${safeId}">
+          <div class="history-item-head">
+            <span>${escapeHtml(dateStr)} · <span class="history-ref">#${escapeHtml(shortId)}</span></span>
+            <span class="status-pill ${escapeHtml(status)}">${escapeHtml(pillLabel)}</span>
+          </div>
+          ${showStatusNote ? `<div class="status-note${isFlagged ? " flagged" : ""}">${escapeHtml(statusMsg)}</div>` : ""}
+          <div class="history-text">${escapeHtml(entry.text)}</div>
+          <div class="history-item-foot">
+            <div>${disputeActionHtml}</div>
+            <button class="history-btn danger" type="button" data-action="delete" data-id="${safeId}">Delete</button>
+          </div>
+          ${disputeBoxHtml}
+        </div>`;
+      })
+      .join("");
+  }
+
+  async _handleDisputeSubmit(entryId, noteRaw, buttonEl) {
+    const entry = this._history.find((item) => item.id === entryId);
+    if (!entry || entry.disputed) return;
+    const cfg = getDisputeConfig(entry.status);
+    if (!cfg) return;
+
+    const appSlug = this._getAppSlug();
+    const disputeNote = String(noteRaw || "").trim().slice(0, MAX_RAW_TEXT);
+    const combinedText = disputeNote
+      ? `${entry.text}\n\n[Dispute note: ${disputeNote}]`.slice(0, MAX_RAW_TEXT)
+      : entry.text.slice(0, MAX_RAW_TEXT);
+
+    if (buttonEl) {
+      buttonEl.disabled = true;
+      buttonEl.textContent = "Sending...";
+    }
+
+    try {
+      const { db, firestore } = await this._ensureFirestore();
+      const payload = {
+        app: appSlug,
+        version: "1.0.0",
+        status: "raw",
+        rawText: combinedText,
+        categoryHint: entry.category || "bug",
+        parentSubmissionId: entry.id,
+        disputeType: cfg.disputeType,
+        previousStatus: entry.status,
+        pageUrl: window.location.href.slice(0, 500),
+        referrer: (document.referrer || "").slice(0, 500),
+        viewport: `${window.innerWidth}x${window.innerHeight}`,
+        userAgent: (navigator.userAgent || "").slice(0, 300),
+        locale: (navigator.language || "en").slice(0, 16),
+        debugState: this._buildDebugState(),
+        consoleErrors: this._consoleErrors.length ? [...this._consoleErrors] : null,
+        telemetry: this._buildTelemetry(),
+        isOwnerVerified: false,
+        createdAt: firestore.serverTimestamp(),
+      };
+      if (disputeNote) {
+        payload.disputeNote = disputeNote;
+      }
+
+      const docRef = await firestore.addDoc(firestore.collection(db, "feedback_items"), payload);
+      const rawId = docRef && typeof docRef.id === "string" ? docRef.id.trim() : "";
+      entry.disputed = true;
+      this._expandedDisputeId = null;
+      this._addHistoryEntry({
+        id: rawId || `dispute-${Date.now()}`,
+        submittedAt: new Date().toISOString(),
+        text: combinedText,
+        category: entry.category || "bug",
+        hasScreenshot: false,
+        status: "submitted",
+        disputed: false,
+        seenNotification: true,
+        parentSubmissionId: entry.id,
+        disputeType: cfg.disputeType,
+        previousStatus: entry.status,
+      });
+      this._showToast("Dispute submitted for review.");
+    } catch (err) {
+      console.error("[feedback-widget]", err);
+      this._showToast("Could not submit dispute. Please try again.");
+      if (buttonEl) {
+        buttonEl.disabled = false;
+        buttonEl.textContent = "Send for Review";
+      }
+    }
+  }
+
+  _showConfirmation(refId) {
+    this._lastRefId = refId || "";
+    const form = this.shadowRoot && this.shadowRoot.querySelector("form");
+    const confirmation = this.shadowRoot && this.shadowRoot.querySelector("#confirmation");
+    const refRow = this.shadowRoot && this.shadowRoot.querySelector("#confirmRefRow");
+    const refEl = this.shadowRoot && this.shadowRoot.querySelector("#confirmRefId");
+    const copyBtn = this.shadowRoot && this.shadowRoot.querySelector("#copyRefBtn");
+    if (refEl) refEl.textContent = this._lastRefId;
+    if (refRow) refRow.style.display = this._lastRefId ? "flex" : "none";
+    if (copyBtn) copyBtn.textContent = "Copy";
+    if (form) form.classList.add("hidden");
+    if (confirmation) confirmation.classList.add("visible");
+  }
+
+  _resetConfirmation() {
+    this._lastRefId = "";
+    clearTimeout(this._copyResetTimer);
+    const form = this.shadowRoot && this.shadowRoot.querySelector("form");
+    const confirmation = this.shadowRoot && this.shadowRoot.querySelector("#confirmation");
+    const refEl = this.shadowRoot && this.shadowRoot.querySelector("#confirmRefId");
+    const copyBtn = this.shadowRoot && this.shadowRoot.querySelector("#copyRefBtn");
+    if (refEl) refEl.textContent = "";
+    if (copyBtn) copyBtn.textContent = "Copy";
+    if (confirmation) confirmation.classList.remove("visible");
+    if (form) form.classList.remove("hidden");
+  }
+
+  async _copyRefId() {
+    if (!this._lastRefId) return;
+    const copyBtn = this.shadowRoot && this.shadowRoot.querySelector("#copyRefBtn");
+    let copied = false;
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        await navigator.clipboard.writeText(this._lastRefId);
+        copied = true;
+      }
+    } catch {
+      copied = false;
+    }
+    if (!copied) {
+      try {
+        const tmp = document.createElement("textarea");
+        tmp.value = this._lastRefId;
+        tmp.setAttribute("readonly", "");
+        tmp.style.position = "fixed";
+        tmp.style.opacity = "0";
+        document.body.appendChild(tmp);
+        tmp.select();
+        copied = Boolean(document.execCommand && document.execCommand("copy"));
+        tmp.remove();
+      } catch {
+        copied = false;
+      }
+    }
+    if (copied) {
+      if (copyBtn) copyBtn.textContent = "Copied";
+      clearTimeout(this._copyResetTimer);
+      this._copyResetTimer = setTimeout(() => {
+        if (copyBtn) copyBtn.textContent = "Copy";
+      }, 1800);
+    } else {
+      this._showToast("Could not copy reference ID.");
+    }
   }
 
   _toggle(open) {
@@ -767,6 +1646,13 @@ class FeedbackWidget extends HTMLElement {
     panel.classList.toggle("open", open);
     if (open) {
       this._updateSnapshotVisibility();
+      this._pollStatusIfNeeded(false);
+      if (this._activeTab === "history") {
+        this._markNotificationsSeen();
+        this._renderHistory();
+      }
+    } else {
+      this._resetConfirmation();
     }
   }
 
@@ -990,11 +1876,31 @@ class FeedbackWidget extends HTMLElement {
     if (this._isSubmitting) return;
 
     const appSlug = (this.getAttribute("app") || "").trim();
+    const globalBuild =
+      typeof window !== "undefined" && window.__APP_BUILD__ !== undefined
+        ? window.__APP_BUILD__
+        : null;
+    const globalVersion =
+      globalBuild && typeof globalBuild === "object"
+        ? globalBuild.appVersion || globalBuild.version || ""
+        : "";
+    const globalBuildSha =
+      typeof globalBuild === "string"
+        ? globalBuild
+        : globalBuild && typeof globalBuild === "object"
+          ? globalBuild.buildSha || globalBuild.sha || ""
+          : "";
     const versionAttr = this.hasAttribute("data-app-version")
       ? this.getAttribute("data-app-version")
-      : this.getAttribute("version");
+      : this.hasAttribute("version")
+        ? this.getAttribute("version")
+        : globalVersion;
     const version = (versionAttr || "1.0.0").trim().slice(0, 32);
-    const buildShaRaw = (this.getAttribute("data-build-sha") || "").trim();
+    const buildShaRaw = (
+      this.hasAttribute("data-build-sha")
+        ? this.getAttribute("data-build-sha")
+        : globalBuildSha
+    || "").trim();
     const buildSha = BUILD_SHA_RE.test(buildShaRaw) ? buildShaRaw : "";
     const categoryHint = this.shadowRoot.querySelector("#category").value;
     const rawText = this.shadowRoot.querySelector("#rawText").value.trim().slice(0, MAX_RAW_TEXT);
@@ -1038,12 +1944,23 @@ class FeedbackWidget extends HTMLElement {
         payload.screenshot = { ...this._screenshot };
       }
 
-      await firestore.addDoc(firestore.collection(db, "feedback_items"), payload);
+      const docRef = await firestore.addDoc(firestore.collection(db, "feedback_items"), payload);
+      const rawId = docRef && typeof docRef.id === "string" ? docRef.id.trim() : "";
+      const refId = rawId ? rawId.slice(0, REF_ID_LEN) : "";
+      this._addHistoryEntry({
+        id: rawId || `local-${Date.now()}`,
+        submittedAt: new Date().toISOString(),
+        text: rawText,
+        category: categoryHint || "",
+        hasScreenshot: Boolean(this._screenshot),
+        status: "submitted",
+        disputed: false,
+        seenNotification: true,
+      });
       this.shadowRoot.querySelector("form").reset();
       this._clearScreenshot();
       this.shadowRoot.querySelector("#charCount").textContent = `0 / ${MAX_RAW_TEXT}`;
-      this._toggle(false);
-      this._showToast("Thanks! Feedback submitted.");
+      this._showConfirmation(refId);
     } catch (err) {
       console.error("[feedback-widget]", err);
       this._showToast("Could not submit feedback. Please try again.");
