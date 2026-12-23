@@ -100,6 +100,131 @@ function getStatusMessage(status) {
   }
 }
 
+function getStatusPillLabel(status) {
+  if (status === "resolved") return "Fixed";
+  if (status === "duplicate") return "Duplicate";
+  if (status === "dismissed") return "Dismissed";
+  if (status === "open") return "Open";
+  if (status && status.startsWith("flagged_")) return "Flagged";
+  if (status === "mixed") return "Mixed";
+  return "Submitted";
+}
+
+function getPartKey(part) {
+  const idx = Number(part && part.partIndex) || 1;
+  const total = Number(part && part.partTotal) || 1;
+  return `${idx}/${total}`;
+}
+
+function normalizeStatusPart(raw, fallbackIdx, fallbackTotal) {
+  if (!raw) return null;
+  if (typeof raw === "string") {
+    return {
+      partIndex: fallbackIdx,
+      partTotal: fallbackTotal,
+      status: raw,
+    };
+  }
+  if (typeof raw === "object" && typeof raw.status === "string") {
+    const out = {
+      partIndex: Number.isInteger(raw.partIndex) && raw.partIndex >= 1 ? raw.partIndex : fallbackIdx,
+      partTotal: Number.isInteger(raw.partTotal) && raw.partTotal >= 1 ? raw.partTotal : fallbackTotal,
+      status: raw.status,
+    };
+    if (typeof raw.issueNumber === "number" && Number.isFinite(raw.issueNumber)) {
+      out.issueNumber = raw.issueNumber;
+    }
+    if (typeof raw.issueUrl === "string" && raw.issueUrl.trim()) {
+      out.issueUrl = raw.issueUrl.trim();
+    }
+    if (typeof raw.summary === "string" && raw.summary.trim()) {
+      out.summary = raw.summary.trim();
+    }
+    return out;
+  }
+  return null;
+}
+
+function extractPartsForEntry(entryId, statusMap) {
+  if (!entryId || !statusMap || typeof statusMap !== "object") return null;
+  const direct = statusMap[entryId];
+  if (direct && typeof direct === "object" && Array.isArray(direct.parts) && direct.parts.length > 0) {
+    const total = direct.parts.length;
+    const parts = direct.parts
+      .map((p, i) => normalizeStatusPart(p, i + 1, total))
+      .filter(Boolean)
+      .sort((a, b) => a.partIndex - b.partIndex);
+    if (parts.length > 0) {
+      return { parts };
+    }
+  }
+
+  // Also accept flat keys like "<submissionId>#1/3" or "<submissionId>:part:1/3".
+  const prefixHash = `${entryId}#`;
+  const prefixPart = `${entryId}:part:`;
+  const keyedParts = [];
+  for (const key of Object.keys(statusMap)) {
+    let suffix = null;
+    if (key.startsWith(prefixHash)) suffix = key.slice(prefixHash.length);
+    else if (key.startsWith(prefixPart)) suffix = key.slice(prefixPart.length);
+    if (!suffix) continue;
+    const m = /^(\d+)\/(\d+)$/.exec(suffix.trim());
+    if (!m) continue;
+    const norm = normalizeStatusPart(statusMap[key], Number(m[1]), Number(m[2]));
+    if (norm) keyedParts.push(norm);
+  }
+  if (keyedParts.length > 0) {
+    keyedParts.sort((a, b) => a.partIndex - b.partIndex);
+    return { parts: keyedParts };
+  }
+
+  if (!direct) return null;
+  const nextStatus =
+    typeof direct === "string"
+      ? direct
+      : typeof direct === "object" && typeof direct.status === "string"
+        ? direct.status
+        : null;
+  if (!nextStatus) return null;
+  return { status: nextStatus };
+}
+
+function summarizeParts(parts) {
+  const total = parts.length;
+  let resolved = 0;
+  let flagged = 0;
+  let open = 0;
+  let dup = 0;
+  let dismissed = 0;
+  for (const p of parts) {
+    const s = p.status || "submitted";
+    if (s === "resolved") resolved += 1;
+    else if (s.startsWith("flagged_")) flagged += 1;
+    else if (s === "duplicate") dup += 1;
+    else if (s === "dismissed") dismissed += 1;
+    else open += 1;
+  }
+  if (resolved === total) {
+    return { status: "resolved", pillLabel: `${total}/${total} Fixed`, summary: `All ${total} parts resolved` };
+  }
+  if (flagged === total) {
+    return { status: parts[0].status, pillLabel: `${total}/${total} Flagged`, summary: `All ${total} parts flagged` };
+  }
+  if (resolved > 0) {
+    return { status: "mixed", pillLabel: `${resolved}/${total} Fixed`, summary: `${resolved} of ${total} resolved` };
+  }
+  if (flagged > 0) {
+    return { status: "mixed", pillLabel: `${flagged}/${total} Flagged`, summary: `${flagged} of ${total} flagged` };
+  }
+  if (dup === total) {
+    return { status: "duplicate", pillLabel: `${total}/${total} Duplicate`, summary: `All ${total} parts duplicate` };
+  }
+  if (dismissed === total) {
+    return { status: "dismissed", pillLabel: `${total}/${total} Dismissed`, summary: `All ${total} parts dismissed` };
+  }
+  return { status: "open", pillLabel: `${open}/${total} Open`, summary: `${open} of ${total} open` };
+}
+
 function getDisputeConfig(status) {
   if (status === "resolved") {
     return { label: "Still broken?", disputeType: "not_fixed" };
@@ -302,11 +427,17 @@ class FeedbackWidget extends HTMLElement {
   }
 
   _getUnreadNotificationCount() {
-    return this._history.reduce(
-      (acc, entry) =>
-        acc + (NOTIFICATION_STATUSES.has(entry.status) && entry.seenNotification === false ? 1 : 0),
-      0
-    );
+    return this._history.reduce((acc, entry) => {
+      if (Array.isArray(entry.parts) && entry.parts.length > 1) {
+        const hasUnreadPart = entry.parts.some(
+          (p) => NOTIFICATION_STATUSES.has(p.status) && p.seenNotification === false
+        );
+        return acc + (hasUnreadPart ? 1 : 0);
+      }
+      return (
+        acc + (NOTIFICATION_STATUSES.has(entry.status) && entry.seenNotification === false ? 1 : 0)
+      );
+    }, 0);
   }
 
   _updateBadge() {
@@ -325,6 +456,14 @@ class FeedbackWidget extends HTMLElement {
   _markNotificationsSeen() {
     let changed = false;
     for (const entry of this._history) {
+      if (Array.isArray(entry.parts) && entry.parts.length > 0) {
+        for (const p of entry.parts) {
+          if (NOTIFICATION_STATUSES.has(p.status) && p.seenNotification === false) {
+            p.seenNotification = true;
+            changed = true;
+          }
+        }
+      }
       if (NOTIFICATION_STATUSES.has(entry.status) && entry.seenNotification === false) {
         entry.seenNotification = true;
         changed = true;
@@ -337,9 +476,12 @@ class FeedbackWidget extends HTMLElement {
   }
 
   _hasUnfinalizedEntries() {
-    return this._history.some(
-      (entry) => !FINAL_STATUSES.has(entry.status) || !entry.seenNotification
-    );
+    return this._history.some((entry) => {
+      if (Array.isArray(entry.parts) && entry.parts.length > 1) {
+        return entry.parts.some((p) => !FINAL_STATUSES.has(p.status) || p.seenNotification === false);
+      }
+      return !FINAL_STATUSES.has(entry.status) || !entry.seenNotification;
+    });
   }
 
   _extractStatusMap(data) {
@@ -388,14 +530,41 @@ class FeedbackWidget extends HTMLElement {
       let changed = false;
       for (const entry of this._history) {
         if (!entry.id) continue;
-        const rawVal = map[entry.id];
-        if (!rawVal) continue;
+        const resolved = extractPartsForEntry(entry.id, map);
+        if (!resolved) continue;
+        if (Array.isArray(resolved.parts) && resolved.parts.length > 1) {
+          const prevParts = Array.isArray(entry.parts) ? entry.parts : [];
+          const prevByKey = new Map(prevParts.map((p) => [getPartKey(p), p]));
+          let entryChanged = prevParts.length !== resolved.parts.length;
+          const merged = resolved.parts.map((part) => {
+            const pk = getPartKey(part);
+            const prev = prevByKey.get(pk);
+            const sameStatus = prev && prev.status === part.status;
+            const seenNotification = sameStatus
+              ? prev.seenNotification !== false
+              : !NOTIFICATION_STATUSES.has(part.status);
+            if (!sameStatus) entryChanged = true;
+            return {
+              ...part,
+              disputed: Boolean(prev && prev.disputed),
+              seenNotification,
+            };
+          });
+          if (entryChanged) {
+            entry.parts = merged;
+            const agg = summarizeParts(merged);
+            entry.status = agg.status;
+            entry.seenNotification = !merged.some(
+              (p) => NOTIFICATION_STATUSES.has(p.status) && p.seenNotification === false
+            );
+            changed = true;
+          }
+          continue;
+        }
         const nextStatus =
-          typeof rawVal === "string"
-            ? rawVal
-            : typeof rawVal === "object" && typeof rawVal.status === "string"
-              ? rawVal.status
-              : null;
+          resolved.parts && resolved.parts.length === 1
+            ? resolved.parts[0].status
+            : resolved.status;
         if (!nextStatus || nextStatus === entry.status) continue;
         entry.status = nextStatus;
         if (NOTIFICATION_STATUSES.has(nextStatus)) {
@@ -1048,6 +1217,53 @@ class FeedbackWidget extends HTMLElement {
           background: rgba(244, 63, 94, 0.22);
           color: #fda4af;
         }
+        .status-pill.mixed {
+          background: rgba(56, 189, 248, 0.2);
+          color: #7dd3fc;
+        }
+        .parts-summary {
+          font-size: 11px;
+          color: #94a3b8;
+          margin: 2px 0 6px;
+        }
+        .parts-list {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+          margin: 6px 0 8px;
+        }
+        .part-row {
+          padding: 7px 8px;
+          border-radius: 8px;
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          background: rgba(15, 23, 42, 0.52);
+        }
+        .part-head {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 6px;
+          font-size: 11px;
+          color: #cbd5e1;
+        }
+        .part-label {
+          font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+          color: #cbd5e1;
+        }
+        .part-summary {
+          font-size: 12px;
+          color: #e2e8f0;
+          margin: 4px 0 2px;
+          line-height: 1.35;
+          word-break: break-word;
+        }
+        .part-foot {
+          display: flex;
+          align-items: center;
+          justify-content: flex-start;
+          gap: 6px;
+          margin-top: 4px;
+        }
         .status-note {
           font-size: 11px;
           color: #cbd5e1;
@@ -1359,10 +1575,12 @@ class FeedbackWidget extends HTMLElement {
         if (!target) return;
         const action = target.getAttribute("data-action");
         const entryId = target.getAttribute("data-id") || "";
+        const partKey = target.getAttribute("data-part") || "";
+        const expandKey = partKey ? `${entryId}::${partKey}` : entryId;
         if (action === "delete") {
           this._deleteHistoryEntry(entryId);
         } else if (action === "dispute-toggle") {
-          this._expandedDisputeId = this._expandedDisputeId === entryId ? null : entryId;
+          this._expandedDisputeId = this._expandedDisputeId === expandKey ? null : expandKey;
           this._renderHistory();
         } else if (action === "dispute-cancel") {
           this._expandedDisputeId = null;
@@ -1371,7 +1589,7 @@ class FeedbackWidget extends HTMLElement {
           const box = target.closest(".dispute-box");
           const noteEl = box && box.querySelector("textarea");
           const note = noteEl ? noteEl.value : "";
-          this._handleDisputeSubmit(entryId, note, target);
+          this._handleDisputeSubmit(entryId, note, target, partKey);
         }
       });
     }
@@ -1445,25 +1663,84 @@ class FeedbackWidget extends HTMLElement {
       .map((entry) => {
         const shortId = entry.id ? entry.id.slice(0, REF_ID_LEN) : "pending";
         const dateStr = formatShortDate(entry.submittedAt);
+        const safeId = escapeHtml(entry.id);
+        const hasMultipleParts = Array.isArray(entry.parts) && entry.parts.length > 1;
+
+        if (hasMultipleParts) {
+          const agg = summarizeParts(entry.parts);
+          const partsHtml = entry.parts
+            .map((part) => {
+              const partStatus = part.status || "submitted";
+              const partKey = getPartKey(part);
+              const safePartKey = escapeHtml(partKey);
+              const partExpandKey = `${entry.id}::${partKey}`;
+              const isPartFlagged = partStatus.startsWith("flagged_");
+              const partMsg = getStatusMessage(partStatus);
+              const showPartNote = partStatus === "duplicate" || isPartFlagged;
+              const partDisputeCfg = DISPUTABLE_STATUSES.has(partStatus)
+                ? getDisputeConfig(partStatus)
+                : null;
+              const isPartExpanded = this._expandedDisputeId === partExpandKey;
+              const issueTag = part.issueNumber ? ` · #${escapeHtml(String(part.issueNumber))}` : "";
+
+              let partDisputeHtml = "";
+              if (partDisputeCfg) {
+                if (part.disputed) {
+                  partDisputeHtml = `<span class="dispute-submitted">Dispute submitted</span>`;
+                } else {
+                  partDisputeHtml = `<button class="history-btn" type="button" data-action="dispute-toggle" data-id="${safeId}" data-part="${safePartKey}">${escapeHtml(partDisputeCfg.label)}</button>`;
+                }
+              }
+
+              const partDisputeBoxHtml =
+                partDisputeCfg && !part.disputed && isPartExpanded
+                  ? `
+              <div class="dispute-box" data-id="${safeId}" data-part="${safePartKey}">
+                <textarea maxlength="${MAX_RAW_TEXT}" placeholder="Optional note explaining why you disagree with part ${safePartKey}..."></textarea>
+                <div class="dispute-box-actions">
+                  <button class="history-btn" type="button" data-action="dispute-cancel" data-id="${safeId}" data-part="${safePartKey}">Cancel</button>
+                  <button class="history-btn" type="button" data-action="dispute-submit" data-id="${safeId}" data-part="${safePartKey}">Send for Review</button>
+                </div>
+              </div>`
+                  : "";
+
+              return `
+            <div class="part-row" data-part-key="${safePartKey}">
+              <div class="part-head">
+                <span class="part-label">Part ${safePartKey}${issueTag}</span>
+                <span class="status-pill ${escapeHtml(partStatus)}">${escapeHtml(getStatusPillLabel(partStatus))}</span>
+              </div>
+              ${part.summary ? `<div class="part-summary">${escapeHtml(part.summary)}</div>` : ""}
+              ${showPartNote ? `<div class="status-note${isPartFlagged ? " flagged" : ""}">${escapeHtml(partMsg)}</div>` : ""}
+              ${partDisputeHtml ? `<div class="part-foot">${partDisputeHtml}</div>` : ""}
+              ${partDisputeBoxHtml}
+            </div>`;
+            })
+            .join("");
+
+          return `
+        <div class="history-item history-item-grouped" data-entry-id="${safeId}">
+          <div class="history-item-head">
+            <span>${escapeHtml(dateStr)} · <span class="history-ref">#${escapeHtml(shortId)}</span></span>
+            <span class="status-pill ${escapeHtml(agg.status)}">${escapeHtml(agg.pillLabel)}</span>
+          </div>
+          <div class="parts-summary">Split into ${entry.parts.length} items · ${escapeHtml(agg.summary)}</div>
+          <div class="history-text">${escapeHtml(entry.text)}</div>
+          <div class="parts-list">${partsHtml}</div>
+          <div class="history-item-foot">
+            <div></div>
+            <button class="history-btn danger" type="button" data-action="delete" data-id="${safeId}">Delete</button>
+          </div>
+        </div>`;
+        }
+
         const status = entry.status || "submitted";
         const statusMsg = getStatusMessage(status);
         const isFlagged = status.startsWith("flagged_");
-        const pillLabel =
-          status === "resolved"
-            ? "Fixed"
-            : status === "duplicate"
-              ? "Duplicate"
-              : status === "dismissed"
-                ? "Dismissed"
-                : status === "open"
-                  ? "Open"
-                  : isFlagged
-                    ? "Flagged"
-                    : "Submitted";
+        const pillLabel = getStatusPillLabel(status);
         const showStatusNote = status === "duplicate" || isFlagged;
         const disputeCfg = DISPUTABLE_STATUSES.has(status) ? getDisputeConfig(status) : null;
         const isExpanded = this._expandedDisputeId === entry.id;
-        const safeId = escapeHtml(entry.id);
 
         let disputeActionHtml = "";
         if (disputeCfg) {
@@ -1504,17 +1781,30 @@ class FeedbackWidget extends HTMLElement {
       .join("");
   }
 
-  async _handleDisputeSubmit(entryId, noteRaw, buttonEl) {
+  async _handleDisputeSubmit(entryId, noteRaw, buttonEl, partKey = "") {
     const entry = this._history.find((item) => item.id === entryId);
-    if (!entry || entry.disputed) return;
-    const cfg = getDisputeConfig(entry.status);
+    if (!entry) return;
+    const targetPart =
+      partKey && Array.isArray(entry.parts)
+        ? entry.parts.find((p) => getPartKey(p) === partKey) || null
+        : null;
+    if (partKey && !targetPart) return;
+    if (targetPart ? targetPart.disputed : entry.disputed) return;
+
+    const targetStatus = targetPart ? targetPart.status : entry.status;
+    const cfg = getDisputeConfig(targetStatus);
     if (!cfg) return;
 
     const appSlug = this._getAppSlug();
-    const disputeNote = String(noteRaw || "").trim().slice(0, MAX_RAW_TEXT);
+    const userNote = String(noteRaw || "").trim();
+    const partPrefix = targetPart
+      ? `[Part ${getPartKey(targetPart)}${targetPart.issueNumber ? ` · Issue #${targetPart.issueNumber}` : ""}] `
+      : "";
+    const disputeNote = `${partPrefix}${userNote}`.trim().slice(0, MAX_RAW_TEXT);
+    const baseText = targetPart && targetPart.summary ? targetPart.summary : entry.text;
     const combinedText = disputeNote
-      ? `${entry.text}\n\n[Dispute note: ${disputeNote}]`.slice(0, MAX_RAW_TEXT)
-      : entry.text.slice(0, MAX_RAW_TEXT);
+      ? `${baseText}\n\n[Dispute note: ${disputeNote}]`.slice(0, MAX_RAW_TEXT)
+      : baseText.slice(0, MAX_RAW_TEXT);
 
     if (buttonEl) {
       buttonEl.disabled = true;
@@ -1531,7 +1821,7 @@ class FeedbackWidget extends HTMLElement {
         categoryHint: entry.category || "bug",
         parentSubmissionId: entry.id,
         disputeType: cfg.disputeType,
-        previousStatus: entry.status,
+        previousStatus: targetStatus,
         pageUrl: window.location.href.slice(0, 500),
         referrer: (document.referrer || "").slice(0, 500),
         viewport: `${window.innerWidth}x${window.innerHeight}`,
@@ -1549,7 +1839,11 @@ class FeedbackWidget extends HTMLElement {
 
       const docRef = await firestore.addDoc(firestore.collection(db, "feedback_items"), payload);
       const rawId = docRef && typeof docRef.id === "string" ? docRef.id.trim() : "";
-      entry.disputed = true;
+      if (targetPart) {
+        targetPart.disputed = true;
+      } else {
+        entry.disputed = true;
+      }
       this._expandedDisputeId = null;
       this._addHistoryEntry({
         id: rawId || `dispute-${Date.now()}`,
@@ -1562,7 +1856,7 @@ class FeedbackWidget extends HTMLElement {
         seenNotification: true,
         parentSubmissionId: entry.id,
         disputeType: cfg.disputeType,
-        previousStatus: entry.status,
+        previousStatus: targetStatus,
       });
       this._showToast("Dispute submitted for review.");
     } catch (err) {
