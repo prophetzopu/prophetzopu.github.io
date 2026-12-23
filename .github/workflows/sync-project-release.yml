@@ -34,7 +34,7 @@ permissions:
 
 jobs:
   sync-release:
-    runs-on: [self-hosted, linux, x64, neeerrrds]
+    runs-on: [self-hosted, linux, x64, neeerrrds, tier-small]
     steps:
       - name: Checkout site repo
         uses: actions/checkout@v4
