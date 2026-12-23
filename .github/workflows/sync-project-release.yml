@@ -34,7 +34,7 @@ permissions:
 
 jobs:
   sync-release:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, neeerrrds]
     steps:
       - name: Checkout site repo
         uses: actions/checkout@v4
@@ -87,7 +87,12 @@ jobs:
       - name: Sync project assets, Astro page, registry, and log entry
         id: sync
         env:
+          LOCAL_LLAMA_URL: http://127.0.0.1:6969/v1
+          LOCAL_LLAMA_MODEL: gemma4-26b-a4b
+          LOCAL_TIMEOUT_MS: "45000"
+          LLAMA_API_KEY: ${{ secrets.LLAMA_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: gemini-3.5-flash-lite
           FORCE_MAJOR_UPDATE: ${{ steps.inputs.outputs.major_update }}
         run: |
           set -euo pipefail
