@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const DEFAULT_LOCAL_LLAMA_MODEL = 'gemma4-26b-triage';
+const DEFAULT_LOCAL_LLAMA_MODEL = 'gemma4-e4b-triage';
 const DEFAULT_LOCAL_TIMEOUT_MS = 45000;
 const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 

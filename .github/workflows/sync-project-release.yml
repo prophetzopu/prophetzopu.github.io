@@ -88,7 +88,7 @@ jobs:
         id: sync
         env:
           LOCAL_LLAMA_URL: http://127.0.0.1:6969/v1
-          LOCAL_LLAMA_MODEL: gemma4-26b-triage
+          LOCAL_LLAMA_MODEL: gemma4-e4b-triage
           LOCAL_TIMEOUT_MS: "45000"
           LLAMA_API_KEY: ${{ secrets.LLAMA_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
