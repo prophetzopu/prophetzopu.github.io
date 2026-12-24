@@ -57,6 +57,7 @@ const MAX_HISTORY_ENTRIES = 50;
 const STATUS_POLL_INTERVAL_MS = 60 * 60 * 1000; // 1 hour
 const NOTIFICATION_STATUSES = new Set([
   "resolved",
+  "needs_info",
   "flagged_injection",
   "flagged_harassment",
   "flagged_spam",
@@ -71,6 +72,7 @@ const FINAL_STATUSES = new Set([
 ]);
 const DISPUTABLE_STATUSES = new Set([
   "resolved",
+  "needs_info",
   "duplicate",
   "dismissed",
   "truncated",
@@ -82,6 +84,8 @@ const REF_ID_LEN = 8;
 
 function getStatusMessage(status) {
   switch (status) {
+    case "needs_info":
+      return "More details requested — please add more info to help us investigate.";
     case "resolved":
       return "Fixed";
     case "duplicate":
@@ -104,6 +108,7 @@ function getStatusMessage(status) {
 }
 
 function getStatusPillLabel(status) {
+  if (status === "needs_info") return "Needs Info";
   if (status === "resolved") return "Fixed";
   if (status === "duplicate") return "Duplicate";
   if (status === "dismissed") return "Dismissed";
@@ -230,6 +235,9 @@ function summarizeParts(parts) {
 }
 
 function getDisputeConfig(status) {
+  if (status === "needs_info") {
+    return { label: "Add more info", disputeType: "more_info" };
+  }
   if (status === "resolved") {
     return { label: "Still broken?", disputeType: "not_fixed" };
   }
