@@ -637,13 +637,63 @@ class FeedbackWidget extends HTMLElement {
     }
     if (restoreTab) {
       restoreTab.classList.toggle("visible", this._isHidden);
-      const pos = this.getAttribute("position") || "bottom-right";
-      const onLeft = this._customPos
-        ? this._customPos.left < window.innerWidth / 2
-        : pos === "bottom-left";
+      this._positionRestoreTab();
+    }
+  }
+
+  _positionRestoreTab() {
+    const restoreTab = this.shadowRoot && this.shadowRoot.querySelector(".restore-tab");
+    if (!restoreTab) return;
+    const pos = this.getAttribute("position") || "bottom-right";
+    if (this._customPos && Number.isFinite(this._customPos.left) && Number.isFinite(this._customPos.top)) {
+      const vw = Number(window.innerWidth) || 0;
+      const vh = Number(window.innerHeight) || 0;
+      const width = restoreTab.offsetWidth || 28;
+      const height = restoreTab.offsetHeight || 44;
+      const maxLeft = vw > 0 ? Math.max(VIEWPORT_MARGIN_PX, vw - width - VIEWPORT_MARGIN_PX) : this._customPos.left;
+      const maxTop = vh > 0 ? Math.max(VIEWPORT_MARGIN_PX, vh - height - VIEWPORT_MARGIN_PX) : this._customPos.top;
+      const left = Math.min(Math.max(VIEWPORT_MARGIN_PX, this._customPos.left), maxLeft);
+      const top = Math.min(Math.max(VIEWPORT_MARGIN_PX, this._customPos.top), maxTop);
+      const onLeft = vw > 0 ? left < vw / 2 : pos === "bottom-left";
       restoreTab.classList.toggle("left", onLeft);
       restoreTab.classList.toggle("right", !onLeft);
+      restoreTab.style.left = `${left}px`;
+      restoreTab.style.top = `${top}px`;
+      restoreTab.style.right = "auto";
+      restoreTab.style.bottom = "auto";
+    } else {
+      const onLeft = pos === "bottom-left";
+      restoreTab.classList.toggle("left", onLeft);
+      restoreTab.classList.toggle("right", !onLeft);
+      restoreTab.style.left = "";
+      restoreTab.style.top = "";
+      restoreTab.style.right = "";
+      restoreTab.style.bottom = "";
     }
+  }
+
+  _positionPanel() {
+    const panel = this.shadowRoot && this.shadowRoot.querySelector(".panel");
+    if (!panel) return;
+    if (!this._customPos || !Number.isFinite(this._customPos.left) || !Number.isFinite(this._customPos.top)) {
+      panel.style.left = "";
+      panel.style.top = "";
+      panel.style.right = "";
+      panel.style.bottom = "";
+      return;
+    }
+    const vw = Number(window.innerWidth) || 0;
+    const vh = Number(window.innerHeight) || 0;
+    const panelW = panel.offsetWidth || Math.min(360, Math.max(240, vw - 24));
+    const panelH = panel.offsetHeight || Math.min(480, Math.max(240, vh - 100));
+    const maxLeft = vw > 0 ? Math.max(VIEWPORT_MARGIN_PX, vw - panelW - VIEWPORT_MARGIN_PX) : this._customPos.left;
+    const maxTop = vh > 0 ? Math.max(VIEWPORT_MARGIN_PX, vh - panelH - VIEWPORT_MARGIN_PX) : this._customPos.top;
+    const left = Math.min(Math.max(VIEWPORT_MARGIN_PX, this._customPos.left), maxLeft);
+    const top = Math.min(Math.max(VIEWPORT_MARGIN_PX, this._customPos.top), maxTop);
+    panel.style.left = `${left}px`;
+    panel.style.top = `${top}px`;
+    panel.style.right = "auto";
+    panel.style.bottom = "auto";
   }
 
   _applyCustomPosition() {
@@ -669,6 +719,10 @@ class FeedbackWidget extends HTMLElement {
     this.style.top = `${top}px`;
     this.style.right = "auto";
     this.style.bottom = "auto";
+    this._positionRestoreTab();
+    if (this._isOpen) {
+      this._positionPanel();
+    }
   }
 
   _initConsoleCapture() {
@@ -895,6 +949,31 @@ class FeedbackWidget extends HTMLElement {
           justify-content: space-between;
           align-items: center;
           margin-bottom: 12px;
+          cursor: grab;
+          user-select: none;
+          -webkit-user-select: none;
+        }
+        .header.dragging {
+          cursor: grabbing;
+        }
+        .routing-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          margin-bottom: 10px;
+          font-size: 12px;
+          color: #cbd5e1;
+        }
+        .routing-toggle {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          cursor: pointer;
+        }
+        .routing-target {
+          font-size: 11px;
+          color: #94a3b8;
         }
         .title {
           font-size: 15px;
@@ -1407,6 +1486,14 @@ class FeedbackWidget extends HTMLElement {
             </div>
           </div>
 
+          <div class="routing-row">
+            <label class="routing-toggle" for="widgetFeedbackToggle">
+              <input type="checkbox" id="widgetFeedbackToggle" />
+              <span>Feedback about this form</span>
+            </label>
+            <span class="routing-target" id="routingTarget"></span>
+          </div>
+
           <button class="submit" type="submit">Submit Feedback</button>
         </form>
         <div class="confirmation" id="confirmation" role="status" aria-live="polite">
@@ -1538,12 +1625,109 @@ class FeedbackWidget extends HTMLElement {
       for (const evt of fabStopEvents) {
         restoreTab.addEventListener(evt, stopEvent);
       }
-      restoreTab.addEventListener("pointerdown", stopEvent);
+      restoreTab.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+        const rect = restoreTab.getBoundingClientRect();
+        this._restoreDragState = {
+          pointerId: e.pointerId,
+          startX: e.clientX,
+          startY: e.clientY,
+          originLeft: this._customPos ? this._customPos.left : rect.left,
+          originTop: this._customPos ? this._customPos.top : rect.top,
+          moved: false,
+        };
+        this._suppressNextRestoreClick = false;
+        try {
+          restoreTab.setPointerCapture(e.pointerId);
+        } catch {
+          // Ignore if pointer capture is unsupported.
+        }
+      });
+      restoreTab.addEventListener("pointermove", (e) => {
+        e.stopPropagation();
+        if (!this._restoreDragState || e.pointerId !== this._restoreDragState.pointerId) return;
+        const dx = e.clientX - this._restoreDragState.startX;
+        const dy = e.clientY - this._restoreDragState.startY;
+        if (!this._restoreDragState.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
+        this._restoreDragState.moved = true;
+        this._customPos = {
+          left: this._restoreDragState.originLeft + dx,
+          top: this._restoreDragState.originTop + dy,
+        };
+        this._clampToViewport();
+      });
+      const endRestoreDrag = (e) => {
+        e.stopPropagation();
+        if (!this._restoreDragState || e.pointerId !== this._restoreDragState.pointerId) return;
+        const moved = this._restoreDragState.moved;
+        this._restoreDragState = null;
+        if (moved) {
+          this._suppressNextRestoreClick = true;
+          this._savePreference("pos", this._customPos);
+        }
+      };
+      restoreTab.addEventListener("pointerup", endRestoreDrag);
+      restoreTab.addEventListener("pointercancel", endRestoreDrag);
       restoreTab.addEventListener("click", (e) => {
         e.stopPropagation();
+        if (this._suppressNextRestoreClick) {
+          this._suppressNextRestoreClick = false;
+          return;
+        }
         this.show();
       });
     }
+    const header = this.shadowRoot.querySelector(".header");
+    if (header) {
+      header.addEventListener("pointerdown", (e) => {
+        if (e.target && e.target.closest && e.target.closest("button")) return;
+        if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+        const rect = panel.getBoundingClientRect();
+        this._panelDragState = {
+          pointerId: e.pointerId,
+          startX: e.clientX,
+          startY: e.clientY,
+          originLeft: rect.left,
+          originTop: rect.top,
+          moved: false,
+        };
+        try {
+          header.setPointerCapture(e.pointerId);
+        } catch {
+          // Ignore if pointer capture is unsupported.
+        }
+      });
+      header.addEventListener("pointermove", (e) => {
+        if (!this._panelDragState || e.pointerId !== this._panelDragState.pointerId) return;
+        const dx = e.clientX - this._panelDragState.startX;
+        const dy = e.clientY - this._panelDragState.startY;
+        if (!this._panelDragState.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
+        this._panelDragState.moved = true;
+        header.classList.add("dragging");
+        this._customPos = {
+          left: this._panelDragState.originLeft + dx,
+          top: this._panelDragState.originTop + dy,
+        };
+        this._clampToViewport();
+      });
+      const endPanelDrag = (e) => {
+        if (!this._panelDragState || e.pointerId !== this._panelDragState.pointerId) return;
+        const moved = this._panelDragState.moved;
+        this._panelDragState = null;
+        header.classList.remove("dragging");
+        if (moved) {
+          this._savePreference("pos", this._customPos);
+        }
+      };
+      header.addEventListener("pointerup", endPanelDrag);
+      header.addEventListener("pointercancel", endPanelDrag);
+    }
+    const widgetFeedbackToggle = this.shadowRoot.querySelector("#widgetFeedbackToggle");
+    if (widgetFeedbackToggle) {
+      widgetFeedbackToggle.addEventListener("change", () => this._updateRoutingTarget());
+    }
+    this._updateRoutingTarget();
     if (hideBtn) {
       hideBtn.addEventListener("click", () => this.hide());
     }
@@ -1632,10 +1816,30 @@ class FeedbackWidget extends HTMLElement {
     if (isHistory) {
       this._markNotificationsSeen();
       this._renderHistory();
+    } else {
+      this._resetConfirmation();
     }
   }
 
+  _updateRoutingTarget() {
+    const toggle = this.shadowRoot && this.shadowRoot.querySelector("#widgetFeedbackToggle");
+    const targetEl = this.shadowRoot && this.shadowRoot.querySelector("#routingTarget");
+    if (!targetEl) return;
+    const isWidget = Boolean(toggle && toggle.checked);
+    const hostApp = (this.getAttribute("app") || "").trim() || "host app";
+    targetEl.textContent = isWidget
+      ? "Routing to: prophet-zopu/feedback-system"
+      : `Routing to: ${hostApp}`;
+  }
+
   _deleteHistoryEntry(entryId) {
+    if (
+      typeof window !== "undefined" &&
+      typeof window.confirm === "function" &&
+      !window.confirm("Delete this feedback entry from local history?")
+    ) {
+      return;
+    }
     this._history = this._history.filter((entry) => entry.id !== entryId);
     if (this._expandedDisputeId === entryId) {
       this._expandedDisputeId = null;
@@ -1646,6 +1850,13 @@ class FeedbackWidget extends HTMLElement {
   }
 
   _clearResolvedHistory() {
+    if (
+      typeof window !== "undefined" &&
+      typeof window.confirm === "function" &&
+      !window.confirm("Clear all resolved feedback entries from local history?")
+    ) {
+      return;
+    }
     this._history = this._history.filter((entry) => entry.status !== "resolved");
     this._saveHistory();
     this._updateBadge();
@@ -1955,6 +2166,8 @@ class FeedbackWidget extends HTMLElement {
     panel.classList.toggle("open", open);
     if (open) {
       this._updateSnapshotVisibility();
+      this._updateRoutingTarget();
+      this._positionPanel();
       this._pollStatusIfNeeded(false);
       if (this._activeTab === "history") {
         this._markNotificationsSeen();
@@ -2184,7 +2397,10 @@ class FeedbackWidget extends HTMLElement {
     event.preventDefault();
     if (this._isSubmitting) return;
 
-    const appSlug = (this.getAttribute("app") || "").trim();
+    const hostAppSlug = (this.getAttribute("app") || "").trim();
+    const widgetFeedbackToggle = this.shadowRoot.querySelector("#widgetFeedbackToggle");
+    const isWidgetFeedback = Boolean(widgetFeedbackToggle && widgetFeedbackToggle.checked);
+    const appSlug = isWidgetFeedback ? "feedback-system" : hostAppSlug;
     const globalBuild =
       typeof window !== "undefined" && window.__APP_BUILD__ !== undefined
         ? window.__APP_BUILD__
@@ -2268,6 +2484,7 @@ class FeedbackWidget extends HTMLElement {
       });
       this.shadowRoot.querySelector("form").reset();
       this._clearScreenshot();
+      this._updateRoutingTarget();
       this.shadowRoot.querySelector("#charCount").textContent = `0 / ${MAX_RAW_TEXT}`;
       this._showConfirmation(refId);
     } catch (err) {
