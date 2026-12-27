@@ -1,0 +1,26 @@
+---
+title: Neon Claw 3d — Initial Build
+date: 2026-12-27
+summary: I built Neon Claw 3D, a prototype focusing on stealth and action mechanics.
+tags: [game, game-dev, threejs, prototype]
+---
+
+I built Neon Claw 3D, a prototype that focuses on a core loop of stealth and action within a 3D environment. The goal was to establish the foundational movement and interaction mechanics before expanding the content.
+
+## Core Mechanics
+
+The game currently implements a basic stealth system where player visibility is determined by proximity to light sources.
+
+*   **Player Movement:** Basic first-person controls are functional.
+*   **Stealth System:** A simple line-of-sight check determines if the player is visible to environmental entities.
+*   **Action Elements:** Placeholder interactions are in place to test collision and state changes.
+
+## Technical Choices
+
+I chose Three.js for the rendering pipeline to handle the 3D space efficiently.
+
+*   **Rendering:** Utilizing Three.js for the core 3D scene setup.
+*   **State Management:** Keeping the game logic relatively simple to focus on the core loop implementation.
+*   **Input Handling:** Standard keyboard input mapping for movement and actions.
+
+[Play Neon Claw 3d →](/neon-claw-3d)

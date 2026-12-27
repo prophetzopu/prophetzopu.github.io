@@ -326,6 +326,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "545a7966000bcb4109671fa5b5c885162f473590",
       "last_synced_at": "2026-12-27T19:39:14.471Z"
+    },
+    {
+      "slug": "neon-claw-3d",
+      "log_slug": "neon-claw-3d",
+      "title": "Neon Claw 3d",
+      "repo": "prophet-zopu/neon-claw-3d",
+      "site_path": "public/neon-claw-3d",
+      "astro_page": "src/pages/neon-claw-3d.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "6cc48a1fd19df4140c95b9573b42a2b7290e85db",
+      "last_synced_at": "2026-12-27T19:40:03.295Z"
     }
   ]
 }
