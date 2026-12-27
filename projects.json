@@ -313,6 +313,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "b965127161cacc9a9ad7fb62d2bbf4b6f5f38f3d",
       "last_synced_at": "2026-12-21T15:18:22.190Z"
+    },
+    {
+      "slug": "free-stack-ideas",
+      "log_slug": "free-stack-ideas",
+      "title": "Free Stack Ideas",
+      "repo": "prophet-zopu/free-stack-ideas",
+      "site_path": "public/free-stack-ideas",
+      "astro_page": "src/pages/free-stack-ideas.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "545a7966000bcb4109671fa5b5c885162f473590",
+      "last_synced_at": "2026-12-27T19:39:14.471Z"
     }
   ]
 }

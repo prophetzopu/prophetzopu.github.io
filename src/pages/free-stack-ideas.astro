@@ -1,0 +1,377 @@
+---
+---
+
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FreeHost Atlas — 2026 Free-Tier Hosting &amp; Backend Catalog</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script is:inline src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script is:inline src="/free-stack-ideas/bundle-1.js"></script>
+  <script is:inline src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script is:inline src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style is:global>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .card-hover { transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease; }
+    .card-hover:hover { transform: translateY(-2px); }
+    .modal-backdrop { backdrop-filter: blur(4px); }
+  </style>
+  <link rel="apple-touch-icon" sizes="180x180" href="/free-stack-ideas/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="FreeHost Atlas" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="/free-stack-ideas/manifest.webmanifest" />
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen antialiased selection:bg-indigo-500/20 selection:text-indigo-700 dark:selection:text-indigo-300">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-sm shrink-0">
+          <i data-lucide="layers" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">FreeHost Atlas</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/70">
+              Dec 2026 Verified
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 truncate hidden md:block">28 free-tier hosting, PaaS, BaaS, VPS &amp; database services</p>
+        </div>
+      </div>
+
+      <!-- Primary View Switcher -->
+      <nav class="flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl overflow-x-auto no-scrollbar" aria-label="Views">
+        <button data-view="catalog" class="view-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 whitespace-nowrap transition-colors">
+          <i data-lucide="layout-grid" class="w-4 h-4"></i>
+          <span>Catalog</span>
+        </button>
+        <button data-view="table" class="view-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 whitespace-nowrap transition-colors">
+          <i data-lucide="table-2" class="w-4 h-4"></i>
+          <span>Matrix</span>
+        </button>
+        <button data-view="insights" class="view-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 whitespace-nowrap transition-colors">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Benchmarks</span>
+          <span class="sm:hidden">Charts</span>
+        </button>
+        <button data-view="recipes" class="view-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 whitespace-nowrap transition-colors">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Stack Recipes</span>
+          <span class="sm:hidden">Stacks</span>
+        </button>
+      </nav>
+
+      <!-- Theme Toggle -->
+      <button id="themeToggle" type="button" title="Toggle dark mode" aria-label="Toggle dark mode" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0">
+        <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+        <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 pb-28">
+    <!-- Live KPI Summary Strip -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+          <span>Matching Services</span>
+          <i data-lucide="server" class="w-4 h-4 text-indigo-500"></i>
+        </div>
+        <div class="mt-1.5 flex items-baseline gap-2">
+          <span id="kpiTotal" class="text-2xl font-bold tracking-tight">28</span>
+          <span id="kpiTotalSub" class="text-xs text-slate-500 dark:text-slate-400">of 28 total</span>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+          <span>No Credit Card</span>
+          <i data-lucide="shield-check" class="w-4 h-4 text-emerald-500"></i>
+        </div>
+        <div class="mt-1.5 flex items-baseline gap-2">
+          <span id="kpiNoCard" class="text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">0</span>
+          <span class="text-xs text-slate-500 dark:text-slate-400">zero billing risk</span>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+          <span>Commercial Allowed</span>
+          <i data-lucide="briefcase" class="w-4 h-4 text-blue-500"></i>
+        </div>
+        <div class="mt-1.5 flex items-baseline gap-2">
+          <span id="kpiCommercial" class="text-2xl font-bold tracking-tight text-blue-600 dark:text-blue-400">0</span>
+          <span class="text-xs text-slate-500 dark:text-slate-400">prod / biz OK</span>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+          <span>Saved Shortlist</span>
+          <i data-lucide="bookmark" class="w-4 h-4 text-amber-500"></i>
+        </div>
+        <div class="mt-1.5 flex items-baseline gap-2">
+          <span id="kpiSaved" class="text-2xl font-bold tracking-tight text-amber-600 dark:text-amber-400">0</span>
+          <button id="kpiSavedBtn" type="button" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">Filter saved</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Search & Filter Controls (Visible in Catalog & Matrix Views) -->
+    <section id="filterBar" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 mb-6 shadow-xs space-y-4">
+      <div class="flex flex-col sm:flex-row gap-3">
+        <!-- Instant Search -->
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="searchInput" type="text" placeholder="Search services, limits, Postgres, Docker, auth, gotchas... (press /)"
+            class="w-full pl-10 pr-9 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition-all" />
+          <button id="clearSearchBtn" type="button" aria-label="Clear search" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Sort + Mobile Filter Toggle -->
+        <div class="flex items-center gap-2 shrink-0">
+          <select id="sortSelect" aria-label="Sort services"
+            class="px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 cursor-pointer">
+            <option value="featured">Sort: Featured</option>
+            <option value="name-asc">Sort: Name (A–Z)</option>
+            <option value="category">Sort: Category</option>
+            <option value="no-card">Sort: No Card First</option>
+            <option value="always-on">Sort: Always-On First</option>
+          </select>
+
+          <button id="mobileFilterToggle" type="button" class="sm:hidden inline-flex items-center gap-1.5 px-3 py-2.5 text-sm font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+            <span>Filters</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Category Pills -->
+      <div id="categoryPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+
+      <!-- Facet Filters -->
+      <div id="facetContainer" class="hidden sm:grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+        <div>
+          <label for="cardFilter" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Credit Card</label>
+          <select id="cardFilter" class="w-full px-2.5 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+            <option value="All">Any card policy</option>
+            <option value="no-card">No card required</option>
+            <option value="card-req">Card required / optional</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="commercialFilter" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Commercial Use</label>
+          <select id="commercialFilter" class="w-full px-2.5 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+            <option value="All">Any license</option>
+            <option value="allowed">Commercial allowed</option>
+            <option value="restricted">Non-commercial / Check ToS</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="sleepFilter" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Sleep / Pausing</label>
+          <select id="sleepFilter" class="w-full px-2.5 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+            <option value="All">Any uptime behavior</option>
+            <option value="always-on">No idle pause / Always-on</option>
+            <option value="sleeps">Sleeps / Scales to zero / Pauses</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="domainFilter" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Custom Domain + SSL</label>
+          <select id="domainFilter" class="w-full px-2.5 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+            <option value="All">Any domain support</option>
+            <option value="free-ssl">Free custom domain + SSL</option>
+            <option value="limited">Subdomain / Paid / DB-only</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col justify-end gap-1.5">
+          <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer select-none">
+            <input id="hideRestrictedToggle" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+            <span>Hide sunsetting / gated tiers</span>
+          </label>
+          <div class="flex items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer select-none">
+              <input id="onlySavedToggle" type="checkbox" class="rounded border-slate-300 text-amber-500 focus:ring-amber-500" />
+              <span>Shortlist only</span>
+            </label>
+            <button id="resetFiltersBtn" type="button" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Reset</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 1: CATALOG GRID -->
+    <section id="view-catalog" class="view-section">
+      <div id="catalogGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+      <div id="emptyState" class="hidden text-center py-16 bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700">
+        <i data-lucide="search-x" class="w-10 h-10 text-slate-400 mx-auto mb-3"></i>
+        <h3 class="text-base font-semibold">No hosting services match those filters</h3>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Try clearing a constraint or searching for a broader keyword like "Postgres" or "CDN".</p>
+        <button id="emptyResetBtn" type="button" class="mt-4 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors">
+          Reset all filters
+        </button>
+      </div>
+    </section>
+
+    <!-- VIEW 2: MATRIX TABLE -->
+    <section id="view-table" class="view-section hidden">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <th class="py-3 px-4 font-semibold">Service</th>
+                <th class="py-3 px-3 font-semibold">Category</th>
+                <th class="py-3 px-3 font-semibold">Card</th>
+                <th class="py-3 px-3 font-semibold">Commercial</th>
+                <th class="py-3 px-3 font-semibold">Bandwidth</th>
+                <th class="py-3 px-3 font-semibold">Compute / Builds</th>
+                <th class="py-3 px-3 font-semibold">Storage / DB</th>
+                <th class="py-3 px-3 font-semibold">Sleep / Pause</th>
+                <th class="py-3 px-3 font-semibold text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="matrixTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: BENCHMARKS & 2026 SHIFTS -->
+    <section id="view-insights" class="view-section hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs">
+          <div class="mb-4">
+            <h2 class="text-base font-bold">Services by Category &amp; Card Requirement</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Where you can deploy with zero billing exposure vs. where a card is required.</p>
+          </div>
+          <div class="relative h-72">
+            <canvas id="categoryChart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs">
+          <div class="mb-4">
+            <h2 class="text-base font-bold">Uptime &amp; Pausing Behavior Breakdown</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">How free tiers handle idle traffic across all 28 cataloged platforms.</p>
+          </div>
+          <div class="relative h-72">
+            <canvas id="sleepChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Major 2025-2026 Free-Tier Shifts Watchlist -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs">
+        <div class="flex items-center gap-2 mb-4">
+          <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-500"></i>
+          <div>
+            <h2 class="text-base font-bold">2025–2026 Free-Tier Policy Shifts Watchlist</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Outdated blog posts still quote old limits—here is what actually changed recently.</p>
+          </div>
+        </div>
+        <div id="shiftsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: FREE STACK RECIPES -->
+    <section id="view-recipes" class="view-section hidden space-y-5">
+      <div class="bg-gradient-to-r from-indigo-600 to-violet-600 rounded-2xl p-6 text-white shadow-sm">
+        <h2 class="text-lg sm:text-xl font-bold">Zero-Dollar Stack Recipes</h2>
+        <p class="text-sm text-indigo-100 mt-1 max-w-2xl">
+          Most developers outgrow a single host by pairing specialized free tiers—just like combining GitHub Pages with Firebase. Pick a goal below to inspect the exact stack side-by-side.
+        </p>
+      </div>
+      <div id="recipesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+  </main>
+
+  <!-- Sticky Bottom Comparison Bar -->
+  <div id="compareBar" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-2rem)] max-w-3xl bg-slate-900 dark:bg-slate-800 text-white rounded-2xl shadow-2xl border border-slate-700 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-2 flex-wrap min-w-0">
+      <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Compare:</span>
+      <div id="compareChips" class="flex items-center gap-1.5 flex-wrap"></div>
+    </div>
+    <div class="flex items-center gap-2 shrink-0 ml-auto">
+      <button id="clearCompareBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800 dark:hover:bg-slate-700 transition-colors">
+        Clear
+      </button>
+      <button id="openCompareModalBtn" type="button" class="px-3.5 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-sm">
+        <i data-lucide="columns-3" class="w-3.5 h-3.5"></i>
+        <span>Compare (<span id="compareCount">0</span>)</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Service Detail Modal -->
+  <div id="detailModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 modal-backdrop flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-2xl max-h-[90vh] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <div id="detailModalBadges" class="flex items-center gap-1.5 flex-wrap mb-1.5"></div>
+          <h2 id="detailModalTitle" class="text-xl font-bold tracking-tight"></h2>
+          <p id="detailModalTagline" class="text-sm text-slate-500 dark:text-slate-400 mt-0.5"></p>
+        </div>
+        <button id="closeDetailModal" type="button" aria-label="Close details" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="detailModalBody" class="p-5 overflow-y-auto space-y-5 text-sm"></div>
+      <div class="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/80 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <button id="detailSaveBtn" type="button" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"></button>
+          <button id="detailCompareBtn" type="button" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"></button>
+        </div>
+        <a id="detailOfficialLink" href="#" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
+          <span>Official Pricing &amp; Docs</span>
+          <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Side-by-Side Comparison Modal -->
+  <div id="compareModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 modal-backdrop flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="compareModalTitle">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-6xl max-h-[90vh] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+        <div>
+          <h2 id="compareModalTitle" class="text-lg font-bold">Side-by-Side Free-Tier Comparison</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Comparing verified late-2026 quotas, billing rules, and practitioner traps.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="copyCompareBtn" type="button" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center gap-1.5">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span>Copy Markdown</span>
+          </button>
+          <button id="closeCompareModal" type="button" aria-label="Close comparison" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+      <div id="compareModalBody" class="overflow-auto p-4"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed top-20 right-4 z-50 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 dark:text-emerald-600"></i>
+    <span id="toastText"></span>
+  </div>
+
+  <script is:inline src="/free-stack-ideas/bundle-2.js"></script>
+</body>
+</html>
