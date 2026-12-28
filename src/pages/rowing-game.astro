@@ -1,0 +1,1122 @@
+---
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#121620" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>OAR-SOME! — Two-Thumb Rowing Misadventures</title>
+  <style is:global>
+    :root {
+      /* Centralized Mobile Thumb-Ergonomic UI Look-Dev Tokens */
+      --ui-surface-base: rgba(18, 22, 32, 0.72);
+      --ui-surface-base-solid: #151924;
+      --ui-surface-control: rgba(31, 38, 54, 0.92);
+      --ui-surface-control-active: rgba(43, 52, 74, 0.96);
+      --ui-border-subtle: rgba(220, 230, 255, 0.12);
+      --ui-border-highlight: rgba(244, 247, 255, 0.22);
+      --ui-scrim-ring: rgba(11, 14, 23, 0.35);
+      --ui-backdrop-scrim: rgba(10, 14, 24, 0.56);
+      --ui-text-primary: #F1F5FD;
+      --ui-text-muted: #A2B0C9;
+      --ui-accent-primary: #3B82F6;
+      --ui-accent-hover: #60A5FA;
+      --ui-text-on-accent: #FFFFFF;
+      --ui-semantic-success: #22C55E;
+      --ui-semantic-warning: #F59E0B;
+      --ui-semantic-danger: #EF4444;
+      --ui-shadow-e1: 0 4px 16px rgba(7, 10, 18, 0.36);
+      --ui-shadow-e2: 0 6px 18px rgba(7, 10, 18, 0.44);
+      --ui-shadow-e3: 0 16px 40px rgba(7, 10, 18, 0.58);
+      --ui-shadow-pressed: 0 1px 4px rgba(7, 10, 18, 0.40);
+      --ui-inset-top-e1: inset 0 1px 0 rgba(244, 247, 255, 0.18);
+      --ui-inset-top-e2: inset 0 1px 0 rgba(244, 247, 255, 0.24), inset 0 -1px 0 rgba(7, 10, 18, 0.45);
+      --ui-inset-pressed: inset 0 2px 6px rgba(7, 10, 18, 0.55);
+      --ui-blur: blur(16px) saturate(135%);
+      --ui-radius-card: 16px;
+      --ui-radius-sheet: 20px;
+      --ui-radius-tool: 12px;
+      --ui-radius-pill: 9999px;
+      --ui-safe-top: env(safe-area-inset-top, 0px);
+      --ui-safe-bottom: env(safe-area-inset-bottom, 0px);
+      --ui-safe-left: env(safe-area-inset-left, 0px);
+      --ui-safe-right: env(safe-area-inset-right, 0px);
+      --ui-idle-opacity: 0.42;
+      --ui-motion-press: 60ms ease-out;
+      --ui-motion-rebound: 180ms cubic-bezier(0.22, 1, 0.36, 1);
+      --ui-motion-expand: 240ms cubic-bezier(0.22, 1, 0.36, 1);
+      --ui-motion-collapse: 180ms ease-in;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      border: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0B0E17;
+      overscroll-behavior: none;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      color: var(--ui-text-primary);
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #app-shell {
+      position: fixed;
+      inset: 0;
+      width: 100dvw;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #0B0E17;
+      overscroll-behavior: none;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Frosted Glass Hardware Base */
+    .ui-glass {
+      background-color: var(--ui-surface-base);
+      backdrop-filter: var(--ui-blur);
+      -webkit-backdrop-filter: var(--ui-blur);
+      border: 1px solid var(--ui-border-subtle);
+      box-shadow: var(--ui-inset-top-e1), var(--ui-shadow-e1), 0 0 0 1px var(--ui-scrim-ring);
+      position: relative;
+    }
+
+    .ui-glass::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0.025;
+      background-image: radial-gradient(rgba(244, 247, 255, 0.9) 0.5px, transparent 0.5px);
+      background-size: 4px 4px;
+    }
+
+    body.reduced-transparency .ui-glass {
+      background-color: var(--ui-surface-base-solid);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      border-color: rgba(220, 230, 255, 0.20);
+    }
+
+    @media (prefers-reduced-transparency: reduce) {
+      .ui-glass {
+        background-color: var(--ui-surface-base-solid);
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        border-color: rgba(220, 230, 255, 0.20);
+      }
+    }
+
+    /* Elevation 2 Pressable Hardware Controls */
+    .ui-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-width: 48px;
+      min-height: 48px;
+      padding: 0 14px;
+      border-radius: var(--ui-radius-tool);
+      border: 1px solid var(--ui-border-subtle);
+      background-color: var(--ui-surface-control);
+      color: var(--ui-text-primary);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      touch-action: none;
+      overflow: hidden;
+      box-shadow: var(--ui-inset-top-e2), var(--ui-shadow-e2);
+      transition: transform var(--ui-motion-rebound), box-shadow var(--ui-motion-press), background-color 100ms ease;
+    }
+
+    .ui-btn:active,
+    .ui-btn.is-pressed {
+      transform: scale(0.95) translateY(1px);
+      background-color: var(--ui-surface-control-active);
+      box-shadow: var(--ui-inset-pressed), var(--ui-shadow-pressed);
+      transition: transform var(--ui-motion-press), box-shadow var(--ui-motion-press);
+    }
+
+    .ui-btn-pill {
+      border-radius: var(--ui-radius-pill);
+      min-height: 52px;
+      padding: 0 20px;
+    }
+
+    .ui-btn-primary {
+      background-color: var(--ui-accent-primary);
+      color: var(--ui-text-on-accent);
+      border-color: rgba(244, 247, 255, 0.28);
+    }
+
+    .ui-btn-primary:active,
+    .ui-btn-primary.is-pressed {
+      background-color: var(--ui-accent-hover);
+    }
+
+    .ui-btn-disabled,
+    .ui-btn:disabled {
+      background-color: rgba(31, 38, 54, 0.55);
+      color: var(--ui-text-muted);
+      border: 1px dashed rgba(220, 230, 255, 0.14);
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    /* Thumb-Local Touch Ripple */
+    .touch-ripple {
+      position: absolute;
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(244, 247, 255, 0.28) 0%, rgba(244, 247, 255, 0) 70%);
+      transform: translate(-50%, -50%) scale(0.2);
+      pointer-events: none;
+      animation: rippleOut 260ms ease-out forwards;
+    }
+
+    @keyframes rippleOut {
+      to {
+        transform: translate(-50%, -50%) scale(1.8);
+        opacity: 0;
+      }
+    }
+
+    @keyframes microShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+
+    .is-shaking {
+      animation: microShake 120ms ease-in-out 2;
+    }
+
+    /* HUD Overlay Layer: Pointer Pass-Through */
+    #hud-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      z-index: 10;
+    }
+
+    .hud-interactive {
+      pointer-events: auto;
+    }
+
+    /* Top Telemetry Strip (Red Zone — Read-only + rare Pause) */
+    #top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: calc(var(--ui-safe-top) + 10px) calc(var(--ui-safe-right) + 14px) 0 calc(var(--ui-safe-left) + 14px);
+      transition: opacity 220ms ease-out;
+    }
+
+    body.idle-receded #top-bar.can-recede {
+      opacity: var(--ui-idle-opacity);
+    }
+
+    .telemetry-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      height: 44px;
+      padding: 0 14px;
+      border-radius: var(--ui-radius-pill);
+      font-variant-numeric: tabular-nums;
+      min-width: 0;
+    }
+
+    .stat-group {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ui-text-muted);
+    }
+
+    .stat-val {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ui-text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rank-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 6px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 800;
+      background: rgba(59, 130, 246, 0.25);
+      border: 1px solid rgba(96, 165, 250, 0.45);
+      color: #93C5FD;
+    }
+
+    .rank-S { background: rgba(245, 158, 11, 0.28); border-color: rgba(251, 191, 36, 0.7); color: #FDE68A; }
+    .rank-A { background: rgba(34, 197, 94, 0.26); border-color: rgba(74, 222, 128, 0.65); color: #86EFAC; }
+    .rank-B { background: rgba(59, 130, 246, 0.26); border-color: rgba(96, 165, 250, 0.65); color: #93C5FD; }
+    .rank-C { background: rgba(162, 176, 201, 0.22); border-color: rgba(162, 176, 201, 0.45); color: #CBD5E1; }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-chip {
+      width: 48px;
+      height: 48px;
+      padding: 0;
+      border-radius: var(--ui-radius-pill);
+    }
+
+    /* Mode-specific thin telemetry strip under top bar (compact, non-blocking) */
+    #sub-telemetry {
+      display: flex;
+      justify-content: center;
+      padding: 6px 16px 0;
+      pointer-events: none;
+    }
+
+    #mode-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 30px;
+      padding: 0 12px;
+      border-radius: var(--ui-radius-pill);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ui-text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mini-meter {
+      width: 78px;
+      height: 7px;
+      border-radius: 9999px;
+      background: rgba(11, 14, 23, 0.65);
+      overflow: hidden;
+      border: 1px solid rgba(220, 230, 255, 0.14);
+    }
+
+    .mini-meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 9999px;
+      background: var(--ui-accent-primary);
+      transition: width 70ms linear, background-color 120ms ease;
+    }
+
+    /* Bottom Green Thumb Zone (Bottom 38% ergonomic arc) */
+    #bottom-thumb-zone {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 calc(var(--ui-safe-right) + 16px) calc(var(--ui-safe-bottom) + 20px) calc(var(--ui-safe-left) + 16px);
+      width: 100%;
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    body.handed-left #bottom-thumb-zone {
+      /* In two-thumb play, L/R oars stay anatomical, while utility chip mirrors */
+    }
+
+    .oar-pad {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      border-radius: 28px;
+      border: 1px solid var(--ui-border-subtle);
+      background-color: var(--ui-surface-control);
+      box-shadow: var(--ui-inset-top-e2), var(--ui-shadow-e2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      touch-action: none;
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform var(--ui-motion-rebound), box-shadow var(--ui-motion-press), border-color 120ms ease, background-color 100ms ease;
+    }
+
+    .oar-pad.is-pressed {
+      transform: scale(0.95) translateY(1px);
+      background-color: var(--ui-surface-control-active);
+      border-color: rgba(96, 165, 250, 0.55);
+      box-shadow: var(--ui-inset-pressed), var(--ui-shadow-pressed);
+      transition: transform var(--ui-motion-press), box-shadow var(--ui-motion-press);
+    }
+
+    .oar-pad.is-holding {
+      border-color: rgba(245, 158, 11, 0.75);
+      box-shadow: var(--ui-inset-pressed), 0 0 0 2px rgba(245, 158, 11, 0.28);
+    }
+
+    .oar-pad.is-sync-glow {
+      border-color: rgba(34, 197, 94, 0.85);
+      box-shadow: var(--ui-inset-top-e2), 0 0 20px rgba(34, 197, 94, 0.35);
+    }
+
+    .oar-pad-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ui-text-primary);
+      letter-spacing: 0.02em;
+      pointer-events: none;
+    }
+
+    .oar-pad-hint {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ui-text-muted);
+      pointer-events: none;
+      text-align: center;
+      line-height: 1.15;
+    }
+
+    .oar-pad-svg {
+      width: 28px;
+      height: 28px;
+      pointer-events: none;
+      opacity: 0.92;
+    }
+
+    .crank-ring {
+      position: absolute;
+      inset: 6px;
+      border-radius: 50%;
+      border: 2px dashed rgba(96, 165, 250, 0.45);
+      pointer-events: none;
+      display: none;
+    }
+
+    .crank-dot {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--ui-accent-hover);
+      box-shadow: 0 0 10px rgba(96, 165, 250, 0.8);
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      display: none;
+    }
+
+    body.hard-mode .crank-ring,
+    body.hard-mode .crank-dot {
+      display: block;
+    }
+
+    /* Center Collapsed Grabber / Quick Drawer Pill */
+    #center-dock {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    #drawer-pill {
+      height: 48px;
+      min-width: 96px;
+      padding: 0 14px;
+      border-radius: var(--ui-radius-pill);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .grabber-bar {
+      width: 34px;
+      height: 4px;
+      border-radius: 9999px;
+      background-color: var(--ui-border-highlight);
+    }
+
+    .drawer-pill-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ui-text-primary);
+      letter-spacing: 0.02em;
+    }
+
+    /* Backdrop Scrim (Elevation 0 -> Sheet) */
+    #sheet-scrim {
+      position: fixed;
+      inset: 0;
+      background-color: var(--ui-backdrop-scrim);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 200ms ease;
+      z-index: 30;
+    }
+
+    #sheet-scrim.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Bottom Sheet (Three Disclosure Detents: collapsed / peek / expanded) */
+    #bottom-sheet {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      max-width: 560px;
+      margin: 0 auto;
+      border-radius: var(--ui-radius-sheet) var(--ui-radius-sheet) 0 0;
+      border-bottom: none;
+      box-shadow: var(--ui-inset-top-e1), var(--ui-shadow-e3);
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      transform: translateY(105%);
+      transition: transform var(--ui-motion-collapse);
+      max-height: 82dvh;
+      pointer-events: auto;
+    }
+
+    #bottom-sheet.state-peek {
+      transform: translateY(calc(100% - 34dvh));
+      transition: transform var(--ui-motion-expand);
+    }
+
+    #bottom-sheet.state-expanded {
+      transform: translateY(0%);
+      transition: transform var(--ui-motion-expand);
+    }
+
+    .sheet-header {
+      padding: 10px 16px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid var(--ui-border-subtle);
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .sheet-header-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sheet-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+
+    .sheet-tabs {
+      display: flex;
+      gap: 8px;
+      padding: 10px 16px 6px;
+    }
+
+    .sheet-tab {
+      flex: 1;
+      min-height: 44px;
+      border-radius: var(--ui-radius-tool);
+      border: 1px solid var(--ui-border-subtle);
+      background: var(--ui-surface-control);
+      color: var(--ui-text-muted);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .sheet-tab.is-active {
+      background: var(--ui-accent-primary);
+      color: var(--ui-text-on-accent);
+      border-color: rgba(244, 247, 255, 0.25);
+    }
+
+    .sheet-body {
+      padding: 10px 16px calc(var(--ui-safe-bottom) + 22px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      flex: 1;
+    }
+
+    .level-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .level-card {
+      width: 100%;
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: var(--ui-radius-card);
+      border: 1px solid var(--ui-border-subtle);
+      background: var(--ui-surface-control);
+      box-shadow: var(--ui-inset-top-e2), var(--ui-shadow-e1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      color: var(--ui-text-primary);
+      transition: transform var(--ui-motion-rebound), border-color 120ms ease;
+    }
+
+    .level-card:active {
+      transform: scale(0.97);
+    }
+
+    .level-card.is-current {
+      border-color: rgba(96, 165, 250, 0.7);
+      background: var(--ui-surface-control-active);
+    }
+
+    .level-card.is-locked {
+      background: rgba(31, 38, 54, 0.45);
+      border: 1px dashed rgba(220, 230, 255, 0.12);
+      box-shadow: none;
+      color: var(--ui-text-muted);
+      cursor: not-allowed;
+    }
+
+    .level-card-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .level-emoji {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: rgba(11, 14, 23, 0.5);
+      border: 1px solid var(--ui-border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+
+    .level-info {
+      min-width: 0;
+    }
+
+    .level-name {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0 0 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .level-sub {
+      font-size: 12px;
+      color: var(--ui-text-muted);
+      margin: 0;
+      line-height: 1.3;
+    }
+
+    .level-card-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .level-best {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ui-text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Settings Rows */
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px;
+      border-radius: var(--ui-radius-card);
+      background: var(--ui-surface-control);
+      border: 1px solid var(--ui-border-subtle);
+      margin-bottom: 10px;
+    }
+
+    .setting-text h4 {
+      margin: 0 0 2px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .setting-text p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--ui-text-muted);
+    }
+
+    .seg-group {
+      display: inline-flex;
+      gap: 4px;
+      background: rgba(11, 14, 23, 0.55);
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid var(--ui-border-subtle);
+    }
+
+    .seg-btn {
+      min-width: 40px;
+      min-height: 36px;
+      padding: 0 8px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--ui-text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .seg-btn.is-active {
+      background: var(--ui-accent-primary);
+      color: #FFFFFF;
+    }
+
+    /* Center Modal Cards (Title / Level Intro / Results) */
+    #modal-layer {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(var(--ui-safe-top) + 20px) 16px calc(var(--ui-safe-bottom) + 24px);
+      z-index: 25;
+      pointer-events: none;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 390px;
+      border-radius: var(--ui-radius-sheet);
+      padding: 20px;
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      text-align: center;
+      box-shadow: var(--ui-inset-top-e1), var(--ui-shadow-e3);
+    }
+
+    .modal-badge {
+      display: inline-flex;
+      align-self: center;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: var(--ui-radius-pill);
+      background: rgba(59, 130, 246, 0.2);
+      border: 1px solid rgba(96, 165, 250, 0.4);
+      font-size: 12px;
+      font-weight: 700;
+      color: #93C5FD;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+
+    .modal-desc {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--ui-text-muted);
+    }
+
+    .modal-controls-box {
+      background: rgba(11, 14, 23, 0.48);
+      border: 1px solid var(--ui-border-subtle);
+      border-radius: var(--ui-radius-card);
+      padding: 10px 12px;
+      text-align: left;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--ui-text-primary);
+    }
+
+    .modal-controls-box strong {
+      color: #93C5FD;
+    }
+
+    .result-rank-big {
+      width: 76px;
+      height: 76px;
+      margin: 0 auto;
+      border-radius: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 42px;
+      font-weight: 900;
+      box-shadow: var(--ui-inset-top-e2), var(--ui-shadow-e2);
+    }
+
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .score-cell {
+      background: rgba(11, 14, 23, 0.5);
+      border: 1px solid var(--ui-border-subtle);
+      border-radius: 12px;
+      padding: 8px 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .score-cell-label {
+      font-size: 11px;
+      color: var(--ui-text-muted);
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .score-cell-val {
+      font-size: 16px;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .modal-actions .ui-btn {
+      flex: 1;
+    }
+
+    /* Floating Toast */
+    #toast {
+      position: fixed;
+      top: calc(var(--ui-safe-top) + 64px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      padding: 8px 14px;
+      border-radius: var(--ui-radius-pill);
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease;
+      z-index: 60;
+      white-space: nowrap;
+    }
+
+    #toast.is-visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Debug Overlays for window.__uiDebug */
+    #debug-thumb-overlay,
+    #debug-hitbox-overlay,
+    #debug-backdrop-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: none;
+    }
+
+    #debug-backdrop-overlay {
+      z-index: 5;
+    }
+
+    #debug-thumb-overlay {
+      z-index: 50;
+    }
+
+    #debug-hitbox-overlay {
+      z-index: 51;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 370px) {
+      .oar-pad {
+        width: 98px;
+        height: 98px;
+      }
+      .telemetry-pill {
+        padding: 0 10px;
+        gap: 7px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ui-btn, .oar-pad, #bottom-sheet, #sheet-scrim {
+        transition: opacity 80ms linear, background-color 80ms linear !important;
+      }
+      .ui-btn:active, .oar-pad.is-pressed {
+        transform: none !important;
+      }
+    }
+  </style>
+  <link rel="apple-touch-icon" sizes="180x180" href="/rowing-game/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-title" content="Oar-Some!" />
+  <link rel="manifest" href="/rowing-game/manifest.webmanifest" />
+</head>
+<body>
+  <div id="app-shell">
+    <canvas id="game-canvas" aria-label="Oar-Some Rowing Game"></canvas>
+
+    <!-- Debug layers -->
+    <div id="debug-backdrop-overlay"></div>
+    <div id="debug-thumb-overlay"></div>
+    <div id="debug-hitbox-overlay"></div>
+
+    <!-- HUD Layer (Pointer Pass-Through) -->
+    <div id="hud-layer">
+      <div>
+        <header id="top-bar" class="can-recede">
+          <div class="telemetry-pill ui-glass hud-interactive" id="telemetry-pill" role="status" aria-live="polite">
+            <div class="stat-group">
+              <span class="stat-label" id="hud-lvl-badge">L1</span>
+              <span class="stat-val" id="hud-score">0</span>
+            </div>
+            <div class="stat-group">
+              <span class="stat-label" id="hud-prog-label">DIST</span>
+              <span class="stat-val" id="hud-prog-val">0%</span>
+            </div>
+            <span class="rank-chip rank-C" id="hud-rank">C</span>
+          </div>
+
+          <div class="top-actions">
+            <button type="button" class="ui-btn icon-chip hud-interactive" id="btn-mute" aria-label="Toggle Sound" title="Sound">
+              <svg id="icon-sound-on" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+              <svg id="icon-sound-off" class="hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
+            </button>
+            <button type="button" class="ui-btn icon-chip hud-interactive" id="btn-pause" aria-label="Pause Game" title="Pause">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="9" y1="6" x2="9" y2="18"></line><line x1="15" y1="6" x2="15" y2="18"></line></svg>
+            </button>
+          </div>
+        </header>
+
+        <div id="sub-telemetry">
+          <div id="mode-pill" class="ui-glass hidden">
+            <span id="mode-pill-label">STEALTH</span>
+            <div class="mini-meter"><div class="mini-meter-fill" id="mode-meter-fill"></div></div>
+            <span id="mode-pill-val">0%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Green Thumb Arc Controls -->
+      <div id="bottom-thumb-zone">
+        <div id="pad-left" class="oar-pad hud-interactive" role="button" aria-label="Left Oar Control">
+          <div class="crank-ring"></div>
+          <div class="crank-dot" id="crank-dot-left"></div>
+          <svg class="oar-pad-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 20L15 9"></path>
+            <path d="M14 5c2.5-2 5.5-2 6-1s-1 3.5-3 6-4 3-5 2 0-5 2-7z"></path>
+          </svg>
+          <span class="oar-pad-title" id="pad-left-title">LEFT</span>
+          <span class="oar-pad-hint" id="pad-left-hint">Tap · Hold</span>
+        </div>
+
+        <div id="center-dock">
+          <button type="button" id="drawer-pill" class="ui-glass hud-interactive" aria-expanded="false" aria-label="Open Levels and Settings">
+            <span class="grabber-bar"></span>
+            <span class="drawer-pill-label" id="drawer-pill-label">LEVELS</span>
+          </button>
+        </div>
+
+        <div id="pad-right" class="oar-pad hud-interactive" role="button" aria-label="Right Oar Control">
+          <div class="crank-ring"></div>
+          <div class="crank-dot" id="crank-dot-right"></div>
+          <svg class="oar-pad-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="transform: scaleX(-1);">
+            <path d="M4 20L15 9"></path>
+            <path d="M14 5c2.5-2 5.5-2 6-1s-1 3.5-3 6-4 3-5 2 0-5 2-7z"></path>
+          </svg>
+          <span class="oar-pad-title" id="pad-right-title">RIGHT</span>
+          <span class="oar-pad-hint" id="pad-right-hint">Tap · Hold</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Modal Layer (Start / Level Intro / Pause / Results) -->
+    <div id="modal-layer">
+      <div id="modal-card" class="modal-card ui-glass">
+        <span class="modal-badge" id="modal-badge">TWO-THUMB ROWING</span>
+        <h1 class="modal-title" id="modal-title">OAR-SOME!</h1>
+        <p class="modal-desc" id="modal-desc">Row, carve, sneak, fish, and panic down 8 absurdly scenic rivers. Left thumb rows port; right thumb rows starboard.</p>
+        <div class="modal-controls-box" id="modal-controls-box">
+          <strong>Tap L / R:</strong> Row &amp; steer (or A / D keys)<br>
+          <strong>Hold L or R:</strong> Drag oar to carve &amp; brake<br>
+          <strong>Swipe Down:</strong> Power splash stroke<br>
+          <strong>Hold Both:</strong> Brake / Hide / Cast Rod
+        </div>
+        <div id="modal-results-wrap" class="hidden">
+          <div id="result-rank-big" class="result-rank-big rank-S">S</div>
+          <div class="score-grid" style="margin-top: 12px;">
+            <div class="score-cell">
+              <div class="score-cell-label">Score</div>
+              <div class="score-cell-val" id="res-score">0</div>
+            </div>
+            <div class="score-cell">
+              <div class="score-cell-label">Best</div>
+              <div class="score-cell-val" id="res-best">0</div>
+            </div>
+            <div class="score-cell">
+              <div class="score-cell-label">Bonus</div>
+              <div class="score-cell-val" id="res-bonus">+0</div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-actions" id="modal-actions">
+          <button type="button" class="ui-btn ui-btn-pill" id="btn-modal-secondary">Levels</button>
+          <button type="button" class="ui-btn ui-btn-pill ui-btn-primary" id="btn-modal-primary">Row Level 1</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scrim + Collapsible Bottom Sheet -->
+    <div id="sheet-scrim" aria-hidden="true"></div>
+    <section id="bottom-sheet" class="ui-glass" aria-label="Levels and Settings Drawer">
+      <div class="sheet-header" id="sheet-drag-handle">
+        <span class="grabber-bar"></span>
+        <div class="sheet-header-row">
+          <h2 class="sheet-title" id="sheet-title">Voyage Log</h2>
+          <button type="button" class="ui-btn icon-chip" id="btn-close-sheet" aria-label="Close Drawer">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
+        </div>
+      </div>
+      <div class="sheet-tabs">
+        <button type="button" class="sheet-tab is-active" id="tab-levels">Levels (8)</button>
+        <button type="button" class="sheet-tab" id="tab-settings">Controls &amp; Perf</button>
+      </div>
+      <div class="sheet-body">
+        <div id="panel-levels" class="level-list"></div>
+        <div id="panel-settings" class="hidden">
+          <div class="setting-row">
+            <div class="setting-text">
+              <h4>Hard Mode (Thumb Crank)</h4>
+              <p>Rotate thumbs in circles to row (+50% score bonus)</p>
+            </div>
+            <button type="button" class="ui-btn" id="toggle-hard-mode" style="min-width: 72px;">OFF</button>
+          </div>
+          <div class="setting-row">
+            <div class="setting-text">
+              <h4>Framerate Cap</h4>
+              <p>Fixed-step simulation with configurable cap</p>
+            </div>
+            <div class="seg-group" id="fps-seg-group">
+              <button type="button" class="seg-btn" data-fps="30">30</button>
+              <button type="button" class="seg-btn is-active" data-fps="60">60</button>
+              <button type="button" class="seg-btn" data-fps="120">120</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-text">
+              <h4>Unlock All Levels</h4>
+              <p>Sandbox toggle to preview any mode immediately</p>
+            </div>
+            <button type="button" class="ui-btn" id="toggle-unlock-all" style="min-width: 72px;">OFF</button>
+          </div>
+          <div class="setting-row">
+            <div class="setting-text">
+              <h4>Reset Progress</h4>
+              <p>Clear saved ranks, best scores, and unlocks</p>
+            </div>
+            <button type="button" class="ui-btn" id="btn-reset-save" style="border-color: rgba(239,68,68,0.45); color: #FCA5A5;">Reset</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id="toast" class="ui-glass" role="status"></div>
+  </div>
+
+  <script is:inline src="/rowing-game/bundle.js"></script>
+  <script is:inline type="module" src="https://prophetzopu.github.io/shared/feedback-widget.v1.js"></script>
+  <feedback-widget
+    app="rowing-game"
+    version="1.0.0"
+    data-app-version="1.0.0"
+    data-build-sha="db65d3853a57b586bb6777f03e885c03b8144130"
+    position="bottom-left"
+    allow-screenshots="true"
+  ></feedback-widget>
+</body>
+</html>

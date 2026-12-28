@@ -456,6 +456,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "ebe8cdc4f7aaf81cf95a7d29930f0374efd5daac",
       "last_synced_at": "2026-12-28T03:05:57.504Z"
+    },
+    {
+      "slug": "rowing-game",
+      "log_slug": "rowing-game",
+      "title": "Rowing Game",
+      "repo": "prophet-zopu/rowing-game",
+      "site_path": "public/rowing-game",
+      "astro_page": "src/pages/rowing-game.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "db65d3853a57b586bb6777f03e885c03b8144130",
+      "last_synced_at": "2026-12-28T03:16:05.359Z"
     }
   ]
 }
