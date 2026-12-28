@@ -65,14 +65,30 @@
   --ui-motion-reduced: 80ms;
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
   user-select: none;
+}
+
+input,
+textarea,
+select {
+  font-size: max(16px, 1rem);
+}
+
+input,
+textarea,
+[contenteditable="true"] {
+  user-select: text;
+  -webkit-user-select: text;
 }
 
 html, body {
   margin: 0;
   padding: 0;
+  border: 0;
   width: 100%;
   height: 100%;
   overflow: hidden;
@@ -80,7 +96,7 @@ html, body {
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
-  background: #06090e;
+  background-color: #0B0E17;
   color: var(--ui-text-primary);
   font-family: var(--ui-font-sans);
   font-size: 16px;
@@ -88,10 +104,12 @@ html, body {
 }
 
 #game-root {
-  position: relative;
-  width: 100%;
+  position: fixed;
+  inset: 0;
+  width: 100dvw;
+  height: 100svh;
   height: 100dvh;
-  height: 100dvh;
+  height: var(--vvh, 100dvh);
   overflow: hidden;
 }
 
@@ -163,9 +181,12 @@ button,
 }
 
 button.is-pressed,
+button:active,
 .toggle-pill.is-pressed,
+.toggle-pill:active,
 .touch-btn.is-pressed,
-.touch-btn.pressed {
+.touch-btn.pressed,
+.touch-btn:active {
   transform: translateY(1px) scale(0.95) !important;
   box-shadow: var(--ui-shadow-pressed) !important;
   transition:
@@ -393,6 +414,7 @@ button.is-pressed,
   width: 100%;
   background: var(--ui-glass-noise) repeat, rgba(32, 14, 20, 0.86);
   backdrop-filter: var(--ui-glass-blur);
+  -webkit-backdrop-filter: var(--ui-glass-blur);
   border: 1px solid rgba(239, 68, 68, 0.55);
   border-radius: var(--ui-radius-card);
   box-shadow: var(--ui-shadow-e2);
@@ -440,6 +462,10 @@ button.is-pressed,
   font-weight: 700;
   padding: 6px 14px;
   box-shadow: var(--ui-shadow-e2);
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  white-space: normal;
+  text-align: center;
 }
 
 .hud-bottom-center {
@@ -523,6 +549,7 @@ button.is-pressed,
   color: var(--ui-text-muted);
   background: var(--ui-surface-base);
   backdrop-filter: var(--ui-glass-blur);
+  -webkit-backdrop-filter: var(--ui-glass-blur);
   border: 1px solid var(--ui-border-subtle);
   padding: 5px 14px;
   border-radius: var(--ui-radius-pill);
@@ -545,6 +572,7 @@ kbd {
   transform: translateX(-50%);
   background: var(--ui-glass-noise) repeat, var(--ui-surface-base);
   backdrop-filter: var(--ui-glass-blur);
+  -webkit-backdrop-filter: var(--ui-glass-blur);
   border: 1px solid var(--ui-success);
   border-radius: var(--ui-radius-pill);
   color: var(--ui-text-primary);
@@ -552,8 +580,10 @@ kbd {
   font-weight: 600;
   padding: 10px 18px;
   box-shadow: var(--ui-shadow-e3);
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  white-space: normal;
   text-align: center;
-  max-width: 90vw;
 }
 
 /* ---------------- OVERLAY SCREENS & BOTTOM SHEETS ---------------- */
@@ -565,6 +595,9 @@ kbd {
   align-items: center;
   justify-content: center;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   padding:
     max(16px, env(safe-area-inset-top))
     max(var(--ui-safe-side), env(safe-area-inset-right))
@@ -835,6 +868,9 @@ button:disabled {
 
 .nexus-chapters {
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   display: flex;
   flex-direction: column;
   gap: var(--ui-gap-std);
@@ -876,6 +912,9 @@ button:disabled {
   flex-direction: column;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
 }
 
 .nexus-chapter-info {
@@ -963,6 +1002,9 @@ button:disabled {
   grid-template-columns: repeat(3, 1fr);
   gap: 10px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
 }
 
 .upgrade-card {
@@ -993,6 +1035,9 @@ button:disabled {
   grid-template-columns: repeat(2, 1fr);
   gap: var(--ui-gap-std);
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
 }
 
 .sound-row {
@@ -1065,7 +1110,12 @@ button:disabled {
   gap: 10px;
 }
 
-body.handed-left .dialogue-footer {
+#portrait-canvas {
+  display: block;
+}
+
+body.handed-left .dialogue-footer,
+:root[data-handedness="left"] .dialogue-footer {
   flex-direction: row-reverse;
 }
 
@@ -1237,18 +1287,21 @@ body.handed-left .dialogue-footer {
   pointer-events: none;
 }
 
-body.handed-left .touch-left {
+body.handed-left .touch-left,
+:root[data-handedness="left"] .touch-left {
   left: auto;
   right: max(var(--ui-safe-side), env(safe-area-inset-right));
 }
 
-body.handed-left .touch-right-cluster {
+body.handed-left .touch-right-cluster,
+:root[data-handedness="left"] .touch-right-cluster {
   right: auto;
   left: max(var(--ui-safe-side), env(safe-area-inset-left));
   align-items: flex-start;
 }
 
-body.handed-left .touch-action-btns {
+body.handed-left .touch-action-btns,
+:root[data-handedness="left"] .touch-action-btns {
   justify-content: flex-start;
 }
 
@@ -1350,11 +1403,12 @@ body.touch-mode .hud-prompt-toast {
   bottom: 274px;
 }
 
-/* ---------------- REDUCED TRANSPARENCY & REDUCED MOTION ---------------- */
+/* ---------------- REDUCED TRANSPARENCY, IDLE RECEDE & REDUCED MOTION ---------------- */
 @media (prefers-reduced-transparency: reduce) {
   .hud-sector-badge,
   .hud-stat-card,
   .hud-objective-box,
+  .hud-boss-bar,
   .hud-powers,
   .hud-actions-bar,
   .hud-prompt-toast,
@@ -1373,6 +1427,7 @@ body.touch-mode .hud-prompt-toast {
 body.reduced-transparency .hud-sector-badge,
 body.reduced-transparency .hud-stat-card,
 body.reduced-transparency .hud-objective-box,
+body.reduced-transparency .hud-boss-bar,
 body.reduced-transparency .hud-powers,
 body.reduced-transparency .hud-actions-bar,
 body.reduced-transparency .hud-prompt-toast,
@@ -1380,11 +1435,41 @@ body.reduced-transparency .title-card,
 body.reduced-transparency .panel-modal,
 body.reduced-transparency .dialogue-box,
 body.reduced-transparency .ending-card,
-body.reduced-transparency .touch-stick-base {
+body.reduced-transparency .touch-stick-base,
+:root[data-reduced-transparency="true"] .hud-sector-badge,
+:root[data-reduced-transparency="true"] .hud-stat-card,
+:root[data-reduced-transparency="true"] .hud-objective-box,
+:root[data-reduced-transparency="true"] .hud-boss-bar,
+:root[data-reduced-transparency="true"] .hud-powers,
+:root[data-reduced-transparency="true"] .hud-actions-bar,
+:root[data-reduced-transparency="true"] .hud-prompt-toast,
+:root[data-reduced-transparency="true"] .title-card,
+:root[data-reduced-transparency="true"] .panel-modal,
+:root[data-reduced-transparency="true"] .dialogue-box,
+:root[data-reduced-transparency="true"] .ending-card,
+:root[data-reduced-transparency="true"] .touch-stick-base {
   background: var(--ui-surface-base-solid);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   border-color: var(--ui-border-subtle-solid);
+}
+
+.hud-top-left,
+.hud-top-center,
+.hud-top-right,
+.hud-actions-bar {
+  transition: opacity 240ms ease;
+}
+
+:root[data-idle-recede="true"] .hud-top-left,
+:root[data-idle-recede="true"] .hud-top-center,
+:root[data-idle-recede="true"] .hud-top-right,
+:root[data-idle-recede="true"] .hud-actions-bar {
+  opacity: 0.40;
+}
+
+:root[data-panel-state="peek"] .panel-modal {
+  max-height: 45dvh;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1397,8 +1482,11 @@ body.reduced-transparency .touch-stick-base {
   }
 
   button.is-pressed,
+  button:active,
   .toggle-pill.is-pressed,
-  .touch-btn.is-pressed {
+  .toggle-pill:active,
+  .touch-btn.is-pressed,
+  .touch-btn:active {
     transform: none !important;
   }
 }
@@ -1454,6 +1542,7 @@ body.reduced-transparency .touch-stick-base {
     flex-direction: row;
     overflow-x: auto;
     overflow-y: hidden;
+    touch-action: pan-x;
     padding-right: 0;
     padding-bottom: 6px;
     -webkit-overflow-scrolling: touch;
@@ -1535,7 +1624,8 @@ body.reduced-transparency .touch-stick-base {
     align-items: flex-end;
   }
 
-  body.handed-left .touch-right-cluster {
+  body.handed-left .touch-right-cluster,
+  :root[data-handedness="left"] .touch-right-cluster {
     flex-direction: row-reverse;
   }
 
@@ -1549,5 +1639,8 @@ body.reduced-transparency .touch-stick-base {
 
   .panel-modal {
     overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
   }
 }

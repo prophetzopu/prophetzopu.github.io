@@ -38,8 +38,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "2b2f1c5117ce539dd74a52e3b31d753d38f0e3fa",
-      "last_synced_at": "2026-12-20T02:58:19.650Z"
+      "last_release_sha": "7f667d777dadc4989631e164f43ba63bf32d5cef",
+      "last_synced_at": "2026-12-28T04:20:03.806Z"
     },
     {
       "slug": "corpo",
