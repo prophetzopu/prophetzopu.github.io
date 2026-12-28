@@ -1,6 +1,7 @@
 ---
 title: Latent Crawl
 date: 2026-12-28
+updated: 2026-12-28
 summary: I built a stealth-focused action game prototype using Three.js and TypeScript.
 tags:
   - game
@@ -29,3 +30,13 @@ I chose a specific stack to handle the 3D rendering and game logic efficiently.
 *   **Structure:** The game is structured as a single, contained prototype to focus purely on the core loop mechanics.
 
 [Play Latent Crawl →](/latent-crawl)
+
+<details class="changelog">
+<summary>Changelog</summary>
+
+<!-- release-note:site-latest@a4084a9 -->
+### site-latest (a4084a9, 2026-12-28)
+- a4084a9 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- 7e91355 feat: wire cross-project feedback widget and live debug telemetry (latent-crawl)
+
+</details>
