@@ -2,20 +2,69 @@
 ---
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-handedness="right">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B0E17" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Labyrinth 1000" />
+  <link rel="manifest" href="/1000-mazes/manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/1000-mazes/apple-touch-icon.png" />
   <title>Labyrinth 1000 — 1,000 Procedural Mazes</title>
   <script is:inline src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style is:global>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
     :root {
-      --bg-app: #0b1120;
-      --bg-surface: #111827;
-      --bg-elevated: #1e293b;
-      --border-subtle: rgba(148, 163, 184, 0.16);
+      --ui-viewport-bg: #0B0E17;
+      --ui-surface-base: rgba(18, 22, 32, 0.72);
+      --ui-surface-base-solid: #151924;
+      --ui-surface-control: rgba(31, 38, 54, 0.92);
+      --ui-surface-control-active: rgba(43, 52, 74, 0.96);
+      --ui-surface-control-disabled: rgba(31, 38, 54, 0.55);
+      --ui-surface-scrim: rgba(10, 14, 24, 0.52);
+
+      --ui-border-subtle: rgba(220, 230, 255, 0.12);
+      --ui-border-subtle-solid: rgba(220, 230, 255, 0.20);
+      --ui-border-highlight: rgba(244, 247, 255, 0.22);
+      --ui-border-disabled: rgba(220, 230, 255, 0.08);
+      --ui-border-outer-scrim: rgba(11, 14, 23, 0.35);
+
+      --ui-text-primary: #F1F5FD;
+      --ui-text-muted: #A2B0C9;
+      --ui-text-on-accent: #0B1220;
+
+      --ui-accent-primary: #3B82F6;
+      --ui-accent-primary-hover: #60A5FA;
+      --ui-accent-success: #22C55E;
+      --ui-accent-warning: #F59E0B;
+      --ui-accent-danger: #EF4444;
+
+      --ui-shadow-elev1: inset 0 1px 0 rgba(244, 247, 255, 0.18), 0 0 0 1px rgba(11, 14, 23, 0.35), 0 4px 16px rgba(7, 10, 18, 0.36);
+      --ui-shadow-elev2: inset 0 1px 0 rgba(244, 247, 255, 0.24), inset 0 -1px 0 rgba(7, 10, 18, 0.45), 0 6px 18px rgba(7, 10, 18, 0.44);
+      --ui-shadow-elev3: inset 0 1px 0 rgba(244, 247, 255, 0.26), 0 0 0 1px rgba(11, 14, 23, 0.35), 0 16px 40px rgba(7, 10, 18, 0.58);
+      --ui-shadow-pressed: inset 0 2px 6px rgba(7, 10, 18, 0.55), 0 1px 4px rgba(7, 10, 18, 0.40);
+
+      --ui-radius-sheet: 20px;
+      --ui-radius-card: 16px;
+      --ui-radius-control: 12px;
+      --ui-radius-pill: 9999px;
+
+      --ui-blur-glass: blur(16px) saturate(135%);
+      --ui-blur-scrim: blur(4px);
+
+      --ui-hit-min: 48px;
+      --ui-hit-primary: 56px;
+      --ui-gap-min: 8px;
+      --ui-gap-destructive: 12px;
+
+      --ui-motion-press: 60ms;
+      --ui-motion-rebound: 180ms;
+      --ui-motion-rebound-curve: cubic-bezier(0.22, 1, 0.36, 1);
+      --ui-motion-sheet: 240ms;
+      --ui-motion-ripple: 260ms;
+      --ui-motion-reduced: 80ms;
     }
 
     * {
@@ -26,12 +75,32 @@
     html, body {
       margin: 0;
       padding: 0;
-      height: 100%;
       width: 100%;
-      background-color: var(--bg-app);
-      color: #f8fafc;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      height: 100%;
+      height: 100dvh;
+      background-color: var(--ui-viewport-bg);
+      color: var(--ui-text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Roboto', system-ui, sans-serif;
       overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    #app-shell {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--ui-viewport-bg);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html[data-backdrop-test="true"] #app-shell {
+      background-color: transparent;
     }
 
     canvas {
@@ -39,256 +108,756 @@
       touch-action: none;
     }
 
+    /* Frosted Hardware Surfaces (Elevation 1 & 3) */
+    .ui-glass {
+      position: relative;
+      background: var(--ui-surface-base);
+      backdrop-filter: var(--ui-blur-glass);
+      -webkit-backdrop-filter: var(--ui-blur-glass);
+      border: 1px solid var(--ui-border-subtle);
+      box-shadow: var(--ui-shadow-elev1);
+      overflow: hidden;
+    }
+
+    .ui-glass::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.025;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='96' height='96' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-repeat: repeat;
+    }
+
+    .ui-glass > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    .ui-elev3 {
+      box-shadow: var(--ui-shadow-elev3);
+    }
+
+    /* Satin Opaque Pressable Hardware Controls (Elevation 2) */
+    .ui-pressable {
+      position: relative;
+      overflow: hidden;
+      min-width: var(--ui-hit-min);
+      min-height: var(--ui-hit-min);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: var(--ui-radius-control);
+      background: var(--ui-surface-control);
+      border: 1px solid var(--ui-border-subtle);
+      color: var(--ui-text-primary);
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: var(--ui-shadow-elev2);
+      cursor: pointer;
+      touch-action: manipulation;
+      transition:
+        transform var(--ui-motion-rebound) var(--ui-motion-rebound-curve),
+        box-shadow var(--ui-motion-rebound) var(--ui-motion-rebound-curve),
+        background-color var(--ui-motion-rebound) ease;
+    }
+
+    .ui-pressable:hover:not(:disabled) {
+      background: var(--ui-surface-control-active);
+    }
+
+    .ui-pressable.is-active {
+      background: var(--ui-surface-control-active);
+      border-color: var(--ui-border-highlight);
+    }
+
+    .ui-pressable.is-pressed,
+    .ui-pressable:active:not(:disabled) {
+      transform: scale(0.95) translateY(1px);
+      box-shadow: var(--ui-shadow-pressed);
+      transition-duration: var(--ui-motion-press);
+    }
+
+    .ui-pressable:disabled {
+      background: var(--ui-surface-control-disabled);
+      border: 1px dashed var(--ui-border-disabled);
+      color: var(--ui-text-muted);
+      box-shadow: none;
+      opacity: 0.72;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .ui-pill {
+      border-radius: var(--ui-radius-pill);
+    }
+
+    .ui-btn-accent {
+      background: var(--ui-accent-primary);
+      color: var(--ui-text-on-accent);
+      border-color: var(--ui-border-highlight);
+    }
+
+    .ui-btn-accent:hover:not(:disabled) {
+      background: var(--ui-accent-primary-hover);
+    }
+
+    .ui-btn-primary-cta {
+      min-height: var(--ui-hit-primary);
+      border-radius: var(--ui-radius-pill);
+      font-weight: 700;
+    }
+
+    .ui-btn-danger-outline {
+      border-color: rgba(239, 68, 68, 0.45);
+    }
+
+    /* Thumb-local radial ripple */
+    .ui-ripple {
+      position: absolute;
+      width: 140px;
+      height: 140px;
+      margin-left: -70px;
+      margin-top: -70px;
+      border-radius: 9999px;
+      pointer-events: none;
+      background: radial-gradient(circle, rgba(244, 247, 255, 0.22) 0%, rgba(244, 247, 255, 0) 70%);
+      transform: scale(0.15);
+      opacity: 1;
+      animation: ui-ripple-expand var(--ui-motion-ripple) ease-out forwards;
+    }
+
+    @keyframes ui-ripple-expand {
+      to {
+        transform: scale(1.4);
+        opacity: 0;
+      }
+    }
+
+    /* Top HUD (Red Zone — Read-only telemetry + rare Settings action) */
+    #top-hud {
+      flex-shrink: 0;
+      z-index: 20;
+      padding: max(8px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left));
+      border-radius: 0;
+      border-top: none;
+      border-left: none;
+      border-right: none;
+    }
+
+    #top-hud-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    html[data-handedness="left"] #top-hud-inner {
+      flex-direction: row-reverse;
+    }
+
+    .hud-stat-label {
+      font-size: 12px;
+      line-height: 1.1;
+      font-weight: 500;
+      color: var(--ui-text-muted);
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .hud-stat-val {
+      font-size: 14px;
+      line-height: 1.2;
+      font-weight: 700;
+      color: var(--ui-text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Main Viewport (Canvas) */
+    #main-stage {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+      overflow: hidden;
+      z-index: 10;
+    }
+
+    #canvas-wrapper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 780px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+    }
+
+    #maze-canvas {
+      border-radius: var(--ui-radius-card);
+      border: 1px solid var(--ui-border-subtle);
+      box-shadow: var(--ui-shadow-elev2);
+      cursor: grab;
+    }
+
+    #maze-canvas.is-dragging {
+      cursor: grabbing;
+    }
+
+    /* Floating Toast (Elevation 3, wraps cleanly on 390px screens) */
+    #toast {
+      pointer-events: none;
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-6px);
+      width: max-content;
+      max-width: calc(100vw - 24px);
+      white-space: normal;
+      text-align: center;
+      padding: 8px 16px;
+      border-radius: var(--ui-radius-pill);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ui-text-primary);
+      opacity: 0;
+      z-index: 25;
+      transition: opacity 180ms ease, transform 180ms var(--ui-motion-rebound-curve);
+    }
+
+    #toast.is-visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Non-interactive Debug Overlay */
+    #debug-hud {
+      pointer-events: none;
+      position: fixed;
+      top: calc(max(8px, env(safe-area-inset-top)) + 66px);
+      left: max(12px, env(safe-area-inset-left));
+      z-index: 24;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: rgba(18, 22, 32, 0.84);
+      border: 1px solid var(--ui-border-subtle);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      line-height: 1.4;
+      font-variant-numeric: tabular-nums;
+      color: var(--ui-text-primary);
+    }
+
+    /* Bottom Thumb Dock (Green Zone — bottom 38%, Elevation 1, clears bottom-left feedback pill) */
+    #bottom-dock-wrap {
+      flex-shrink: 0;
+      z-index: 20;
+      padding: 0 max(16px, env(safe-area-inset-right)) max(64px, calc(env(safe-area-inset-bottom) + 56px)) max(16px, env(safe-area-inset-left));
+    }
+
+    @media (min-width: 640px) {
+      #bottom-dock-wrap {
+        padding-bottom: max(20px, calc(env(safe-area-inset-bottom) + 12px));
+      }
+    }
+
+    #bottom-dock {
+      max-width: 680px;
+      margin: 0 auto;
+      border-radius: var(--ui-radius-sheet);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    #dock-action-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--ui-gap-min);
+    }
+
+    html[data-handedness="left"] #dock-action-row {
+      flex-direction: row-reverse;
+    }
+
+    #btn-reset {
+      margin-inline-start: 4px;
+    }
+
+    /* Optional On-Screen D-Pad */
+    #mobile-dpad {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding-bottom: 2px;
+    }
+
+    #mobile-dpad.hidden {
+      display: none;
+    }
+
+    /* Scrim + Bottom Sheets (Elevation 3) */
+    .ui-sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: var(--ui-surface-scrim);
+      backdrop-filter: var(--ui-blur-scrim);
+      -webkit-backdrop-filter: var(--ui-blur-scrim);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: max(16px, env(safe-area-inset-top)) 0 0 0;
+    }
+
+    .ui-sheet-backdrop.hidden {
+      display: none;
+    }
+
+    @media (min-width: 640px) {
+      .ui-sheet-backdrop {
+        align-items: center;
+        padding: 24px;
+      }
+    }
+
+    .ui-sheet {
+      width: 100%;
+      max-width: 640px;
+      max-height: calc(100dvh - max(20px, env(safe-area-inset-top)) - 12px);
+      border-radius: var(--ui-radius-sheet) var(--ui-radius-sheet) 0 0;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: max(64px, calc(env(safe-area-inset-bottom) + 52px));
+      transform: translateY(0);
+      transition: transform var(--ui-motion-sheet) var(--ui-motion-rebound-curve);
+    }
+
+    @media (min-width: 640px) {
+      .ui-sheet {
+        border-radius: var(--ui-radius-sheet);
+        max-height: min(84dvh, 720px);
+        padding-bottom: 12px;
+      }
+    }
+
+    .sheet-drag-handle-wrap {
+      display: flex;
+      justify-content: center;
+      padding: 10px 0 4px;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .sheet-drag-handle {
+      width: 40px;
+      height: 5px;
+      border-radius: var(--ui-radius-pill);
+      background: rgba(244, 247, 255, 0.28);
+    }
+
+    /* Victory Modal */
+    #victory-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: var(--ui-surface-scrim);
+      backdrop-filter: var(--ui-blur-scrim);
+      -webkit-backdrop-filter: var(--ui-blur-scrim);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 16px max(16px, env(safe-area-inset-right)) max(20px, calc(env(safe-area-inset-bottom) + 12px)) max(16px, env(safe-area-inset-left));
+    }
+
+    #victory-overlay.hidden {
+      display: none;
+    }
+
+    @media (min-width: 640px) {
+      #victory-overlay {
+        align-items: center;
+      }
+    }
+
+    /* Custom Scrollbar */
     .custom-scroll::-webkit-scrollbar {
       width: 6px;
       height: 6px;
     }
     .custom-scroll::-webkit-scrollbar-track {
-      background: rgba(15, 23, 42, 0.4);
+      background: rgba(15, 23, 42, 0.35);
     }
     .custom-scroll::-webkit-scrollbar-thumb {
-      background: rgba(148, 163, 184, 0.3);
+      background: rgba(162, 176, 201, 0.35);
       border-radius: 9999px;
     }
-    .custom-scroll::-webkit-scrollbar-thumb:hover {
-      background: rgba(148, 163, 184, 0.5);
+
+    /* Reduced Transparency Fallback */
+    @media (prefers-reduced-transparency: reduce) {
+      .ui-glass {
+        background: var(--ui-surface-base-solid);
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        border-color: var(--ui-border-subtle-solid);
+      }
+      .ui-sheet-backdrop,
+      #victory-overlay {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+      }
     }
 
-    .dpad-btn {
-      user-select: none;
-      -webkit-user-select: none;
-      touch-action: manipulation;
+    html[data-reduced-transparency="true"] .ui-glass {
+      background: var(--ui-surface-base-solid);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      border-color: var(--ui-border-subtle-solid);
     }
-    .dpad-btn:active {
-      transform: scale(0.93);
-      background-color: rgba(56, 189, 248, 0.25);
+
+    html[data-reduced-transparency="true"] .ui-sheet-backdrop,
+    html[data-reduced-transparency="true"] #victory-overlay {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+
+    /* Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+      .ui-pressable,
+      .ui-sheet,
+      #toast {
+        transition: opacity var(--ui-motion-reduced) linear, background-color var(--ui-motion-reduced) linear, box-shadow var(--ui-motion-reduced) linear;
+      }
+      .ui-pressable.is-pressed,
+      .ui-pressable:active:not(:disabled) {
+        transform: none;
+      }
+      .ui-ripple {
+        display: none;
+      }
     }
   </style>
-  <link rel="apple-touch-icon" sizes="180x180" href="/1000-mazes/apple-touch-icon.png" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="Labyrinth 1000" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="manifest" href="/1000-mazes/manifest.webmanifest" />
 </head>
-<body class="flex flex-col h-full w-full select-none">
-
-  <!-- Top Navigation / HUD Bar -->
-  <header class="shrink-0 bg-slate-900/95 border-b border-slate-800 px-3 sm:px-5 py-2.5 z-20">
-    <div class="max-w-6xl mx-auto flex items-center justify-between gap-2">
-      <!-- Brand & Maze Switcher -->
-      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-        <div class="flex items-center gap-2 shrink-0">
-          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center shadow-lg shadow-emerald-500/20">
-            <svg class="w-5 h-5 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+<body>
+  <div id="app-shell">
+    <!-- Top HUD Bar (Red Zone: Read-only telemetry + rare Settings action) -->
+    <header id="top-hud" class="ui-glass">
+      <div id="top-hud-inner">
+        <!-- Brand & Read-Only Level Telemetry -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center shrink-0" style="box-shadow: var(--ui-shadow-elev2);">
+            <svg class="w-5 h-5 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M3 3h18v18H3z" />
               <path d="M3 9h6v6h6V9h6" />
               <path d="M9 3v3" />
               <path d="M15 21v-3" />
             </svg>
           </div>
-          <span class="font-extrabold tracking-tight text-sm sm:text-base hidden md:inline text-white">Labyrinth 1000</span>
-        </div>
-
-        <div class="flex items-center bg-slate-800/90 border border-slate-700/70 rounded-lg p-0.5">
-          <button id="btn-prev" title="Previous Maze" class="p-1.5 rounded-md text-slate-300 hover:text-white hover:bg-slate-700/80 disabled:opacity-35 disabled:pointer-events-none transition">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-          </button>
-          <button id="btn-open-levels" class="px-2.5 py-1 text-xs sm:text-sm font-bold text-white hover:bg-slate-700/60 rounded-md transition flex items-center gap-1.5 whitespace-nowrap">
-            <span id="hud-maze-num">Maze #1</span>
-            <span class="text-slate-400 font-medium text-[11px] hidden sm:inline">/ 1000</span>
-            <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
-          </button>
-          <button id="btn-next" title="Next Maze" class="p-1.5 rounded-md text-slate-300 hover:text-white hover:bg-slate-700/80 disabled:opacity-35 disabled:pointer-events-none transition">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-          </button>
-        </div>
-
-        <span id="hud-tier-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 whitespace-nowrap">
-          Novice · 9×9
-        </span>
-      </div>
-
-      <!-- Live Stats -->
-      <div class="flex items-center gap-3 sm:gap-5 text-xs sm:text-sm">
-        <div class="flex flex-col items-end sm:flex-row sm:items-center sm:gap-1.5">
-          <span class="text-[10px] sm:text-xs uppercase tracking-wider text-slate-400 font-medium">Time</span>
-          <span id="hud-timer" class="font-mono font-bold text-slate-100 tabular-nums">00:00</span>
-        </div>
-        <div class="flex flex-col items-end sm:flex-row sm:items-center sm:gap-1.5">
-          <span class="text-[10px] sm:text-xs uppercase tracking-wider text-slate-400 font-medium">Steps</span>
-          <span id="hud-steps" class="font-mono font-bold text-slate-100 tabular-nums">0 <span class="text-slate-500 font-normal">/ --</span></span>
-        </div>
-        <div class="hidden lg:flex items-center gap-1.5 bg-slate-800/70 border border-slate-700/60 px-2.5 py-1 rounded-full">
-          <svg class="w-3.5 h-3.5 text-amber-400" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-          <span id="hud-solved" class="text-xs font-semibold text-slate-200 tabular-nums">0 / 1000</span>
-        </div>
-      </div>
-
-      <!-- Action Buttons -->
-      <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
-        <button id="btn-hint" title="Show Hint (H)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700/80 text-amber-300 text-xs font-semibold flex items-center gap-1.5 transition">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
-          <span class="hidden sm:inline">Hint</span>
-        </button>
-
-        <button id="btn-torch" title="Toggle Fog of War / Torch Mode (F)" class="p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700/80 text-slate-300 text-xs font-semibold flex items-center gap-1.5 transition">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
-          <span class="hidden md:inline">Torch</span>
-        </button>
-
-        <button id="btn-reset" title="Restart Maze (R)" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700/80 text-slate-300 hover:text-white transition">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-        </button>
-
-        <button id="btn-sound" title="Toggle Sound (M)" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700/80 text-slate-300 hover:text-white transition">
-          <svg id="icon-sound-on" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-          <svg id="icon-sound-off" class="w-4 h-4 hidden text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg>
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <!-- Main Workspace: Canvas + Subtle Footer Bar -->
-  <main class="flex-1 min-h-0 flex flex-col items-center justify-center relative p-2 sm:p-4 overflow-hidden">
-    <!-- Canvas Container -->
-    <div id="canvas-wrapper" class="relative w-full h-full max-w-4xl flex items-center justify-center min-h-0">
-      <canvas id="maze-canvas" class="rounded-xl shadow-2xl border border-slate-800/90 bg-slate-950 cursor-pointer"></canvas>
-
-      <!-- Floating Toast -->
-      <div id="toast" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-full bg-slate-900/95 border border-slate-700/90 text-xs font-medium text-slate-100 shadow-lg opacity-0 transition-opacity duration-200 z-10 whitespace-nowrap">
-        Hint revealed
-      </div>
-
-      <!-- Victory Overlay Modal -->
-      <div id="victory-overlay" class="hidden absolute inset-0 z-20 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm rounded-xl p-4">
-        <div class="w-full max-w-sm bg-slate-900 border border-slate-700/80 rounded-2xl p-6 shadow-2xl text-center">
-          <div id="victory-stars" class="flex items-center justify-center gap-2 mb-3">
-            <!-- Stars injected via JS -->
+          <div class="flex flex-col min-w-0">
+            <div class="flex items-center gap-2">
+              <span id="hud-maze-title" class="font-extrabold tracking-tight text-sm sm:text-base truncate" style="color: var(--ui-text-primary);">Maze #1</span>
+              <span id="hud-tier-badge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap bg-emerald-500/15 text-emerald-300 border-emerald-500/30">
+                Novice · 9×9
+              </span>
+            </div>
+            <span id="hud-solved-sub" class="text-[12px] truncate" style="color: var(--ui-text-muted); font-variant-numeric: tabular-nums;">0 / 1000 cleared</span>
           </div>
-          <h2 id="victory-title" class="text-xl font-extrabold text-white tracking-tight">Maze #1 Cleared!</h2>
-          <p id="victory-subtitle" class="text-xs text-slate-400 mt-1">Novice Tier · Recursive Backtracker</p>
+        </div>
 
-          <div class="grid grid-cols-3 gap-2 my-5">
-            <div class="bg-slate-800/80 border border-slate-700/60 rounded-xl p-2.5">
-              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Time</div>
-              <div id="victory-time" class="text-sm font-mono font-bold text-white mt-0.5">00:12</div>
+        <!-- Live Stats + Rare Settings Action -->
+        <div class="flex items-center gap-3 shrink-0">
+          <div class="flex items-center gap-3">
+            <div class="flex flex-col items-end">
+              <span class="hud-stat-label">Time</span>
+              <span id="hud-timer" class="hud-stat-val">00:00</span>
             </div>
-            <div class="bg-slate-800/80 border border-slate-700/60 rounded-xl p-2.5">
-              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Steps</div>
-              <div id="victory-steps" class="text-sm font-mono font-bold text-white mt-0.5">24</div>
-            </div>
-            <div class="bg-slate-800/80 border border-slate-700/60 rounded-xl p-2.5">
-              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Par</div>
-              <div id="victory-par" class="text-sm font-mono font-bold text-emerald-400 mt-0.5">24</div>
+            <div class="flex flex-col items-end">
+              <span class="hud-stat-label">Steps</span>
+              <span id="hud-steps" class="hud-stat-val">0 <span style="color: var(--ui-text-muted); font-weight: 500;">/ --</span></span>
             </div>
           </div>
 
+          <button id="btn-open-settings" type="button" aria-label="Settings and Tools" title="Settings & Tools" class="ui-pressable w-12 h-12 shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Non-interactive Debug Overlay (toggled in Settings) -->
+    <div id="debug-hud" class="hidden" aria-hidden="true"></div>
+
+    <!-- Main Playfield -->
+    <main id="main-stage">
+      <div id="canvas-wrapper">
+        <canvas id="maze-canvas" aria-label="Interactive Maze Canvas. Drag the ball with your finger or pointer to solve the maze."></canvas>
+
+        <!-- Floating Toast -->
+        <div id="toast" class="ui-glass ui-elev3" role="status" aria-live="polite">
+          Hint revealed
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Thumb-Ergonomic Dock (Green Zone — bottom 38%) -->
+    <footer id="bottom-dock-wrap">
+      <div id="bottom-dock" class="ui-glass">
+        <!-- Optional On-Screen D-Pad (toggled in Settings, >= 48x48px targets) -->
+        <div id="mobile-dpad" class="hidden" aria-label="Directional Pad">
+          <button type="button" data-dir="left" aria-label="Move Left" class="dpad-btn ui-pressable w-12 h-12">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
           <div class="flex flex-col gap-2">
-            <button id="btn-victory-next" class="w-full py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition shadow-lg shadow-emerald-500/20">
-              Next Maze →
+            <button type="button" data-dir="up" aria-label="Move Up" class="dpad-btn ui-pressable w-12 h-12">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m18 15-6-6-6 6"/></svg>
             </button>
-            <div class="grid grid-cols-2 gap-2">
-              <button id="btn-victory-replay" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs transition">
-                Replay
-              </button>
-              <button id="btn-victory-random" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs transition">
-                Random Unsolved
-              </button>
-            </div>
+            <button type="button" data-dir="down" aria-label="Move Down" class="dpad-btn ui-pressable w-12 h-12">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
           </div>
+          <button type="button" data-dir="right" aria-label="Move Right" class="dpad-btn ui-pressable w-12 h-12">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </div>
+
+        <!-- Primary Thumb Action Row (5 controls, >= 48x48px, >= 8px gaps) -->
+        <div id="dock-action-row">
+          <button id="btn-prev" type="button" aria-label="Previous Maze" title="Previous Maze" class="ui-pressable w-12 h-12 shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+
+          <button id="btn-open-levels" type="button" title="Browse 1,000 Mazes" class="ui-pressable ui-pill flex-1 h-12 px-3 min-w-0">
+            <span id="hud-maze-num" class="truncate font-bold">#1</span>
+            <svg class="w-4 h-4 shrink-0 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+
+          <button id="btn-next" type="button" aria-label="Next Maze" title="Next Maze" class="ui-pressable w-12 h-12 shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+
+          <button id="btn-hint" type="button" title="Show Hint (H)" class="ui-pressable ui-pill ui-btn-accent h-12 px-4 shrink-0">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
+            <span>Hint</span>
+          </button>
+
+          <button id="btn-reset" type="button" aria-label="Restart Maze" title="Restart Maze (R)" class="ui-pressable w-12 h-12 shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          </button>
+        </div>
+
+        <!-- Subtle Tip / Desktop Status Line -->
+        <div class="hidden sm:flex items-center justify-between px-1 text-[12px]" style="color: var(--ui-text-muted);">
+          <span id="footer-algo">Novice · 9×9 · Recursive Backtracker</span>
+          <span>Drag ball, swipe, tap, or use WASD / Arrows</span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Victory Overlay Modal (Elevation 3) -->
+  <div id="victory-overlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+    <div class="ui-glass ui-elev3 w-full max-w-sm p-6 text-center" style="border-radius: var(--ui-radius-sheet);">
+      <div id="victory-stars" class="flex items-center justify-center gap-2 mb-3"></div>
+      <h2 id="victory-title" class="text-xl font-extrabold tracking-tight" style="color: var(--ui-text-primary);">Maze #1 Cleared!</h2>
+      <p id="victory-subtitle" class="text-xs mt-1" style="color: var(--ui-text-muted);">Novice Tier · Recursive Backtracker</p>
+
+      <div class="grid grid-cols-3 gap-2 my-5">
+        <div class="rounded-xl p-2.5 border" style="background: var(--ui-surface-control); border-color: var(--ui-border-subtle);">
+          <div class="text-[11px] uppercase tracking-wider font-semibold" style="color: var(--ui-text-muted);">Time</div>
+          <div id="victory-time" class="text-sm font-mono font-bold mt-0.5 tabular-nums" style="color: var(--ui-text-primary);">00:12</div>
+        </div>
+        <div class="rounded-xl p-2.5 border" style="background: var(--ui-surface-control); border-color: var(--ui-border-subtle);">
+          <div class="text-[11px] uppercase tracking-wider font-semibold" style="color: var(--ui-text-muted);">Steps</div>
+          <div id="victory-steps" class="text-sm font-mono font-bold mt-0.5 tabular-nums" style="color: var(--ui-text-primary);">24</div>
+        </div>
+        <div class="rounded-xl p-2.5 border" style="background: var(--ui-surface-control); border-color: var(--ui-border-subtle);">
+          <div class="text-[11px] uppercase tracking-wider font-semibold" style="color: var(--ui-text-muted);">Par</div>
+          <div id="victory-par" class="text-sm font-mono font-bold mt-0.5 tabular-nums" style="color: var(--ui-accent-success);">24</div>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <button id="btn-victory-next" type="button" class="ui-pressable ui-btn-accent ui-btn-primary-cta w-full px-4 text-base">
+          Next Maze →
+        </button>
+        <div class="grid grid-cols-2 gap-3">
+          <button id="btn-victory-replay" type="button" class="ui-pressable h-12 px-3">
+            Replay
+          </button>
+          <button id="btn-victory-random" type="button" class="ui-pressable h-12 px-3">
+            Random
+          </button>
         </div>
       </div>
     </div>
-  </main>
+  </div>
 
-  <!-- Bottom Control Strip (Desktop Tips / Mobile D-Pad + Secondary Toggles) -->
-  <footer class="shrink-0 bg-slate-900/90 border-t border-slate-800/90 px-3 sm:px-5 py-2 z-10">
-    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-      <!-- Mobile D-pad (visible on small screens or when toggled) -->
-      <div id="mobile-dpad" class="flex sm:hidden items-center justify-center gap-2 py-0.5">
-        <button data-dir="left" class="dpad-btn w-12 h-10 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-200">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m15 18-6-6 6-6"/></svg>
-        </button>
-        <div class="flex flex-col gap-1.5">
-          <button data-dir="up" class="dpad-btn w-12 h-9 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-200">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m18 15-6-6-6 6"/></svg>
-          </button>
-          <button data-dir="down" class="dpad-btn w-12 h-9 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-200">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
-          </button>
-        </div>
-        <button data-dir="right" class="dpad-btn w-12 h-10 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-200">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m9 18 6-6-6-6"/></svg>
-        </button>
+  <!-- 1,000-Maze Selector Bottom Sheet (Elevation 3) -->
+  <div id="levels-modal" class="ui-sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="1,000 Mazes Library">
+    <div id="levels-sheet" class="ui-glass ui-elev3 ui-sheet">
+      <div class="sheet-drag-handle-wrap" data-dismiss-sheet="levels">
+        <div class="sheet-drag-handle"></div>
       </div>
 
-      <!-- Info & Shortcuts -->
-      <div class="hidden sm:flex items-center gap-3 text-xs text-slate-400">
-        <span id="footer-algo" class="font-medium text-slate-300">Algorithm: Recursive Backtracker</span>
-        <span class="text-slate-700">•</span>
-        <span>Move: <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300 font-mono text-[10px]">WASD</kbd> / <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300 font-mono text-[10px]">Arrows</kbd> or Click/Swipe</span>
-      </div>
-
-      <!-- Utility Toggles -->
-      <div class="flex items-center gap-2 text-xs">
-        <button id="btn-trail" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700/80 text-sky-300 font-medium transition">
-          Trail: On
-        </button>
-        <button id="btn-solution" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700/80 text-slate-300 font-medium transition">
-          Show Path
-        </button>
-        <button id="btn-random" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700/80 text-slate-200 font-medium transition">
-          Random Maze
-        </button>
-      </div>
-    </div>
-  </footer>
-
-  <!-- 1,000-Maze Selector Modal -->
-  <div id="levels-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
-    <div class="w-full max-w-3xl max-h-[88vh] bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
-      <!-- Modal Header -->
-      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3 shrink-0">
+      <!-- Sheet Header -->
+      <div class="px-5 pb-3 border-b flex items-center justify-between gap-3 shrink-0" style="border-color: var(--ui-border-subtle);">
         <div>
-          <h2 class="text-lg font-extrabold text-white tracking-tight">1,000 Mazes Library</h2>
-          <p id="modal-progress-text" class="text-xs text-slate-400 mt-0.5">0 of 1,000 mazes completed · 0 stars earned</p>
+          <h2 class="text-lg font-extrabold tracking-tight" style="color: var(--ui-text-primary);">1,000 Mazes Library</h2>
+          <p id="modal-progress-text" class="text-xs mt-0.5 tabular-nums" style="color: var(--ui-text-muted);">0 of 1,000 mazes completed</p>
         </div>
-        <button id="btn-close-levels" class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+        <button id="btn-close-levels" type="button" aria-label="Close Library" class="ui-pressable w-12 h-12 shrink-0">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
       </div>
 
       <!-- Tier Tabs & Jump Control -->
-      <div class="px-5 py-3 bg-slate-900/60 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-3 shrink-0">
-        <div id="tier-tabs" class="flex flex-wrap items-center gap-1.5">
+      <div class="px-5 py-3 border-b flex flex-col gap-3 shrink-0" style="border-color: var(--ui-border-subtle);">
+        <div id="tier-tabs" class="flex items-center gap-2 overflow-x-auto custom-scroll pb-1">
           <!-- Tier buttons populated by JS -->
         </div>
 
-        <form id="jump-form" class="flex items-center gap-1.5">
-          <input id="jump-input" type="number" min="1" max="1000" placeholder="1–1000" class="w-24 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400" />
-          <button type="submit" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition">
-            Go
-          </button>
-        </form>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <button type="button" data-filter="all" class="filter-btn ui-pressable h-12 px-3.5 text-sm">All</button>
+            <button type="button" data-filter="unsolved" class="filter-btn ui-pressable h-12 px-3.5 text-sm">Unsolved</button>
+            <button type="button" data-filter="solved" class="filter-btn ui-pressable h-12 px-3.5 text-sm">Solved</button>
+          </div>
+
+          <form id="jump-form" class="flex items-center gap-2">
+            <input id="jump-input" type="number" inputmode="numeric" min="1" max="1000" placeholder="1–1000" class="w-24 h-12 px-3 rounded-xl text-sm font-semibold focus:outline-none" style="background: var(--ui-surface-control); border: 1px solid var(--ui-border-subtle); color: var(--ui-text-primary);" />
+            <button type="submit" class="ui-pressable ui-btn-accent ui-pill h-12 px-4">
+              Go
+            </button>
+          </form>
+        </div>
       </div>
 
-      <!-- Filter Strip -->
-      <div class="px-5 py-2 bg-slate-950/40 border-b border-slate-800/60 flex items-center justify-between gap-2 text-xs shrink-0">
-        <div class="flex items-center gap-1.5">
-          <button data-filter="all" class="filter-btn px-2.5 py-1 rounded-md font-semibold bg-slate-800 text-white">All</button>
-          <button data-filter="unsolved" class="filter-btn px-2.5 py-1 rounded-md font-semibold text-slate-400 hover:text-white">Unsolved</button>
-          <button data-filter="solved" class="filter-btn px-2.5 py-1 rounded-md font-semibold text-slate-400 hover:text-white">Solved</button>
-        </div>
-        <span id="tier-desc" class="text-slate-400 hidden sm:inline">Novice: 9×9 to 15×15</span>
+      <!-- Tier Summary -->
+      <div class="px-5 py-2 flex items-center justify-between text-xs shrink-0" style="color: var(--ui-text-muted);">
+        <span id="tier-desc">Novice: 9×9 to 15×15</span>
+        <span>Tap any maze to play</span>
       </div>
 
       <!-- Maze Grid -->
-      <div id="levels-grid" class="flex-1 overflow-y-auto custom-scroll p-4 grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-2 content-start">
+      <div id="levels-grid" class="flex-1 overflow-y-auto custom-scroll px-5 pb-4 grid grid-cols-5 sm:grid-cols-8 gap-2 content-start">
         <!-- Level cells injected via JS -->
       </div>
     </div>
   </div>
 
-  <script is:inline src="/1000-mazes/bundle.js"></script>
+  <!-- Settings & Tools Bottom Sheet (Elevation 3) -->
+  <div id="settings-modal" class="ui-sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="Settings and Tools">
+    <div id="settings-sheet" class="ui-glass ui-elev3 ui-sheet">
+      <div class="sheet-drag-handle-wrap" data-dismiss-sheet="settings">
+        <div class="sheet-drag-handle"></div>
+      </div>
+
+      <div class="px-5 pb-3 border-b flex items-center justify-between gap-3 shrink-0" style="border-color: var(--ui-border-subtle);">
+        <div>
+          <h2 class="text-lg font-extrabold tracking-tight" style="color: var(--ui-text-primary);">Tools &amp; Display</h2>
+          <p class="text-xs mt-0.5" style="color: var(--ui-text-muted);">Drag the ball directly with finger or pointer</p>
+        </div>
+        <button id="btn-close-settings" type="button" aria-label="Close Settings" class="ui-pressable w-12 h-12 shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto custom-scroll px-5 py-4 flex flex-col gap-5">
+        <!-- Gameplay Tools -->
+        <section class="flex flex-col gap-2.5">
+          <h3 class="text-xs font-bold uppercase tracking-wider" style="color: var(--ui-text-muted);">Maze Tools</h3>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="btn-torch" type="button" class="ui-pressable h-12 px-3 justify-between">
+              <span>Torch Fog</span>
+              <span id="badge-torch" class="text-xs font-bold" style="color: var(--ui-text-muted);">Off</span>
+            </button>
+            <button id="btn-trail" type="button" class="ui-pressable h-12 px-3 justify-between">
+              <span>Trail</span>
+              <span id="badge-trail" class="text-xs font-bold" style="color: var(--ui-accent-primary-hover);">On</span>
+            </button>
+            <button id="btn-solution" type="button" class="ui-pressable h-12 px-3 justify-between">
+              <span>Show Path</span>
+              <span id="badge-solution" class="text-xs font-bold" style="color: var(--ui-text-muted);">Off</span>
+            </button>
+            <button id="btn-sound" type="button" class="ui-pressable h-12 px-3 justify-between">
+              <span>Sound</span>
+              <span id="badge-sound" class="text-xs font-bold" style="color: var(--ui-accent-primary-hover);">On</span>
+            </button>
+            <button id="btn-dpad-toggle" type="button" class="ui-pressable h-12 px-3 justify-between">
+              <span>On-Screen D-Pad</span>
+              <span id="badge-dpad" class="text-xs font-bold" style="color: var(--ui-text-muted);">Off</span>
+            </button>
+            <button id="btn-random" type="button" class="ui-pressable h-12 px-3 justify-center">
+              <span>Random Unsolved</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Display, Battery & Ergonomics -->
+        <section class="flex flex-col gap-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider" style="color: var(--ui-text-muted);">Ergonomics &amp; Performance</h3>
+
+          <!-- FPS Limit -->
+          <div class="flex flex-col gap-1.5">
+            <span class="text-xs font-semibold" style="color: var(--ui-text-muted);">Frame Rate Limit</span>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" data-fps="auto" class="fps-btn ui-pressable h-12">Auto</button>
+              <button type="button" data-fps="60" class="fps-btn ui-pressable h-12">60 FPS</button>
+              <button type="button" data-fps="30" class="fps-btn ui-pressable h-12">30 FPS</button>
+            </div>
+          </div>
+
+          <!-- Handedness -->
+          <div class="flex flex-col gap-1.5">
+            <span class="text-xs font-semibold" style="color: var(--ui-text-muted);">Thumb Handedness</span>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" data-hand="right" class="hand-btn ui-pressable h-12">Right-Handed</button>
+              <button type="button" data-hand="left" class="hand-btn ui-pressable h-12">Left-Handed</button>
+            </div>
+          </div>
+
+          <!-- Debug Info & Fullscreen -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="btn-debug-toggle" type="button" class="ui-pressable h-12 px-3 justify-between">
+              <span>Debug Info</span>
+              <span id="badge-debug" class="text-xs font-bold" style="color: var(--ui-text-muted);">Off</span>
+            </button>
+            <button id="btn-fullscreen" type="button" class="ui-pressable h-12 px-3 justify-center">
+              <span id="label-fullscreen">Fullscreen</span>
+            </button>
+          </div>
+
+          <p id="ios-fullscreen-tip" class="hidden text-xs leading-relaxed px-3 py-2.5 rounded-xl border" style="background: var(--ui-surface-control); border-color: var(--ui-border-subtle); color: var(--ui-text-muted);">
+            On iPhone Safari, tap <strong>Share → Add to Home Screen</strong> for a full-screen, distraction-free experience.
+          </p>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script is:inline type="module" src="/1000-mazes/bundle.js"></script>
+  <script is:inline type="module" src="https://prophetzopu.github.io/shared/feedback-widget.v1.js"></script>
+  <feedback-widget
+    app="1000-mazes"
+    version="1.0.0"
+    data-app-version="1.0.0"
+    data-build-sha="d40f91927b7c2500994fd4bfec34cd4f4bd6fa84"
+    position="bottom-left"
+    allow-screenshots="true"
+  ></feedback-widget>
 </body>
 </html>
