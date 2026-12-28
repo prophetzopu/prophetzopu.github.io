@@ -443,6 +443,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "dd60430ad5c94eab71cee0e229dab2c6631b9845",
       "last_synced_at": "2026-12-28T02:38:03.688Z"
+    },
+    {
+      "slug": "wow-forever-calculator",
+      "log_slug": "wow-forever-calculator",
+      "title": "Wow Forever Calculator",
+      "repo": "prophet-zopu/wow-forever-calculator",
+      "site_path": "public/wow-forever-calculator",
+      "astro_page": "src/pages/wow-forever-calculator.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "4bb589f191c766b121b5529d11dfa5e56d2322e9",
+      "last_synced_at": "2026-12-28T03:01:30.570Z"
     }
   ]
 }

@@ -1,0 +1,23 @@
+---
+title: Wow Forever Calculator
+date: 2026-12-28
+summary: I built a tool to calculate World of Warcraft talent points based on specific criteria.
+tags: [tool, rpg, typescript, site]
+---
+
+I built the Wow Forever Calculator. It's a simple web tool designed to help players quickly figure out their talent point allocation in World of Warcraft based on predefined character builds or goals. The core loop is straightforward: input your character's current state or desired outcome, and the calculator outputs the resulting talent distribution.
+
+## Features
+
+*   Calculates talent point usage based on specified character archetypes.
+*   Allows for input defining current specialization and desired specialization.
+*   Provides a clear breakdown of points allocated to different talent trees.
+*   Implemented using TypeScript for type safety across the calculation logic.
+
+## Technical Choices
+
+*   The application is built as a static site to keep deployment simple and fast.
+*   I used a component-based approach to manage the state of the input forms and the resulting output display.
+*   The underlying logic handles the complex math involved in WoW talent point progression.
+
+[Play Wow Forever Calculator →](/wow-forever-calculator)
