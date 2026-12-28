@@ -17,4 +17,4 @@ It plays out across a few acts: start as a "Happy Cleaver" unit doing grim deli 
 
 I like this one because it's not just "make a mechanic" — it's a tone and a premise turned into a playable thing fast. The whole arc fits in one browser page.
 
-[Play Cleaver to Clover →](/cleaver-to-clover)
+[Play Cleaver to Clover →](/robot-butcher)

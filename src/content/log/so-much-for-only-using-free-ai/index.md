@@ -21,8 +21,8 @@ When I say that, I mean these — all made today, all playable:
 
 - **Bad Weather** — a 3D storm-god game where you *are* the cloud. [Log entry](/log/bad-weather) · [Play](/bad-weather)
 - **A RuneScape-Like Experience** — a tiny old-school-RPG-inspired slice with skills, combat, and a quest. [Log entry](/log/rs-like) · [Play](/rs-like)
-- **Cleaver to Clover** — a robot butcher has an awakening and escapes to farm life. [Log entry](/log/cleaver-to-clover) · [Play](/cleaver-to-clover)
-- **The Corn Bandit** — a cartoony stealth-heist about stealing buttered corn for hungry sprouts. [Log entry](/log/corn-bandit) · [Play](/corn-bandit)
+- **Cleaver to Clover** — a robot butcher has an awakening and escapes to farm life. [Log entry](/log/cleaver-to-clover) · [Play](/robot-butcher)
+- **The Corn Bandit** — a cartoony stealth-heist about stealing buttered corn for hungry sprouts. [Log entry](/log/corn-bandit) · [Play](/the-corn-bandit)
 - **Flyborg 3D: Resonant Edition** — a 3D reimagining of Flyborg with sectors, upgrades, and boss fights. [Log entry](/log/flyborg-3d) · [Play](/flyborg-3d)
 
 To be honest, I haven't even had a chance to satisfactorily play-test them all because it made them so fast. That's a weirdly good problem to have.

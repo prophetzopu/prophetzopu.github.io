@@ -17,4 +17,4 @@ It’s a small level-based game built in a single HTML file (canvas + JS). You s
 
 This was one of the "okay, that came together suspiciously fast" prototypes — simple mechanics, readable goals, and enough personality (butter pats, pop-kernels, tax vaults) to make it feel like a real little game idea instead of a tech demo.
 
-[Play The Corn Bandit →](/corn-bandit)
+[Play The Corn Bandit →](/the-corn-bandit)
