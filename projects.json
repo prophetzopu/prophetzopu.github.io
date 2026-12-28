@@ -404,6 +404,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "1f0a1d2d0147fd101eaeb1eab9a0504f6efd81c6",
       "last_synced_at": "2026-12-28T02:35:05.881Z"
+    },
+    {
+      "slug": "latent-crawl",
+      "log_slug": "latent-crawl",
+      "title": "Latent Crawl",
+      "repo": "prophet-zopu/latent-crawl",
+      "site_path": "public/latent-crawl",
+      "astro_page": "src/pages/latent-crawl.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "ce43fccb59210cb40aed90230a956a06b274acea",
+      "last_synced_at": "2026-12-28T02:36:02.616Z"
     }
   ]
 }

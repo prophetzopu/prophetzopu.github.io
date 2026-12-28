@@ -1,0 +1,31 @@
+---
+title: Latent Crawl
+date: 2026-12-28
+summary: I built a stealth-focused action game prototype using Three.js and TypeScript.
+tags:
+  - game
+  - threejs
+  - prototype
+  - stealth
+---
+
+I built Latent Crawl, a small, stealth-focused action game prototype. The core loop involves navigating a dark environment while avoiding detection by patrolling guards, managing limited resources, and finding a path to escape.
+
+## Gameplay and Features
+
+The game focuses heavily on atmosphere and tension rather than complex combat mechanics.
+
+*   **Stealth Mechanics:** Players must remain undetected by a series of AI-controlled guards.
+*   **Environmental Interaction:** The environment is designed to offer cover and potential sightlines.
+*   **Resource Management:** Limited resources dictate how long the player can remain active or how many actions they can take.
+*   **Visual Style:** The game uses a low-light, atmospheric aesthetic built entirely within Three.js.
+
+## Technical Choices
+
+I chose a specific stack to handle the 3D rendering and game logic efficiently.
+
+*   **Rendering Engine:** Three.js was used for all 3D scene construction and rendering.
+*   **Language:** TypeScript was used throughout the codebase to ensure type safety across the game logic.
+*   **Structure:** The game is structured as a single, contained prototype to focus purely on the core loop mechanics.
+
+[Play Latent Crawl →](/latent-crawl)
