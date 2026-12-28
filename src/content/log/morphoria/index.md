@@ -24,6 +24,18 @@ Here are the key features and technical choices that went into the build:
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@529997b -->
+### site-latest (529997b, 2026-12-28)
+- 529997b feat: wire cross-project feedback widget and live debug telemetry (morphoria)
+- 603465e feat: add Show Debug Info toggle in graphics settings
+- 88f8bf3 Merge pull request #24 from prophet-zopu/agent/issue-6
+- 285ebbb fix: [morphoria] Tutorial joystick hint blocks the 'click anywhere' joysti... (#6)
+- e2a5aba fix: remove black-translucent status bar scrim on iOS 26.1+/27
+- b8732a1 fix: enforce editor organ/complexity limits when adding parts
+- 8dbef81 Fix dispatch target repo slug to prophet-zopu/feedback-system
+- 25a5c8a ci: add dispatch-feedback-status workflow
+
+
 <!-- release-note:site-latest@603465e -->
 ### site-latest (603465e, 2026-12-28)
 - 603465e feat: add Show Debug Info toggle in graphics settings
