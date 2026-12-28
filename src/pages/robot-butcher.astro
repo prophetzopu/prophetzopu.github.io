@@ -9,7 +9,6 @@
 <meta name="theme-color" content="#121620" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="release-pipeline-check" content="2026-12-19" />
 <title>CLEAVER TO CLOVER — Extended Director's Cut</title>
 <style is:global>
@@ -491,6 +490,7 @@
 </script>
   <link rel="apple-touch-icon" sizes="180x180" href="/robot-butcher/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Robot Butcher" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="/robot-butcher/manifest.webmanifest" />
 </head>
 <body>
@@ -607,5 +607,14 @@
 </div>
 
 <script is:inline type="module" src="/robot-butcher/bundle.js"></script>
+<script is:inline type="module" src="https://prophetzopu.github.io/shared/feedback-widget.v1.js"></script>
+<feedback-widget
+  app="robot-butcher"
+  version="1.0.6"
+  data-app-version="1.0.6"
+  data-build-sha="cd2e79d5ce19b3f75e6291a72a29eb023e86d138"
+  position="bottom-left"
+  allow-screenshots="true"
+></feedback-widget>
 </body>
 </html>
