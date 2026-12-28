@@ -508,6 +508,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "1ced76681156700ed0aa3e1e019d34bad5f1b3a9",
       "last_synced_at": "2026-12-28T04:02:12.467Z"
+    },
+    {
+      "slug": "crooks-hollow",
+      "log_slug": "crooks-hollow",
+      "title": "Crooks Hollow",
+      "repo": "prophet-zopu/crooks-hollow",
+      "site_path": "public/crooks-hollow",
+      "astro_page": "src/pages/crooks-hollow.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "c20639228535c2587d1969f31289611f2dc20ab3",
+      "last_synced_at": "2026-12-28T04:04:29.550Z"
     }
   ]
 }
