@@ -8,7 +8,7 @@
     <link rel="icon" type="image/svg+xml" href="/stonks/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Stonks Allocation Calculator</title>
-    <style>
+    <style is:global>
       * { margin: 0; padding: 0; box-sizing: border-box; }
       html, body { width: 100%; height: 100%; background: var(--bg, #fafafa); }
     </style>
@@ -24,15 +24,25 @@
         } catch (e) {}
       })();
     </script>
-    <link rel="apple-touch-icon" sizes="180x180" href="/stonks/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Stonks Allocation" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="manifest" href="/stonks/manifest.webmanifest" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/stonks/apple-touch-icon.png" />
   </head>
   <body>
     <div id="root"></div>
     <link rel="stylesheet" crossorigin href="/stonks/assets/index-D7EbEPcB.css">
-    <script type="module" crossorigin src="/stonks/assets/index-eM38gyLv.js"></script>
+    <script is:inline type="module" crossorigin src="/stonks/assets/index-eM38gyLv.js"></script>
+    <script is:inline type="module" src="/stonks/feedback-hook.js"></script>
+    <script is:inline type="module" src="https://prophetzopu.github.io/shared/feedback-widget.v1.js"></script>
+    <feedback-widget
+      app="stonks"
+      version="1.0.0"
+      data-app-version="1.0.0"
+      data-build-sha="1ced76681156700ed0aa3e1e019d34bad5f1b3a9"
+      position="bottom-right"
+      allow-screenshots="true"
+    ></feedback-widget>
   </body>
 </html>
