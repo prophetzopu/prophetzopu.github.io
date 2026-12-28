@@ -11,11 +11,11 @@
     />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="theme-color" content="#0a0c10" />
+    <meta name="theme-color" content="#121620" />
     <meta name="release-pipeline-check" content="2026-12-19" />
     <title>IRON ARENA // Boomer Shooter Prototype</title>
-    <script is:inline type="module" crossorigin src="/shooty-shoot/assets/index-HvkFarRO.js"></script>
-    <link rel="stylesheet" crossorigin href="/shooty-shoot/assets/index-D3VypTyJ.css">
+    <script is:inline type="module" crossorigin src="/shooty-shoot/assets/index-BNDAK2ad.js"></script>
+    <link rel="stylesheet" crossorigin href="/shooty-shoot/assets/index-D9PqjVoq.css">
     <link rel="apple-touch-icon" sizes="180x180" href="/shooty-shoot/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content="Iron Arena" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -32,7 +32,7 @@
       <!-- In-Game HUD -->
       <div id="hud" class="hidden">
         <!-- Top-Left: Live Engine Telemetry -->
-        <div id="telemetry">
+        <div id="telemetry" data-ui-hud="true" data-ui-recede="true">
           <div class="tele-row"><span class="tele-label">FPS</span><span id="tele-fps">60</span></div>
           <div class="tele-row"><span class="tele-label">SPD</span><span id="tele-spd">0.0 u/s</span></div>
           <div class="tele-row"><span class="tele-label">BODIES</span><span id="tele-bodies">0</span></div>
@@ -40,7 +40,7 @@
         </div>
 
         <!-- Top-Center: Wave, Score & Combo -->
-        <div id="wave-info">
+        <div id="wave-info" data-ui-hud="true">
           <div class="wave-stat">
             <span class="stat-k">WAVE</span>
             <span id="hud-wave" class="stat-v">1</span>
@@ -86,7 +86,7 @@
         <div id="style-feed"></div>
 
         <!-- Bottom-Left: Vitals & Movement Abilities -->
-        <div id="vitals-panel">
+        <div id="vitals-panel" data-ui-hud="true">
           <div class="vital-row">
             <span class="vital-tag hp-tag">HP</span>
             <div class="bar-track">
@@ -117,27 +117,27 @@
         </div>
 
         <!-- Bottom-Right: Weapons & Charge/Cooldown -->
-        <div id="weapon-panel">
+        <div id="weapon-panel" data-ui-hud="true">
           <div id="weapon-active-name">TWIN SHOTGUN</div>
           <div id="weapon-cooldown-track"><div id="weapon-cooldown-bar"></div></div>
           <div id="weapon-slots">
-            <div class="weapon-slot active" data-slot="0">
+            <button type="button" class="weapon-slot active" data-slot="0" data-ui-interactive="true">
               <span class="slot-key">1</span>
               <span class="slot-name">SHOTGUN</span>
-            </div>
-            <div class="weapon-slot" data-slot="1">
+            </button>
+            <button type="button" class="weapon-slot" data-slot="1" data-ui-interactive="true">
               <span class="slot-key">2</span>
               <span class="slot-name">PULSE RIFLE</span>
-            </div>
-            <div class="weapon-slot" data-slot="2">
+            </button>
+            <button type="button" class="weapon-slot" data-slot="2" data-ui-interactive="true">
               <span class="slot-key">3</span>
               <span class="slot-name">RAILGUN</span>
-            </div>
+            </button>
           </div>
         </div>
 
         <!-- Top-Right: Mobile Pause Button -->
-        <button id="btn-touch-pause" type="button" aria-label="Pause">❚❚</button>
+        <button id="btn-touch-pause" type="button" aria-label="Pause" data-ui-hud="true" data-ui-recede="true" data-ui-interactive="true">❚❚</button>
 
         <!-- Mobile Touch Controls -->
         <div id="touch-controls">
@@ -147,14 +147,14 @@
             </div>
           </div>
           <div id="touch-look-zone"></div>
-          <div id="touch-actions">
-            <button id="btn-touch-fire" class="touch-btn touch-fire" type="button">FIRE</button>
-            <button id="btn-touch-jump" class="touch-btn touch-jump" type="button">JUMP</button>
-            <button id="btn-touch-dash" class="touch-btn touch-dash" type="button">
+          <div id="touch-actions" data-ui-hud="true">
+            <button id="btn-touch-fire" class="touch-btn touch-fire" type="button" data-ui-interactive="true">FIRE</button>
+            <button id="btn-touch-jump" class="touch-btn touch-jump" type="button" data-ui-interactive="true">JUMP</button>
+            <button id="btn-touch-dash" class="touch-btn touch-dash" type="button" data-ui-interactive="true">
               <span>DASH</span>
               <span id="touch-dash-count" class="touch-badge">2</span>
             </button>
-            <button id="btn-touch-shock" class="touch-btn touch-shock" type="button">
+            <button id="btn-touch-shock" class="touch-btn touch-shock" type="button" data-ui-interactive="true">
               <span>SHOCK</span>
             </button>
           </div>
@@ -191,48 +191,71 @@
           </div>
 
           <div class="modal-actions">
-            <button id="btn-play" class="primary-btn">ENTER ARENA</button>
-            <button id="btn-restart" class="secondary-btn hidden">RESTART RUN</button>
+            <button id="btn-play" type="button" class="primary-btn" data-ui-interactive="true">ENTER ARENA</button>
+            <button id="btn-restart" type="button" class="secondary-btn hidden" data-ui-interactive="true" data-ui-destructive="true">RESTART RUN</button>
           </div>
 
-          <div class="settings-grid">
-            <label class="setting-item">
-              <div class="setting-head">
-                <span id="sens-label">MOUSE SENSITIVITY</span>
-                <span id="sens-val" class="setting-num">1.00</span>
-              </div>
-              <input id="sens-slider" type="range" min="0.2" max="3.0" step="0.05" value="1.0" />
-            </label>
-            <label class="setting-item">
-              <div class="setting-head">
-                <span>FIELD OF VIEW</span>
-                <span id="fov-val" class="setting-num">95°</span>
-              </div>
-              <input id="fov-slider" type="range" min="75" max="115" step="1" value="95" />
-            </label>
-          </div>
+          <button
+            id="btn-options-toggle"
+            type="button"
+            class="options-toggle-btn"
+            aria-expanded="false"
+            aria-controls="options-drawer"
+            data-ui-interactive="true"
+          >
+            <span>SETTINGS &amp; CONTROLS</span>
+            <span class="options-chevron" aria-hidden="true">▾</span>
+          </button>
 
-          <div class="keybinds">
-            <div class="kb"><kbd>WASD</kbd><span>Move / Air-Strafe</span></div>
-            <div class="kb"><kbd>SPACE</kbd><span>Jump / B-Hop</span></div>
-            <div class="kb"><kbd>SHIFT</kbd><span>Dash (2x)</span></div>
-            <div class="kb"><kbd>LMB</kbd><span>Fire Weapon</span></div>
-            <div class="kb"><kbd>RMB</kbd><span>Kinetic Shockwave</span></div>
-            <div class="kb"><kbd>1 2 3 / WHEEL</kbd><span>Switch Weapon</span></div>
-            <div class="kb"><kbd>Q</kbd><span>Quick Swap</span></div>
-            <div class="kb"><kbd>ESC</kbd><span>Pause</span></div>
-          </div>
-          <div class="touch-binds">
-            <div class="kb"><kbd>LEFT THUMB</kbd><span>Move / Air-Strafe</span></div>
-            <div class="kb"><kbd>RIGHT SIDE</kbd><span>Drag to Aim</span></div>
-            <div class="kb"><kbd>FIRE BTN</kbd><span>Tap or Hold + Drag</span></div>
-            <div class="kb"><kbd>JUMP / DASH</kbd><span>Action Buttons</span></div>
-            <div class="kb"><kbd>SHOCK</kbd><span>Kinetic Shockwave</span></div>
-            <div class="kb"><kbd>WEAPON BAR</kbd><span>Tap to Switch</span></div>
+          <div id="options-drawer" class="options-drawer" data-panel-state="collapsed">
+            <div class="settings-grid">
+              <label class="setting-item">
+                <div class="setting-head">
+                  <span id="sens-label">MOUSE SENSITIVITY</span>
+                  <span id="sens-val" class="setting-num">1.00</span>
+                </div>
+                <input id="sens-slider" type="range" min="0.2" max="3.0" step="0.05" value="1.0" />
+              </label>
+              <label class="setting-item">
+                <div class="setting-head">
+                  <span>FIELD OF VIEW</span>
+                  <span id="fov-val" class="setting-num">95°</span>
+                </div>
+                <input id="fov-slider" type="range" min="75" max="115" step="1" value="95" />
+              </label>
+            </div>
+
+            <div class="keybinds">
+              <div class="kb"><kbd>WASD</kbd><span>Move / Air-Strafe</span></div>
+              <div class="kb"><kbd>SPACE</kbd><span>Jump / B-Hop</span></div>
+              <div class="kb"><kbd>SHIFT</kbd><span>Dash (2x)</span></div>
+              <div class="kb"><kbd>LMB</kbd><span>Fire Weapon</span></div>
+              <div class="kb"><kbd>RMB</kbd><span>Kinetic Shockwave</span></div>
+              <div class="kb"><kbd>1 2 3 / WHEEL</kbd><span>Switch Weapon</span></div>
+              <div class="kb"><kbd>Q</kbd><span>Quick Swap</span></div>
+              <div class="kb"><kbd>ESC</kbd><span>Pause</span></div>
+            </div>
+            <div class="touch-binds">
+              <div class="kb"><kbd>LEFT THUMB</kbd><span>Move / Air-Strafe</span></div>
+              <div class="kb"><kbd>RIGHT SIDE</kbd><span>Drag to Aim</span></div>
+              <div class="kb"><kbd>FIRE BTN</kbd><span>Tap or Hold + Drag</span></div>
+              <div class="kb"><kbd>JUMP / DASH</kbd><span>Action Buttons</span></div>
+              <div class="kb"><kbd>SHOCK</kbd><span>Kinetic Shockwave</span></div>
+              <div class="kb"><kbd>WEAPON BAR</kbd><span>Tap to Switch</span></div>
+            </div>
           </div>
         </div>
       </div>
     </div>
 
+    <script is:inline type="module" src="https://prophetzopu.github.io/shared/feedback-widget.v1.js"></script>
+    <feedback-widget
+      app="shooty-shoot"
+      version="0.1.1"
+      data-app-version="0.1.1"
+      data-build-sha="120fe69"
+      position="bottom-left"
+      allow-screenshots="true"
+    ></feedback-widget>
   </body>
 </html>
