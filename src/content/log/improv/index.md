@@ -1,0 +1,22 @@
+---
+title: Improv — Feedback Loop Prototype
+date: 2026-12-28
+summary: I built a prototype for a cross-project feedback widget with live debug telemetry.
+tags: [tool, prototype, site, workflow]
+---
+
+I built Improv, a prototype designed to handle cross-project feedback and provide live debug telemetry directly within the site structure. The core loop involves interacting with the widget, which captures user input and streams debug data, allowing for immediate observation of the application state without leaving the current view.
+
+## Features
+
+*   **Cross-Project Feedback Widget:** A dedicated component allowing users to submit feedback that is intended to be relevant across multiple distinct projects.
+*   **Live Debug Telemetry:** I implemented a system to stream internal application states and errors in real-time, visible to the developer while testing.
+*   **Mobile Ergonomics:** I addressed UI issues specifically for mobile viewing, adopting a theme and ergonomic layout suitable for smaller screens.
+
+## Technical Choices
+
+*   **Component Architecture:** I focused on creating a reusable widget pattern that could be integrated into various parts of the site structure.
+*   **Telemetry Implementation:** The telemetry system was designed to be lightweight, capturing key state changes without significant performance overhead.
+*   **UI Refinements:** I prioritized fixing mobile UI inconsistencies to ensure the feedback mechanism was usable on different devices.
+
+[Play Improv →](/improv)

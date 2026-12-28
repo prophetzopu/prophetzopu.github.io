@@ -1,0 +1,618 @@
+---
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#121620">
+  <title>SparkLib — Improv, Mad Libs &amp; Writer's Block Studio</title>
+  <script is:inline src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script is:inline src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script is:inline src="/improv/bundle-1.js"></script>
+  <style is:global>
+    body {
+      font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    }
+    .tab-active {
+      background-color: #1C1917;
+      color: #FAF8F5;
+    }
+    .dark .tab-active {
+      background-color: #D95D39;
+      color: #FFFFFF;
+    }
+    .madlib-blank {
+      display: inline-block;
+      padding: 0.1rem 0.45rem;
+      margin: 0 0.1rem;
+      border-radius: 0.375rem;
+      font-weight: 600;
+      border-bottom: 2px solid #D95D39;
+      background-color: rgba(217, 93, 57, 0.12);
+      color: #9A3412;
+    }
+    .dark .madlib-blank {
+      background-color: rgba(217, 93, 57, 0.25);
+      color: #FDBA74;
+    }
+    .madlib-empty {
+      display: inline-block;
+      padding: 0.1rem 0.45rem;
+      margin: 0 0.1rem;
+      border-radius: 0.375rem;
+      font-style: italic;
+      border-bottom: 2px dashed #A8A29E;
+      color: #78716C;
+      background-color: rgba(168, 162, 158, 0.12);
+    }
+    .dark .madlib-empty {
+      color: #A8A29E;
+      background-color: rgba(168, 162, 158, 0.15);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade {
+      animation: fadeSlide 0.2s ease-out;
+    }
+  </style>
+  <style is:global id="mobile-ergonomic-ui-baseline">
+    :root {
+      --ui-safe-top: env(safe-area-inset-top, 0px);
+      --ui-safe-right: env(safe-area-inset-right, 0px);
+      --ui-safe-bottom: env(safe-area-inset-bottom, 0px);
+      --ui-safe-left: env(safe-area-inset-left, 0px);
+      --ui-surface-base: rgba(18, 22, 32, 0.72);
+      --ui-surface-base-solid: #151924;
+    }
+    html, body { background-color: #121620; }
+    @media (prefers-reduced-transparency: reduce) {
+      * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+      :root { --ui-surface-base: var(--ui-surface-base-solid, #151924); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.08s !important; scroll-behavior: auto !important; }
+    }
+  </style>
+  <link rel="apple-touch-icon" sizes="180x180" href="/improv/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="SparkLib" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="/improv/manifest.webmanifest" />
+</head>
+<body class="bg-paper text-ink dark:bg-stone-950 dark:text-stone-100 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-30 bg-paper/95 dark:bg-stone-950/95 backdrop-blur border-b border-stone-200 dark:border-stone-800">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-spark text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="sparkles" class="w-5 h-5"></i>
+        </div>
+        <div class="leading-tight">
+          <div class="font-bold text-base sm:text-lg tracking-tight">SparkLib</div>
+          <div class="text-[11px] text-stone-500 dark:text-stone-400 hidden sm:block">Improv &amp; Mad-Libs Writer Studio</div>
+        </div>
+      </div>
+
+      <!-- Desktop Primary Nav -->
+      <nav class="hidden md:flex items-center gap-1 bg-stone-200/70 dark:bg-stone-900 p-1 rounded-xl" aria-label="Primary Modes">
+        <button type="button" data-nav="madlibs" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+          <i data-lucide="puzzle" class="w-4 h-4"></i> Mad Libs &amp; Improv
+        </button>
+        <button type="button" data-nav="associate" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+          <i data-lucide="git-branch" class="w-4 h-4"></i> Word Association
+        </button>
+        <button type="button" data-nav="studios" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+          <i data-lucide="compass" class="w-4 h-4"></i> Idea Studios
+        </button>
+        <button type="button" data-nav="forge" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+          <i data-lucide="wand-2" class="w-4 h-4"></i> Word Forge &amp; Lexicon
+        </button>
+      </nav>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" id="themeToggleBtn" title="Toggle Dark Mode" class="p-2 rounded-lg border border-stone-200 dark:border-stone-800 hover:bg-stone-100 dark:hover:bg-stone-900 transition">
+          <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+          <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+        </button>
+        <button type="button" id="openNotebookBtn" class="px-3 py-2 rounded-lg bg-stone-900 dark:bg-stone-800 text-white text-sm font-medium hover:bg-stone-800 dark:hover:bg-stone-700 transition flex items-center gap-1.5">
+          <i data-lucide="bookmark" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Notebook</span>
+          <span id="notebookCountBadge" class="px-1.5 py-0.5 text-xs rounded-full bg-spark text-white font-semibold">0</span>
+        </button>
+        <button type="button" id="mobileMenuBtn" aria-label="Menu" class="md:hidden p-2 rounded-lg border border-stone-200 dark:border-stone-800 hover:bg-stone-100 dark:hover:bg-stone-900">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Nav Drawer -->
+    <div id="mobileNav" class="hidden md:hidden border-t border-stone-200 dark:border-stone-800 px-3 py-2 bg-paper dark:bg-stone-950">
+      <div class="grid grid-cols-2 gap-1.5">
+        <button type="button" data-nav="madlibs" class="nav-btn px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 justify-center border border-stone-200 dark:border-stone-800">
+          <i data-lucide="puzzle" class="w-3.5 h-3.5"></i> Mad Libs &amp; Improv
+        </button>
+        <button type="button" data-nav="associate" class="nav-btn px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 justify-center border border-stone-200 dark:border-stone-800">
+          <i data-lucide="git-branch" class="w-3.5 h-3.5"></i> Word Association
+        </button>
+        <button type="button" data-nav="studios" class="nav-btn px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 justify-center border border-stone-200 dark:border-stone-800">
+          <i data-lucide="compass" class="w-3.5 h-3.5"></i> Idea Studios
+        </button>
+        <button type="button" data-nav="forge" class="nav-btn px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 justify-center border border-stone-200 dark:border-stone-800">
+          <i data-lucide="wand-2" class="w-3.5 h-3.5"></i> Word Forge
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Active Seed Words Ribbon -->
+  <div class="bg-white/80 dark:bg-stone-900/80 border-b border-stone-200 dark:border-stone-800">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 flex items-center gap-1">
+          <i data-lucide="zap" class="w-3.5 h-3.5 text-spark"></i> Active Seed Words:
+        </span>
+        <div id="seedRibbonChips" class="flex items-center gap-1.5 flex-wrap"></div>
+      </div>
+      <div class="flex items-center gap-3 text-stone-500 dark:text-stone-400">
+        <span id="lexiconStatsLabel" class="hidden sm:inline"></span>
+        <button type="button" id="quickWildcardBtn" class="px-2.5 py-1 rounded-md bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800 font-medium hover:bg-teal-100 dark:hover:bg-teal-900 transition flex items-center gap-1">
+          <i data-lucide="dices" class="w-3.5 h-3.5"></i> Quick Spark
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-6">
+
+    <!-- ==================== VIEW 1: MAD LIBS & IMPROV ==================== -->
+    <section id="view-madlibs" class="app-view space-y-6 animate-fade">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 class="text-2xl font-bold tracking-tight">Mad Libs &amp; Improv Playground</h1>
+          <p class="text-sm text-stone-600 dark:text-stone-400 mt-0.5">Break the blank page with fill-in-the-blank ad libs or rapid "Yes, And..." improv chains.</p>
+        </div>
+        <div class="inline-flex bg-stone-200/70 dark:bg-stone-900 p-1 rounded-xl self-start">
+          <button type="button" id="subtabMadlibBtn" class="px-3.5 py-1.5 rounded-lg text-sm font-medium transition">Mad Libs</button>
+          <button type="button" id="subtabYesAndBtn" class="px-3.5 py-1.5 rounded-lg text-sm font-medium transition">Yes, And... Improv</button>
+        </div>
+      </div>
+
+      <!-- Mad Libs Panel -->
+      <div id="madlibPanel" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: Template picker & Inputs -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-4 shadow-sm">
+            <label for="madlibTemplateSelect" class="block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-2">Choose an Ad-Lib Scene</label>
+            <div class="flex gap-2">
+              <select id="madlibTemplateSelect" class="flex-1 rounded-xl border border-stone-300 dark:border-stone-700 bg-paper dark:bg-stone-950 px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-spark"></select>
+              <button type="button" id="madlibRandomTemplateBtn" title="Random Template" class="px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 transition">
+                <i data-lucide="shuffle" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <p id="madlibTemplateDesc" class="text-xs text-stone-500 dark:text-stone-400 mt-2"></p>
+          </div>
+
+          <div class="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-4 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="font-semibold text-sm">Fill Your Blanks</h2>
+              <div class="flex items-center gap-1.5">
+                <button type="button" id="madlibFillEmptyBtn" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 transition">Fill Empty</button>
+                <button type="button" id="madlibRandomAllBtn" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-spark/10 text-spark hover:bg-spark/20 transition">Chaos Roll All</button>
+                <button type="button" id="madlibClearBtn" class="px-2 py-1 rounded-lg text-xs text-stone-500 hover:text-stone-800 dark:hover:text-stone-200">Clear</button>
+              </div>
+            </div>
+            <p class="text-[11px] text-stone-500 dark:text-stone-400">Type your own word, click <span class="font-semibold">🎲</span> for a dictionary word, or <span class="font-semibold">✨</span> for an invented word.</p>
+            <div id="madlibInputsList" class="space-y-2.5"></div>
+          </div>
+        </div>
+
+        <!-- Right: Live Story Preview -->
+        <div class="lg:col-span-7 flex flex-col gap-4">
+          <div class="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-6 shadow-sm flex-1 flex flex-col">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-stone-100 dark:border-stone-800">
+              <div>
+                <span id="madlibGenreBadge" class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300 mb-1"></span>
+                <h2 id="madlibStoryTitle" class="text-xl font-bold font-serif"></h2>
+              </div>
+              <label class="flex items-center gap-2 text-xs font-medium text-stone-600 dark:text-stone-400 cursor-pointer select-none">
+                <input type="checkbox" id="madlibSpoilerToggle" class="rounded accent-spark" />
+                Blind Mode (hide story until ready)
+              </label>
+            </div>
+
+            <div id="madlibStoryOutput" class="py-6 text-lg leading-relaxed font-serif flex-1"></div>
+
+            <div class="pt-4 border-t border-stone-100 dark:border-stone-800 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="madlibSendToAssocBtn" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 dark:hover:bg-indigo-900 transition flex items-center gap-1.5">
+                  <i data-lucide="git-branch" class="w-3.5 h-3.5"></i> Associate These Words
+                </button>
+                <button type="button" id="madlibCopyBtn" class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-stone-300 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 transition flex items-center gap-1.5">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Story
+                </button>
+              </div>
+              <button type="button" id="madlibPinBtn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-spark text-white hover:bg-orange-700 transition flex items-center gap-1.5">
+                <i data-lucide="bookmark-plus" class="w-3.5 h-3.5"></i> Pin to Notebook
+              </button>
+            </div>
+          </div>
+
+          <!-- Instant Improv Twist Card -->
+          <div class="bg-gradient-to-r from-amber-50 to-orange-50 dark:from-stone-900 dark:to-stone-900 rounded-2xl border border-amber-200/80 dark:border-stone-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-0.5">
+              <div class="text-xs font-semibold uppercase tracking-wider text-spark flex items-center gap-1">
+                <i data-lucide="flame" class="w-3.5 h-3.5"></i> Improv Escalation Challenge
+              </div>
+              <p id="madlibTwistText" class="text-sm font-medium text-stone-800 dark:text-stone-200"></p>
+            </div>
+            <button type="button" id="madlibNewTwistBtn" class="shrink-0 px-3 py-1.5 rounded-lg bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-xs font-semibold hover:bg-stone-50 dark:hover:bg-stone-700 transition">New Twist</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Yes, And... Improv Chain Panel -->
+      <div id="yesAndPanel" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-8 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-5 shadow-sm flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-stone-100 dark:border-stone-800">
+            <div>
+              <h2 class="font-bold text-lg">"Yes, And..." Story Chain</h2>
+              <p class="text-xs text-stone-500 dark:text-stone-400">Accept the last beat and escalate it. No deleting, no judging — just momentum.</p>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" id="yesAndNewStarterBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-stone-300 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 transition">New Opening Line</button>
+              <button type="button" id="yesAndPinBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-spark text-white hover:bg-orange-700 transition">Pin Chain</button>
+            </div>
+          </div>
+
+          <div id="yesAndChainList" class="py-4 space-y-3 min-h-[220px] max-h-[420px] overflow-y-auto"></div>
+
+          <div class="pt-4 border-t border-stone-100 dark:border-stone-800 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold text-stone-500">Next Cue:</span>
+                <span id="yesAndCueBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300"></span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" id="yesAndCycleCueBtn" class="text-xs px-2.5 py-1 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800">Change Cue</button>
+                <button type="button" id="yesAndWildcardBtn" class="text-xs px-2.5 py-1 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800 font-medium">Toss Wildcard Word</button>
+              </div>
+            </div>
+            <div id="yesAndWildcardBox" class="hidden text-xs px-3 py-2 rounded-xl bg-teal-50/70 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 text-teal-900 dark:text-teal-200 flex items-center justify-between">
+              <span id="yesAndWildcardText"></span>
+              <button type="button" id="yesAndClearWildcardBtn" class="text-teal-700 dark:text-teal-300 hover:underline">Dismiss</button>
+            </div>
+            <form id="yesAndForm" class="flex gap-2">
+              <input type="text" id="yesAndInput" placeholder="Continue the scene without overthinking..." class="flex-1 rounded-xl border border-stone-300 dark:border-stone-700 bg-paper dark:bg-stone-950 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-improv" />
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-improv text-white text-sm font-semibold hover:bg-indigo-700 transition">Add Beat</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="lg:col-span-4 space-y-4">
+          <div class="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-5 shadow-sm space-y-3">
+            <h3 class="font-bold text-sm flex items-center gap-1.5"><i data-lucide="sparkles" class="w-4 h-4 text-spark"></i> Improv Constraints</h3>
+            <p class="text-xs text-stone-500 dark:text-stone-400">Feeling too safe? Activate a random scene constraint to jolt your brain into a weird corner.</p>
+            <div id="yesAndConstraintDisplay" class="p-3.5 rounded-xl bg-paper dark:bg-stone-950 border border-stone-200 dark:border-stone-800 text-sm font-medium"></div>
+            <button type="button" id="yesAndNewConstraintBtn" class="w-full py-2 rounded-xl border border-stone-300 dark:border-stone-700 text-xs font-semibold hover:bg-stone-100 dark:hover:bg-stone-800 transition">Roll New Constraint</button>
+          </div>
+          <div class="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-5 shadow-sm space-y-2">
+            <h3 class="font-bold text-sm">How Improv Beats Writer's Block</h3>
+            <p class="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">Your inner critic freezes when asked for a "good" sentence. Answering a specific cue ("But secretly...", "Because of the...") with a wildcard word forces lateral thinking and bypasses perfectionism.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: WORD ASSOCIATION ==================== -->
+    <section id="view-associate" class="app-view hidden space-y-6 animate-fade">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 class="text-2xl font-bold tracking-tight">Two-Way Word Association</h1>
+          <p class="text-sm text-stone-600 dark:text-stone-400 mt-0.5">Feed in your own words to explode them into ideas, or let the app fire prompts at you to pull words out.</p>
+        </div>
+        <div class="inline-flex bg-stone-200/70 dark:bg-stone-900 p-1 rounded-xl self-start">
+          <button type="button" id="subtabSeedToAppBtn" class="px-3.5 py-1.5 rounded-lg text-sm font-medium transition">Your Words → Sparks</button>
+          <button type="button" id="subtabAppToUserBtn" class="px-3.5 py-1.5 rounded-lg text-sm font-medium transition">App Prompts You</button>
+        </div>
+      </div>
+
+      <!-- Mode A: User fills in words -> App associates -->
+      <div id="seedToAppPanel" class="space-y-5">
+        <div class="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-5 shadow-sm space-y-4">
+          <div class="flex flex-col md:flex-row gap-3">
+            <div class="flex-1">
+              <label for="assocSeedInput" class="block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-1.5">Enter 1 to 5 Seed Words (comma or space separated)</label>
+              <input type="text" id="assocSeedInput" value="lantern, rust, memory" placeholder="e.g. clockwork, ocean, betrayal" class="w-full rounded-xl border border-stone-300 dark:border-stone-700 bg-paper dark:bg-stone-950 px-4 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-improv" />
+            </div>
+            <div class="flex items-end gap-2">
+              <button type="button" id="assocRunBtn" class="px-5 py-2.5 rounded-xl bg-improv text-white text-sm font-semibold hover:bg-indigo-700 transition flex items-center gap-1.5">
+                <i data-lucide="sparkles" class="w-4 h-4"></i> Associate
+              </button>
+              <button type="button" id="assocRandomSeedsBtn" class="px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 text-sm font-medium hover:bg-stone-100 dark:hover:bg-stone-800 transition flex items-center gap-1.5">
+                <i data-lucide="dices" class="w-4 h-4"></i> Surprise Me
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500 dark:text-stone-400">
+            <div class="flex items-center gap-4 flex-wrap">
+              <label class="flex items-center gap-1.5 cursor-pointer select-none">
+                <input type="checkbox" id="assocLiveApiToggle" checked class="rounded accent-improv" />
+                <span>Enrich with live Datamuse dictionary API (falls back seamlessly to built-in lexicon)</span>
+              </label>
+            </div>
+            <span id="assocStatusMsg" class="font-medium text-indigo-600 dark:text-indigo-400"></span>
+          </div>
+        </div>
+
+        <!-- Association Output Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="assocResultsGrid"></div>
+
+        <!-- Instant Story Hooks from Seeds -->
+        <div class="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-5 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-base flex items-center gap-2"><i data-lucide="lightbulb" class="w-4 h-4 text-spark"></i> Collision Prompts (Built From Your Words)</h2>
+            <button type="button" id="assocPinAllBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-spark text-white hover:bg-orange-700 transition">Pin Association Web</button>
+          </div>
+          <div id="assocHooksList" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+        </div>
+      </div>
+
+      <!-- Mode B: App Prompts User -> Rapid Word Puller -->
+      <div id="appToUserPanel" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-6 shadow-sm space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-stone-500">Sprint Mode:</span>
+              <select id="sprintTimerSelect" class="rounded-lg border border-stone-300 dark:border-stone-700 bg-paper dark:bg-stone-950 px-2.5 py-1 text-xs font-medium">
+                <option value="0">Untimed Flow</option>
+                <option value="30">30s Blitz</option>
+                <option value="60" selected>60s Sprint</option>
+                <option value="120">2-Min Deep Dive</option>
+              </select>
+              <button type="button" id="sprintTimerBtn" class="px-3 py-1 rounded-lg bg-spark text-white text-xs font-semibold hover:bg-orange-700 transition">Start Timer</button>
+            </div>
+            <div class="flex items-center gap-3">
+              <span id="sprintCountdown" class="font-mono text-lg font-bold text-stone-800 dark:text-stone-200">--:--</span>
+              <span id="sprintStreakBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">0 words</span>
+            </div>
+          </div>
+
+          <!-- Current Prompt Card -->
+          <div class="rounded-2xl bg-gradient-to-br from-indigo-50 via-paper to-amber-50 dark:from-stone-950 dark:via-stone-900 dark:to-stone-950 border border-indigo-200/70 dark:border-stone-800 p-6 text-center space-y-2">
+            <div id="promptAngleLabel" class="text-xs font-semibold uppercase tracking-widest text-indigo-600 dark:text-indigo-400"></div>
+            <div id="promptWordDisplay" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-ink dark:text-white"></div>
+            <div id="promptSubHint" class="text-xs text-stone-500 dark:text-stone-400"></div>
+            <div class="pt-2 flex justify-center gap-2">
+              <button type="button" id="promptSkipBtn" class="px-3 py-1 rounded-lg text-xs font-medium border border-stone-300 dark:border-stone-700 hover:bg-white dark:hover:bg-stone-800 transition">Skip Word</button>
+              <button type="button" id="promptIncludeFakeBtn" class="px-3 py-1 rounded-lg text-xs font-medium bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800 hover:bg-teal-100 transition">Prompt Me a Made-Up Word</button>
+            </div>
+          </div>
+
+          <form id="promptResponseForm" class="flex gap-2">
+            <input type="text" id="promptResponseInput" autocomplete="off" placeholder="Type the first word, image, or short phrase that pops into your head..." class="flex-1 rounded-xl border border-stone-300 dark:border-stone-700 bg-paper dark:bg-stone-950 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-spark" />
+            <button type="submit" class="px-5 py-3 rounded-xl bg-stone-900 dark:bg-spark text-white text-sm font-semibold hover:opacity-90 transition">Fire</button>
+          </form>
+        </div>
+
+        <!-- Harvested Words -->
+        <div class="lg:col-span-5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-5 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between pb-3 border-b border-stone-100 dark:border-stone-800">
+            <h2 class="font-bold text-base">Your Word Harvest</h2>
+            <div class="flex gap-1.5">
+              <button type="button" id="harvestToSeedBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100">Use as Seeds</button>
+              <button type="button" id="harvestPinBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-spark text-white hover:bg-orange-700">Pin</button>
+              <button type="button" id="harvestClearBtn" class="px-2 py-1 rounded-lg text-xs text-stone-500 hover:text-stone-800 dark:hover:text-stone-200">Clear</button>
+            </div>
+          </div>
+          <div id="promptHarvestList" class="py-3 space-y-2 flex-1 max-h-[360px] overflow-y-auto text-sm"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: IDEA STUDIOS (6 SECTIONS) ==================== -->
+    <section id="view-studios" class="app-view hidden space-y-5 animate-fade">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 class="text-2xl font-bold tracking-tight">Creative Idea Studios</h1>
+          <p class="text-sm text-stone-600 dark:text-stone-400 mt-0.5">Lock the pieces you love, reroll the rest, and improvise directly inside every card.</p>
+        </div>
+        <label class="flex items-center gap-2 text-xs font-medium bg-white dark:bg-stone-900 px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-800 cursor-pointer self-start">
+          <input type="checkbox" id="studioWeaveSeedsToggle" checked class="rounded accent-spark" />
+          <span>Weave my Active Seed Words into ideas</span>
+        </label>
+      </div>
+
+      <!-- 6-Section Sub-Navigation -->
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1" id="studioTabsBar">
+        <button type="button" data-studio="names" class="studio-tab-btn shrink-0 px-4 py-2 rounded-xl text-sm font-semibold border transition flex items-center gap-1.5">
+          <i data-lucide="user" class="w-4 h-4"></i> Names
+        </button>
+        <button type="button" data-studio="backstories" class="studio-tab-btn shrink-0 px-4 py-2 rounded-xl text-sm font-semibold border transition flex items-center gap-1.5">
+          <i data-lucide="scroll-text" class="w-4 h-4"></i> Backstories
+        </button>
+        <button type="button" data-studio="settings" class="studio-tab-btn shrink-0 px-4 py-2 rounded-xl text-sm font-semibold border transition flex items-center gap-1.5">
+          <i data-lucide="map-pin" class="w-4 h-4"></i> Settings (Places)
+        </button>
+        <button type="button" data-studio="plots" class="studio-tab-btn shrink-0 px-4 py-2 rounded-xl text-sm font-semibold border transition flex items-center gap-1.5">
+          <i data-lucide="book-open" class="w-4 h-4"></i> Plots
+        </button>
+        <button type="button" data-studio="games" class="studio-tab-btn shrink-0 px-4 py-2 rounded-xl text-sm font-semibold border transition flex items-center gap-1.5">
+          <i data-lucide="gamepad-2" class="w-4 h-4"></i> Video Game Ideas
+        </button>
+        <button type="button" data-studio="beats" class="studio-tab-btn shrink-0 px-4 py-2 rounded-xl text-sm font-semibold border transition flex items-center gap-1.5">
+          <i data-lucide="list-ordered" class="w-4 h-4"></i> Story Beats
+        </button>
+      </div>
+
+      <!-- Dynamic Studio Container -->
+      <div id="studioContentContainer" class="animate-fade"></div>
+    </section>
+
+    <!-- ==================== VIEW 4: WORD FORGE & LARGE DICTIONARY ==================== -->
+    <section id="view-forge" class="app-view hidden space-y-6 animate-fade">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight">Made-Up Word Forge &amp; Large Lexicon</h1>
+        <p class="text-sm text-stone-600 dark:text-stone-400 mt-0.5">Coin believable non-existent words with phonetic engines, blend portmanteaus, or raid the built-in writer's dictionary.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: Neologism / Made-Up Word Generator -->
+        <div class="lg:col-span-7 space-y-5">
+          <div class="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="font-bold text-lg flex items-center gap-2"><i data-lucide="wand-2" class="w-5 h-5 text-forge"></i> Phonetic Word Forge</h2>
+              <button type="button" id="forgeGenerateBtn" class="px-4 py-2 rounded-xl bg-forge text-white text-sm font-semibold hover:bg-teal-700 transition flex items-center gap-1.5">
+                <i data-lucide="sparkles" class="w-4 h-4"></i> Forge 8 New Words
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label for="forgeStyleSelect" class="block text-xs font-semibold text-stone-500 mb-1">Phonetic Flavor</label>
+                <select id="forgeStyleSelect" class="w-full rounded-xl border border-stone-300 dark:border-stone-700 bg-paper dark:bg-stone-950 px-3 py-2 text-sm">
+                  <option value="fantasy">Fantasy / Mythic</option>
+                  <option value="scifi">Sci-Fi / Cyber</option>
+                  <option value="whimsical">Whimsical / Jabberwocky</option>
+                  <option value="eldritch">Eldritch / Dark</option>
+                  <option value="cozy">Cozy / Folk</option>
+                  <option value="harsh">Gritty / Industrial</option>
+                </select>
+              </div>
+              <div>
+                <label for="forgeSyllablesRange" class="block text-xs font-semibold text-stone-500 mb-1">Syllables: <span id="forgeSyllablesVal" class="text-ink dark:text-white font-bold">2–3</span></label>
+                <input type="range" id="forgeSyllablesRange" min="1" max="4" value="3" class="w-full accent-forge mt-2" />
+              </div>
+              <div class="flex items-end">
+                <label class="flex items-center gap-2 text-xs font-medium cursor-pointer pb-2">
+                  <input type="checkbox" id="forgeAutoDefToggle" checked class="rounded accent-forge" />
+                  <span>Invent mock definitions</span>
+                </label>
+              </div>
+            </div>
+
+            <div id="forgeResultsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1"></div>
+          </div>
+
+          <!-- Portmanteau Blender -->
+          <div class="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-5 shadow-sm space-y-4">
+            <h2 class="font-bold text-base flex items-center gap-2"><i data-lucide="blend" class="w-4 h-4 text-spark"></i> Portmanteau Word Blender</h2>
+            <p class="text-xs text-stone-500 dark:text-stone-400">Fuse two real words into brand-new hybrids (great for magic systems, tech gadgets, cities, and species).</p>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input type="text" id="blendWordA" value="ember" placeholder="First word" class="flex-1 rounded-xl border border-stone-300 dark:border-stone-700 bg-paper dark:bg-stone-950 px-3.5 py-2 text-sm" />
+              <span class="self-center text-stone-400 font-bold">+</span>
+              <input type="text" id="blendWordB" value="labyrinth" placeholder="Second word" class="flex-1 rounded-xl border border-stone-300 dark:border-stone-700 bg-paper dark:bg-stone-950 px-3.5 py-2 text-sm" />
+              <button type="button" id="blendRunBtn" class="px-4 py-2 rounded-xl bg-spark text-white text-sm font-semibold hover:bg-orange-700 transition">Blend</button>
+              <button type="button" id="blendRandomBtn" class="px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-700 text-sm hover:bg-stone-100 dark:hover:bg-stone-800 transition" title="Random Pair">
+                <i data-lucide="dices" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <div id="blendResultsChips" class="flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Right: Large Dictionary Explorer -->
+        <div class="lg:col-span-5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-5 shadow-sm flex flex-col space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="font-bold text-lg flex items-center gap-2"><i data-lucide="book-a" class="w-5 h-5 text-improv"></i> Writer's Lexicon</h2>
+              <p id="dictTotalCountSubtitle" class="text-xs text-stone-500 dark:text-stone-400"></p>
+            </div>
+            <button type="button" id="dictDrawHandBtn" class="px-3 py-1.5 rounded-xl bg-improv text-white text-xs font-semibold hover:bg-indigo-700 transition">Draw 12 Random</button>
+          </div>
+
+          <div class="flex gap-2">
+            <select id="dictCategorySelect" class="flex-1 rounded-xl border border-stone-300 dark:border-stone-700 bg-paper dark:bg-stone-950 px-3 py-2 text-xs font-medium"></select>
+            <input type="text" id="dictSearchInput" placeholder="Filter words..." class="w-36 sm:w-44 rounded-xl border border-stone-300 dark:border-stone-700 bg-paper dark:bg-stone-950 px-3 py-2 text-xs" />
+          </div>
+
+          <p class="text-[11px] text-stone-500 dark:text-stone-400">Click any word to add it to your Active Seed Words or pin it to your Notebook.</p>
+
+          <div id="dictWordsGrid" class="flex flex-wrap gap-1.5 content-start max-h-[440px] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Slide-Over Idea Notebook Drawer -->
+  <div id="notebookBackdrop" class="fixed inset-0 bg-black/40 z-40 hidden transition-opacity"></div>
+  <aside id="notebookDrawer" class="fixed top-0 right-0 h-full w-full max-w-md bg-white dark:bg-stone-900 border-l border-stone-200 dark:border-stone-800 z-50 transform translate-x-full transition-transform duration-200 flex flex-col shadow-2xl">
+    <div class="p-4 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between">
+      <div>
+        <h2 class="font-bold text-lg flex items-center gap-2"><i data-lucide="bookmark" class="w-5 h-5 text-spark"></i> Idea Notebook</h2>
+        <p class="text-xs text-stone-500 dark:text-stone-400">Saved sparks stay in your browser.</p>
+      </div>
+      <button type="button" id="closeNotebookBtn" class="p-2 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <div class="px-4 py-2.5 border-b border-stone-100 dark:border-stone-800 flex items-center justify-between gap-2">
+      <select id="notebookFilterSelect" class="rounded-lg border border-stone-300 dark:border-stone-700 bg-paper dark:bg-stone-950 px-2.5 py-1 text-xs font-medium">
+        <option value="all">All Categories</option>
+        <option value="Mad Lib">Mad Libs</option>
+        <option value="Improv">Improv Chains</option>
+        <option value="Association">Word Associations</option>
+        <option value="Name">Names</option>
+        <option value="Backstory">Backstories</option>
+        <option value="Setting">Settings</option>
+        <option value="Plot">Plots</option>
+        <option value="Video Game">Video Game Ideas</option>
+        <option value="Story Beats">Story Beats</option>
+        <option value="Made-Up Word">Made-Up Words</option>
+      </select>
+      <div class="flex items-center gap-1.5">
+        <button type="button" id="notebookCopyAllBtn" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-stone-300 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800">Copy MD</button>
+        <button type="button" id="notebookExportBtn" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-stone-900 dark:bg-stone-700 text-white hover:opacity-90">Export</button>
+        <button type="button" id="notebookClearAllBtn" class="px-2 py-1 rounded-lg text-xs text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50">Clear</button>
+      </div>
+    </div>
+
+    <div id="notebookItemsList" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+  </aside>
+
+  <!-- Clear Confirm Modal -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/50 p-4">
+    <div class="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 max-w-sm w-full p-5 shadow-xl space-y-4">
+      <h3 class="font-bold text-base">Clear your Idea Notebook?</h3>
+      <p class="text-sm text-stone-600 dark:text-stone-400">This removes all pinned sparks from this browser. You can export them as Markdown first if you want to keep a copy.</p>
+      <div class="flex justify-end gap-2">
+        <button type="button" id="confirmCancelBtn" class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-stone-300 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800">Cancel</button>
+        <button type="button" id="confirmProceedBtn" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-red-600 text-white hover:bg-red-700">Clear All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+    <div id="toastText" class="px-4 py-2.5 rounded-xl bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 text-xs font-semibold shadow-lg"></div>
+  </div>
+
+  <script is:inline src="/improv/bundle-2.js"></script>
+  <script is:inline type="module" src="https://prophetzopu.github.io/shared/feedback-widget.v1.js"></script>
+  <feedback-widget
+    app="improv"
+    version="1.0.0"
+    data-app-version="1.0.0"
+    data-build-sha="a50ebd0"
+    position="bottom-left"
+    allow-screenshots="true"
+  ></feedback-widget>
+</body>
+</html>
