@@ -29,6 +29,16 @@ The project integrates directly with my static site deployment pipeline, publish
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@6364e15 -->
+### site-latest (6364e15, 2026-12-28)
+- 6364e15 fix(mobile-ui): add uiTheme and remediate mobile-ergonomic-ui violations
+- b8fc7bd feat: wire cross-project feedback widget and live debug telemetry (procrasti)
+- c60a493 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- f377c3a feat(ios): add bespoke app icon (public/icon.svg)
+- e01f3c0 chore: add .antigravityignore
+- 75b1788 chore: strip UTF-8 BOM and normalize LF in .gitignore and README
+
+
 <!-- release-note:site-latest@b8fc7bd -->
 ### site-latest (b8fc7bd, 2026-12-28)
 - b8fc7bd feat: wire cross-project feedback widget and live debug telemetry (procrasti)
