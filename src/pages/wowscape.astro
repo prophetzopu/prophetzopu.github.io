@@ -1,0 +1,276 @@
+---
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Aethelgard — 3D Tab-Target Skill RPG</title>
+<script is:inline src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script is:inline src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style is:global>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden; background: #0b0f17;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    user-select: none; -webkit-user-select: none;
+    overscroll-behavior: none; touch-action: none;
+    color: #e2e8f0;
+  }
+  #game-container { position: fixed; inset: 0; width: 100vw; height: 100vh; }
+  canvas#three-canvas { display: block; width: 100%; height: 100%; }
+  .rpg-panel {
+    background: rgba(15, 20, 30, 0.90);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(212, 175, 55, 0.28);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.55);
+  }
+  .rpg-slot {
+    background: rgba(11, 15, 23, 0.92);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    transition: border-color 0.12s, transform 0.1s;
+  }
+  .rpg-slot:hover { border-color: rgba(234, 179, 8, 0.75); }
+  .rarity-common { color: #e2e8f0; border-color: rgba(148,163,184,0.45); }
+  .rarity-uncommon { color: #4ade80; border-color: rgba(74,222,128,0.6); }
+  .rarity-rare { color: #60a5fa; border-color: rgba(96,165,250,0.7); }
+  .rarity-epic { color: #c084fc; border-color: rgba(192,132,252,0.8); }
+  .gcd-sweep {
+    position: absolute; inset: 0; pointer-events: none;
+    background: rgba(255, 255, 255, 0.26);
+    transform-origin: bottom;
+  }
+  .cd-overlay {
+    position: absolute; inset: 0; pointer-events: none;
+    background: rgba(6, 10, 18, 0.76);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 13px; color: #fde047;
+  }
+  .floating-text {
+    position: fixed; pointer-events: none; font-weight: 800;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.95);
+    animation: floatUp 1.05s ease-out forwards;
+    z-index: 40; white-space: nowrap;
+  }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translate(-50%, 0) scale(0.95); }
+    20% { opacity: 1; transform: translate(-50%, -14px) scale(1.08); }
+    100% { opacity: 0; transform: translate(-50%, -48px) scale(0.92); }
+  }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: rgba(15,20,30,0.5); }
+  ::-webkit-scrollbar-thumb { background: rgba(212,175,55,0.35); border-radius: 3px; }
+</style>
+  <link rel="apple-touch-icon" sizes="180x180" href="/wowscape/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Aethelgard" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="/wowscape/manifest.webmanifest" />
+</head>
+<body>
+<div id="game-container">
+  <canvas id="three-canvas"></canvas>
+</div>
+
+<!-- Floating Combat Text Layer -->
+<div id="floating-layer" class="fixed inset-0 pointer-events-none z-30"></div>
+
+<!-- Cast Bar -->
+<div id="cast-bar-wrap" class="fixed bottom-28 left-1/2 -translate-x-1/2 z-30 hidden w-64 rpg-panel rounded-lg p-1.5">
+  <div class="flex justify-between text-[11px] font-semibold px-1 mb-1">
+    <span id="cast-bar-label" class="text-amber-300">Casting...</span>
+    <span id="cast-bar-time" class="text-slate-300">0.0s</span>
+  </div>
+  <div class="w-full h-2.5 bg-slate-900 rounded overflow-hidden border border-amber-500/30">
+    <div id="cast-bar-fill" class="h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-none" style="width:0%"></div>
+  </div>
+</div>
+
+<!-- Interaction Prompt -->
+<div id="interact-prompt" class="fixed bottom-40 left-1/2 -translate-x-1/2 z-30 hidden px-3.5 py-1.5 rounded-full rpg-panel text-xs font-semibold text-amber-200 border border-amber-400/50 shadow-lg pointer-events-auto cursor-pointer">
+  Press <span class="px-1.5 py-0.5 rounded bg-amber-500/25 text-amber-300 mx-1">F</span> <span id="interact-prompt-text">Interact</span>
+</div>
+
+<!-- HUD OVERLAY -->
+<div id="hud" class="fixed inset-0 pointer-events-none z-20 hidden">
+  <!-- Top-Left: Player Frame -->
+  <div class="fixed top-3 left-3 pointer-events-auto rpg-panel rounded-xl p-2.5 w-64 sm:w-72">
+    <div class="flex items-center justify-between gap-2 mb-1.5">
+      <div class="flex items-center gap-2 min-w-0">
+        <div id="hud-calling-icon" class="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-400/50 flex items-center justify-center text-base shrink-0">⚔️</div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span id="hud-player-name" class="font-bold text-sm text-white truncate">Adventurer</span>
+            <span id="hud-calling-name" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 font-semibold">Vanguard</span>
+          </div>
+          <div class="text-[11px] text-slate-400 flex items-center gap-2">
+            <span>Cbt <b id="hud-combat-lvl" class="text-amber-300">1</b></span>
+            <span>•</span>
+            <span>Total <b id="hud-total-lvl" class="text-sky-300">10</b></span>
+            <span id="hud-mount-badge" class="hidden text-emerald-400 font-semibold">• Mounted</span>
+          </div>
+        </div>
+      </div>
+      <div id="hud-durability-warn" class="hidden text-xs px-1.5 py-0.5 rounded bg-red-500/25 border border-red-400/50 text-red-300 font-bold cursor-pointer" title="Equipment durability low! Visit Blacksmith in Oakhaven.">🛠️</div>
+    </div>
+    <!-- HP Bar -->
+    <div class="relative h-4 bg-slate-900 rounded overflow-hidden border border-slate-700/80 mb-1">
+      <div id="hud-hp-bar" class="h-full bg-gradient-to-r from-emerald-600 to-emerald-400 transition-all duration-150" style="width:100%"></div>
+      <span id="hud-hp-text" class="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-white drop-shadow">120 / 120 HP</span>
+    </div>
+    <!-- Mana Bar -->
+    <div class="relative h-3.5 bg-slate-900 rounded overflow-hidden border border-slate-700/80 mb-1.5">
+      <div id="hud-mp-bar" class="h-full bg-gradient-to-r from-blue-700 to-sky-400 transition-all duration-150" style="width:100%"></div>
+      <span id="hud-mp-text" class="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-white drop-shadow">80 / 80 MP</span>
+    </div>
+    <!-- Currency + Biome -->
+    <div class="flex items-center justify-between text-[11px]">
+      <div id="hud-currency" class="flex items-center gap-2 font-semibold">
+        <span class="text-yellow-400"><span id="cur-g">0</span>g</span>
+        <span class="text-slate-300"><span id="cur-s">5</span>s</span>
+        <span class="text-amber-600"><span id="cur-c">0</span>c</span>
+      </div>
+      <span id="hud-zone" class="text-amber-200/90 font-medium truncate max-w-[130px]">Oakhaven</span>
+    </div>
+  </div>
+
+  <!-- Top-Center: Target Frame -->
+  <div id="target-frame" class="fixed top-3 left-1/2 -translate-x-1/2 pointer-events-auto rpg-panel rounded-xl p-2.5 w-60 sm:w-72 hidden">
+    <div class="flex items-center justify-between mb-1">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <span id="target-lvl" class="text-[11px] font-extrabold px-1.5 py-0.5 rounded bg-red-900/70 text-red-200 border border-red-500/40">Lv 1</span>
+        <span id="target-name" class="font-bold text-sm text-white truncate">Timber Wolf</span>
+      </div>
+      <span id="target-dist" class="text-[11px] text-slate-400 font-mono">12m</span>
+    </div>
+    <div class="relative h-4 bg-slate-900 rounded overflow-hidden border border-red-900/60">
+      <div id="target-hp-bar" class="h-full bg-gradient-to-r from-red-700 to-rose-500 transition-all duration-100" style="width:100%"></div>
+      <span id="target-hp-text" class="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-white drop-shadow">60 / 60</span>
+    </div>
+    <div id="target-debuffs" class="flex items-center gap-1.5 mt-1 min-h-[16px] text-[10px]"></div>
+  </div>
+
+  <!-- Top-Right: Minimap + Menu Bar + Quest Tracker -->
+  <div class="fixed top-3 right-3 flex flex-col items-end gap-2 pointer-events-auto">
+    <div class="flex items-start gap-2">
+      <!-- Quick Menu Icons -->
+      <div class="rpg-panel rounded-xl p-1.5 flex flex-wrap gap-1 max-w-[168px] sm:max-w-[216px] justify-end">
+        <button data-panel="character" class="menu-btn w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-amber-500/25 border border-slate-700 text-sm flex items-center justify-center" title="Character Sheet (C)">🛡️</button>
+        <button data-panel="inventory" class="menu-btn w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-amber-500/25 border border-slate-700 text-sm flex items-center justify-center relative" title="Bags & Loot (B)">🎒</button>
+        <button data-panel="skills" class="menu-btn w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-amber-500/25 border border-slate-700 text-sm flex items-center justify-center" title="Skills 1-99 (K)">📈</button>
+        <button data-panel="talents" class="menu-btn w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-amber-500/25 border border-slate-700 text-sm flex items-center justify-center relative" title="Talents (N)">✨<span id="talent-pip" class="hidden absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-amber-400 text-slate-950 text-[9px] font-black flex items-center justify-center">1</span></button>
+        <button data-panel="crafting" class="menu-btn w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-amber-500/25 border border-slate-700 text-sm flex items-center justify-center" title="Crafting (V)">⚒️</button>
+        <button data-panel="quests" class="menu-btn w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-amber-500/25 border border-slate-700 text-sm flex items-center justify-center" title="Quests (L)">📜</button>
+        <button data-panel="reputation" class="menu-btn w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-amber-500/25 border border-slate-700 text-sm flex items-center justify-center" title="Factions (U)">🚩</button>
+        <button data-panel="map" class="menu-btn w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-amber-500/25 border border-slate-700 text-sm flex items-center justify-center" title="World Map (M)">🗺️</button>
+        <button data-panel="settings" class="menu-btn w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-amber-500/25 border border-slate-700 text-sm flex items-center justify-center" title="Settings & Save">⚙️</button>
+        <button id="btn-mute" class="w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-amber-500/25 border border-slate-700 text-sm flex items-center justify-center" title="Toggle Audio">🔊</button>
+      </div>
+      <!-- Minimap -->
+      <div id="minimap-wrap" class="rpg-panel rounded-full p-1 cursor-pointer relative" title="Click to open World Map (M)">
+        <canvas id="minimap-canvas" width="116" height="116" class="rounded-full block"></canvas>
+        <div class="absolute top-1 left-1/2 -translate-x-1/2 text-[9px] font-black text-amber-300 drop-shadow">N</div>
+      </div>
+    </div>
+    <!-- Compact Quest Tracker -->
+    <div id="quest-tracker" class="rpg-panel rounded-xl p-2.5 w-56 hidden sm:block">
+      <div class="flex items-center justify-between text-[11px] font-bold text-amber-300 uppercase tracking-wider mb-1">
+        <span>Active Quests</span>
+        <span id="quest-count" class="text-slate-400">0</span>
+      </div>
+      <div id="quest-tracker-list" class="space-y-1.5 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- Bottom-Left: Combat & Event Log -->
+  <div id="log-wrap" class="fixed bottom-24 sm:bottom-3 left-3 pointer-events-auto rpg-panel rounded-xl w-64 sm:w-72 overflow-hidden hidden md:block">
+    <div class="flex items-center justify-between px-2.5 py-1 bg-slate-900/70 border-b border-slate-700/60 text-[10px] font-bold text-slate-400 uppercase">
+      <span>Adventure Log</span>
+      <button id="btn-toggle-log" class="text-slate-400 hover:text-white">−</button>
+    </div>
+    <div id="combat-log" class="h-28 overflow-y-auto p-2 space-y-0.5 text-[11px] leading-snug"></div>
+  </div>
+
+  <!-- Bottom-Center: Action Bar -->
+  <div class="fixed bottom-3 left-1/2 -translate-x-1/2 pointer-events-auto flex flex-col items-center gap-1.5 max-w-[98vw]">
+    <div class="flex items-center gap-1.5">
+      <button id="btn-tab-target" class="rpg-panel px-2.5 py-1 rounded-lg text-[11px] font-bold text-amber-200 hover:bg-amber-500/20">Tab: Target</button>
+      <button id="btn-mount" class="rpg-panel px-2.5 py-1 rounded-lg text-[11px] font-bold text-emerald-300 hover:bg-emerald-500/20">R: Mount</button>
+      <button id="btn-interact-bar" class="rpg-panel px-2.5 py-1 rounded-lg text-[11px] font-bold text-sky-300 hover:bg-sky-500/20">F: Interact</button>
+      <button id="btn-autoattack" class="rpg-panel px-2.5 py-1 rounded-lg text-[11px] font-bold text-rose-300 hover:bg-rose-500/20">Auto-Atk: ON</button>
+    </div>
+    <div id="action-bar" class="rpg-panel rounded-xl p-1.5 flex items-center gap-1 sm:gap-1.5 overflow-x-auto max-w-[96vw]"></div>
+  </div>
+
+  <!-- Mobile Touch Controls (shown on narrow screens) -->
+  <div id="mobile-controls" class="fixed bottom-28 left-3 pointer-events-auto flex flex-col items-center gap-1 sm:hidden">
+    <button data-move="w" class="touch-move w-11 h-11 rpg-panel rounded-lg font-bold text-base">▲</button>
+    <div class="flex gap-1">
+      <button data-move="a" class="touch-move w-11 h-11 rpg-panel rounded-lg font-bold text-base">◀</button>
+      <button data-move="s" class="touch-move w-11 h-11 rpg-panel rounded-lg font-bold text-base">▼</button>
+      <button data-move="d" class="touch-move w-11 h-11 rpg-panel rounded-lg font-bold text-base">▶</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL BACKDROP & CONTAINER -->
+<div id="modal-overlay" class="fixed inset-0 bg-black/55 backdrop-blur-sm z-40 hidden items-center justify-center p-3">
+  <div id="modal-card" class="rpg-panel rounded-2xl w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden">
+    <div class="flex items-center justify-between px-4 py-3 border-b border-amber-500/25 bg-slate-900/70">
+      <div class="flex items-center gap-2">
+        <span id="modal-icon" class="text-xl">🛡️</span>
+        <h2 id="modal-title" class="font-extrabold text-base sm:text-lg text-amber-300 tracking-tight">Panel</h2>
+      </div>
+      <button id="modal-close" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-red-500/30 text-slate-300 hover:text-white font-bold">✕</button>
+    </div>
+    <div id="modal-body" class="p-4 overflow-y-auto flex-1 text-sm"></div>
+  </div>
+</div>
+
+<!-- START / CALLING CREATION SCREEN -->
+<div id="start-screen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
+  <div class="rpg-panel rounded-2xl max-w-2xl w-full p-5 sm:p-7 my-auto">
+    <div class="text-center mb-5">
+      <div class="inline-block px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs font-bold uppercase tracking-widest mb-2">3D Tab-Target Skill RPG</div>
+      <h1 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">Realm of Aethelgard</h1>
+      <p class="text-slate-300 text-xs sm:text-sm mt-1.5 max-w-xl mx-auto">
+        WoW-style tab-target combat, GCD &amp; cooldowns, mounts, gear durability, and faction rep — paired with RuneScape-style 1–99 skills. Every character can level all 10 skills to 99; your Calling grants a permanent passive &amp; affinity, never locking your gear or hotbar.
+      </p>
+    </div>
+
+    <div class="mb-4">
+      <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Hero Name</label>
+      <input id="input-hero-name" type="text" value="Alden" maxlength="18" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white font-semibold focus:outline-none focus:border-amber-400">
+    </div>
+
+    <div class="mb-5">
+      <div class="text-xs font-bold text-slate-400 uppercase mb-2">Choose Your Calling (No Job Switching — Train Any Skill to 99)</div>
+      <div id="calling-choices" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+    </div>
+
+    <div class="flex flex-col sm:flex-row gap-2.5">
+      <button id="btn-start-new" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-extrabold text-sm hover:brightness-110 transition shadow-lg">Enter Aethelgard</button>
+      <button id="btn-continue-save" class="hidden sm:w-auto px-5 py-3 rounded-xl bg-slate-800 border border-amber-400/50 text-amber-300 font-bold text-sm hover:bg-slate-700 transition">Continue Saved Hero</button>
+    </div>
+
+    <div class="mt-4 pt-3 border-t border-slate-800 text-[11px] text-slate-400 flex flex-wrap justify-center gap-x-4 gap-y-1">
+      <span><b class="text-slate-200">WASD</b> Move</span>
+      <span><b class="text-slate-200">Right-Drag</b> Orbit Camera</span>
+      <span><b class="text-slate-200">Tab</b> Target Enemy</span>
+      <span><b class="text-slate-200">1–8</b> Abilities</span>
+      <span><b class="text-slate-200">F</b> Gather / Talk</span>
+      <span><b class="text-slate-200">R</b> Mount</span>
+      <span><b class="text-slate-200">M / C / B / K / N</b> Panels</span>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toast-wrap" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-1.5 pointer-events-none"></div>
+
+<script is:inline src="/wowscape/bundle.js"></script>
+</body>
+</html>

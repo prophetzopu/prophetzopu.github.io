@@ -352,6 +352,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "4245c882499cf82f35861e14869309db1f1ee3b5",
       "last_synced_at": "2026-12-28T02:09:39.211Z"
+    },
+    {
+      "slug": "wowscape",
+      "log_slug": "wowscape",
+      "title": "Wowscape",
+      "repo": "prophet-zopu/wowscape",
+      "site_path": "public/wowscape",
+      "astro_page": "src/pages/wowscape.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "5afea9c1834f03f56cec7a00d382ffc88a3b28f2",
+      "last_synced_at": "2026-12-28T02:12:13.377Z"
     }
   ]
 }

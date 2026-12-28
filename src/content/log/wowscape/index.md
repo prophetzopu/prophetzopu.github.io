@@ -1,0 +1,30 @@
+---
+title: Wowscape — A Stealth Prototype
+date: 2026-12-28
+summary: I built Wowscape, a simple stealth prototype where I had to manage movement and line-of-sight mechanics.
+tags:
+  - stealth
+  - prototype
+  - threejs
+  - typescript
+---
+
+I built Wowscape, a small project where the core loop involved navigating a simple environment while managing line-of-sight to avoid detection. It was a focused effort to nail down basic mechanics before expanding the scope.
+
+## Gameplay and Features
+
+The prototype focuses on the core tension of stealth mechanics:
+
+*   **Movement:** I implemented basic character movement within a defined 3D space.
+*   **Line-of-Sight:** The system calculates visibility between the player and static guard positions.
+*   **Detection Logic:** Simple state changes occur when the player enters the guard's field of view.
+
+## Technical Choices
+
+I chose specific technologies to handle the 3D rendering and physics simulation:
+
+*   **Three.js:** Used for rendering the 3D scene and handling the geometry.
+*   **TypeScript:** I used TS throughout to maintain type safety, especially when dealing with vector math and game state objects.
+*   **Canvas Integration:** The rendering pipeline was managed through the standard WebGL context provided by Three.js.
+
+[Play Wowscape →](/wowscape)
