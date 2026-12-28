@@ -1,6 +1,7 @@
 ---
 title: Crooks Hollow — Stealth Prototype
 date: 2026-12-28
+updated: 2026-12-28
 summary: I built Crooks Hollow, a stealth-focused prototype where I implemented core mechanics using Phaser and TypeScript.
 tags:
   - stealth
@@ -28,3 +29,13 @@ I chose a specific stack to rapidly prototype the core gameplay loop.
 *   **Focus:** The current build prioritizes the feeling of being hunted over complex narrative or combat systems.
 
 [Play Crooks Hollow →](/crooks-hollow)
+
+<details class="changelog">
+<summary>Changelog</summary>
+
+<!-- release-note:site-latest@6e65db4 -->
+### site-latest (6e65db4, 2026-12-28)
+- 6e65db4 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- c206392 feat: wire cross-project feedback widget and live debug telemetry (crooks-hollow)
+
+</details>
