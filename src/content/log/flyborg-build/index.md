@@ -1,7 +1,7 @@
 ---
 title: Flyborg — Build & Deploy
 date: 2026-06-20
-updated: 2026-12-21
+updated: 2026-12-28
 summary: A dark absurdist cyberpunk bullet-hell game about a cybernetic fly purging biological deviants (frogs) from the marsh.
 tags:
   - game-dev
@@ -42,6 +42,16 @@ Built with Vite + TypeScript. Version 0.1.0.
 
 <details class="changelog">
 <summary>Changelog</summary>
+
+<!-- release-note:site-latest@87d5e4a -->
+### site-latest (87d5e4a, 2026-12-28)
+- 87d5e4a fix(mobile-ui): remediate mobile-ergonomic-ui audit violations
+- 5d0ab25 feat: wire cross-project feedback widget and live debug telemetry (flyborg)
+- 071b51e Fix dispatch target repo slug to prophet-zopu/feedback-system
+- 871eafb ci: add dispatch-feedback-status workflow
+- 6ecabb2 ci: target tier-large self-hosted runner [skip ci]
+- 3ff156a Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+
 
 <!-- release-note:site-latest@3ff156a -->
 ### site-latest (3ff156a, 2026-12-21)
