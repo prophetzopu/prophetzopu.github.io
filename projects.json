@@ -391,6 +391,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "15d69532b729f9d293e3163bbe45e5ed39182b06",
       "last_synced_at": "2026-12-28T02:33:58.762Z"
+    },
+    {
+      "slug": "popstack",
+      "log_slug": "popstack",
+      "title": "Popstack",
+      "repo": "prophet-zopu/popstack",
+      "site_path": "public/popstack",
+      "astro_page": "src/pages/popstack.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "1f0a1d2d0147fd101eaeb1eab9a0504f6efd81c6",
+      "last_synced_at": "2026-12-28T02:35:05.881Z"
     }
   ]
 }
