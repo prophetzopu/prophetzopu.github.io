@@ -181,8 +181,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "4166186e26545fb07705fe1ed6d665a671307b20",
-      "last_synced_at": "2026-12-21T14:23:18.637Z"
+      "last_release_sha": "5853113ae0997a409c95639b903f0890bcdc2f67",
+      "last_synced_at": "2026-12-28T04:17:20.240Z"
     },
     {
       "slug": "sports-fluency",
