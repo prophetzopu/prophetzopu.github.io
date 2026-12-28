@@ -30,6 +30,12 @@ The technical foundation needed to keep the scope tight while maintaining a cohe
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@f1e264a -->
+### site-latest (f1e264a, 2026-12-28)
+- f1e264a fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- e344d56 feat: wire cross-project feedback widget and live debug telemetry (geminideas)
+
+
 <!-- release-note:site-latest@e344d56 -->
 ### site-latest (e344d56, 2026-12-28)
 - e344d56 feat: wire cross-project feedback widget and live debug telemetry (geminideas)

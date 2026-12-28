@@ -3,8 +3,8 @@
   "short_name": "1,000 Things",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#0D101B",
-  "theme_color": "#0D101B",
+  "background_color": "#121620",
+  "theme_color": "#121620",
   "icons": [
     {
       "src": "./icon-192.png",
