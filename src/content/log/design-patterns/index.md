@@ -1,6 +1,7 @@
 ---
 title: Design Patterns
 date: 2026-12-28
+updated: 2026-12-28
 summary: I built a prototype to visualize common software design patterns through interactive gameplay.
 tags: [game, prototype, tutorial, meta]
 ---
@@ -25,3 +26,13 @@ I made several specific technical decisions to keep the prototype lightweight an
 *   **UI Layer:** I built the UI to be highly modular, allowing the presentation layer to be swapped or modified without affecting the core logic—a demonstration of the Strategy pattern in action.
 
 [Play Design Patterns →](/design-patterns)
+
+<details class="changelog">
+<summary>Changelog</summary>
+
+<!-- release-note:site-latest@047f1f7 -->
+### site-latest (047f1f7, 2026-12-28)
+- 047f1f7 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- 9fa3096 feat: wire cross-project feedback widget and live debug telemetry (design-patterns)
+
+</details>
