@@ -20,6 +20,11 @@ Built with Vite, React 19, and TypeScript 6.
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@c0345dc -->
+### site-latest (c0345dc, 2026-12-28)
+- c0345dc fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+
+
 <!-- release-note:site-latest@1ced766 -->
 ### site-latest (1ced766, 2026-12-28)
 - 1ced766 ci: add site release workflow
