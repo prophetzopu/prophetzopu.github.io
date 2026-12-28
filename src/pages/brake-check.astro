@@ -1,0 +1,713 @@
+---
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Brake Check — First-Person Tailgate Arcade</title>
+  <style is:global>
+    :root {
+      --bg: #0b0e14;
+      --panel: rgba(14, 18, 28, 0.88);
+      --panel-border: rgba(255, 255, 255, 0.12);
+      --text: #f3f6fc;
+      --muted: #9aa6be;
+      --accent: #ff4d4d;
+      --accent-glow: rgba(255, 77, 77, 0.45);
+      --gas: #22c55e;
+      --gas-glow: rgba(34, 197, 94, 0.4);
+      --amber: #f59e0b;
+      --cyan: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      touch-action: none;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: #090b10;
+    }
+
+    /* Top HUD Bar */
+    .top-hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      background: linear-gradient(180deg, rgba(9, 11, 16, 0.82) 0%, rgba(9, 11, 16, 0) 100%);
+      pointer-events: none;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .hud-pill {
+      background: rgba(15, 20, 32, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-radius: 12px;
+      padding: 6px 12px;
+      display: flex;
+      flex-direction: column;
+      min-width: 74px;
+    }
+
+    .hud-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      line-height: 1.1;
+    }
+
+    .hud-val {
+      font-size: 18px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+      color: #ffffff;
+    }
+
+    .hud-mult {
+      background: linear-gradient(135deg, #f59e0b, #ef4444);
+      color: #fff;
+      border: none;
+      min-width: 56px;
+      text-align: center;
+      box-shadow: 0 4px 14px rgba(239, 68, 68, 0.35);
+      transition: transform 0.15s ease;
+    }
+
+    .hud-mult .hud-label {
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(15, 20, 32, 0.82);
+      color: var(--text);
+      font-size: 17px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .icon-btn:hover {
+      background: rgba(32, 41, 62, 0.95);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* Main Canvas Stage */
+    .stage-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Bottom Pedal Deck (Mobile-First Controls) */
+    .pedal-deck {
+      position: relative;
+      z-index: 20;
+      flex: 0 0 auto;
+      background: linear-gradient(180deg, #161b26 0%, #0b0e14 100%);
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+      display: grid;
+      grid-template-columns: 1fr minmax(108px, 165px) 1fr;
+      align-items: stretch;
+      gap: 12px;
+    }
+
+    .pedal-btn {
+      position: relative;
+      height: 92px;
+      border-radius: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      color: #fff;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      transition: transform 0.06s ease, box-shadow 0.08s ease, filter 0.08s ease;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    /* Ribbed pedal tread texture */
+    .pedal-btn::before {
+      content: "";
+      position: absolute;
+      inset: 8px;
+      border-radius: 10px;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(255, 255, 255, 0.07) 0px,
+        rgba(255, 255, 255, 0.07) 4px,
+        transparent 4px,
+        transparent 10px
+      );
+      pointer-events: none;
+    }
+
+    .pedal-brake {
+      background: linear-gradient(180deg, #3b1820 0%, #1f0d12 100%);
+      border-color: rgba(255, 77, 77, 0.45);
+      box-shadow: 0 6px 0 #14070a, 0 8px 20px rgba(239, 68, 68, 0.2);
+    }
+
+    .pedal-brake.pressed {
+      transform: translateY(5px) scale(0.985);
+      background: linear-gradient(180deg, #dc2626 0%, #7f1d1d 100%);
+      border-color: #fca5a5;
+      box-shadow: 0 1px 0 #14070a, 0 0 26px var(--accent-glow);
+    }
+
+    .pedal-gas {
+      background: linear-gradient(180deg, #133322 0%, #0b1f15 100%);
+      border-color: rgba(34, 197, 94, 0.45);
+      box-shadow: 0 6px 0 #07130d, 0 8px 20px rgba(34, 197, 94, 0.18);
+    }
+
+    .pedal-gas.pressed {
+      transform: translateY(5px) scale(0.985);
+      background: linear-gradient(180deg, #16a34a 0%, #14532d 100%);
+      border-color: #86efac;
+      box-shadow: 0 1px 0 #07130d, 0 0 26px var(--gas-glow);
+    }
+
+    .pedal-title {
+      position: relative;
+      z-index: 2;
+      font-size: 19px;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+    }
+
+    .pedal-hint {
+      position: relative;
+      z-index: 2;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: rgba(255, 255, 255, 0.68);
+    }
+
+    /* Center Console Telemetry */
+    .center-console {
+      background: rgba(9, 12, 18, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      text-align: center;
+    }
+
+    .speed-readout {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+    }
+
+    .speed-num {
+      font-size: 26px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      color: #fff;
+      line-height: 1;
+    }
+
+    .speed-unit {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+
+    .gap-bar-wrap {
+      width: 100%;
+      margin-top: 4px;
+    }
+
+    .gap-bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .gap-bar-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .gap-bar-fill {
+      height: 100%;
+      width: 40%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ef4444, #f59e0b, #22c55e);
+      transition: width 0.06s linear;
+    }
+
+    .zone-badge {
+      margin-top: 5px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--cyan);
+      white-space: nowrap;
+    }
+
+    /* Overlays (Title, Pause, Game Over) */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(7, 10, 16, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 1;
+      transition: opacity 0.2s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 460px;
+      background: linear-gradient(180deg, rgba(20, 26, 40, 0.96) 0%, rgba(12, 16, 26, 0.98) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 22px;
+      padding: 24px 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      text-align: center;
+    }
+
+    .brand-kicker {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .card h1 {
+      font-size: clamp(30px, 6vw, 42px);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1.05;
+      background: linear-gradient(135deg, #ffffff 10%, #fda4af 60%, #fb923c 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+    }
+
+    .card h2 {
+      font-size: 26px;
+      font-weight: 900;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.45;
+      margin-bottom: 18px;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .mode-btn {
+      text-align: left;
+      padding: 12px 13px;
+      border-radius: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mode-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .mode-btn.selected {
+      border-color: #ff5757;
+      background: rgba(239, 68, 68, 0.15);
+      box-shadow: 0 0 0 1px rgba(255, 87, 87, 0.3), 0 8px 20px rgba(239, 68, 68, 0.18);
+    }
+
+    .mode-title {
+      font-size: 14px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .mode-desc {
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.35;
+      margin-bottom: 6px;
+    }
+
+    .mode-best {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #fbbf24;
+      letter-spacing: 0.04em;
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 14px 18px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, #ef4444 0%, #f97316 100%);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(239, 68, 68, 0.35);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .primary-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.98);
+    }
+
+    .secondary-btn {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .secondary-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 14px 0 4px;
+    }
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 12px;
+      padding: 10px 6px;
+    }
+
+    .stat-num {
+      font-size: 18px;
+      font-weight: 800;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-lbl {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-top: 2px;
+    }
+
+    .controls-note {
+      margin-top: 12px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .new-best-tag {
+      display: inline-block;
+      margin-left: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #111827;
+      background: #fbbf24;
+      padding: 2px 7px;
+      border-radius: 999px;
+      vertical-align: middle;
+    }
+
+    @media (max-width: 520px) {
+      .pedal-deck {
+        grid-template-columns: 1fr 106px 1fr;
+        gap: 8px;
+        padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+      }
+      .pedal-btn {
+        height: 82px;
+      }
+      .pedal-title {
+        font-size: 16px;
+      }
+      .mode-grid {
+        grid-template-columns: 1fr;
+      }
+      .hud-pill {
+        padding: 5px 9px;
+        min-width: 62px;
+      }
+      .hud-val {
+        font-size: 15px;
+      }
+    }
+  </style>
+  <link rel="apple-touch-icon" sizes="180x180" href="/brake-check/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Brake Check" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="/brake-check/manifest.webmanifest" />
+</head>
+<body>
+  <div id="app">
+    <!-- Top HUD -->
+    <div class="top-hud">
+      <div class="hud-group">
+        <div class="hud-pill">
+          <span class="hud-label">Score</span>
+          <span class="hud-val" id="hudScore">0</span>
+        </div>
+        <div class="hud-pill hud-mult" id="hudMultBox">
+          <span class="hud-label">Mult</span>
+          <span class="hud-val" id="hudMult">1.0x</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label" id="hudMetricLabel">Checks</span>
+          <span class="hud-val" id="hudMetricVal">0</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <button class="icon-btn" id="btnMute" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        <button class="icon-btn" id="btnPause" title="Pause" aria-label="Pause">⏸</button>
+      </div>
+    </div>
+
+    <!-- Main 1st-Person Canvas -->
+    <div class="stage-wrap" id="stageWrap">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Title / Mode Select Overlay -->
+      <div class="overlay" id="titleOverlay">
+        <div class="card">
+          <div class="brand-kicker">Inspired by Travis E.'s Driving</div>
+          <h1>BRAKE CHECK</h1>
+          <p class="subtitle">First-person highway nerve test. Feather the pedals, read the brake lights, and don't trade paint.</p>
+
+          <div class="mode-grid">
+            <button class="mode-btn selected" id="modeTailgate" type="button">
+              <div class="mode-title">
+                <span>Tailgater</span>
+                <span>🔥</span>
+              </div>
+              <div class="mode-desc">Stay glued to the bumper ahead while they brake-check you.</div>
+              <div class="mode-best" id="bestTailgate">BEST: 0</div>
+            </button>
+
+            <button class="mode-btn" id="modeChecker" type="button">
+              <div class="mode-title">
+                <span>Brake Checker</span>
+                <span>🪞</span>
+              </div>
+              <div class="mode-desc">Watch your rearview mirror and rattle the tailgater without getting hit.</div>
+              <div class="mode-best" id="bestChecker">BEST: 0</div>
+            </button>
+          </div>
+
+          <button class="primary-btn" id="btnStart" type="button">Start Driving</button>
+          <div class="controls-note">Tap &amp; hold bottom pedals • Keyboard: <strong>W / ↑</strong> Gas, <strong>S / ↓ / Space</strong> Brake</div>
+        </div>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div class="overlay hidden" id="pauseOverlay">
+        <div class="card">
+          <h2>PAUSED</h2>
+          <p class="subtitle" id="pauseModeText">Mode: Tailgater</p>
+          <div class="btn-stack">
+            <button class="primary-btn" id="btnResume" type="button">Resume</button>
+            <button class="secondary-btn" id="btnPauseRestart" type="button">Restart Run</button>
+            <button class="secondary-btn" id="btnPauseMenu" type="button">Change Mode</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div class="overlay hidden" id="gameOverOverlay">
+        <div class="card">
+          <div class="brand-kicker" id="goKicker">COLLISION</div>
+          <h2 id="goTitle">BUMPER CRUNCH!</h2>
+          <p class="subtitle" id="goReason">You rear-ended Travis E. at 68 mph.</p>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div class="stat-num" id="goScore">0</div>
+              <div class="stat-lbl">Score</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num" id="goClosest">0.0 ft</div>
+              <div class="stat-lbl">Closest Shave</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num" id="goChecks">0</div>
+              <div class="stat-lbl" id="goChecksLbl">Checks Dodged</div>
+            </div>
+          </div>
+
+          <div class="btn-stack">
+            <button class="primary-btn" id="btnRetry" type="button">Drive Again</button>
+            <button class="secondary-btn" id="btnGoMenu" type="button">Switch Mode</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Pedal Deck -->
+    <div class="pedal-deck">
+      <button class="pedal-btn pedal-brake" id="pedalBrake" type="button" aria-label="Brake Pedal">
+        <span class="pedal-title">BRAKE</span>
+        <span class="pedal-hint">S / ↓ / SPACE</span>
+      </button>
+
+      <div class="center-console">
+        <div class="speed-readout">
+          <span class="speed-num" id="uiSpeed">62</span>
+          <span class="speed-unit">MPH</span>
+        </div>
+        <div class="gap-bar-wrap">
+          <div class="gap-bar-label">
+            <span>GAP</span>
+            <span id="uiGap">32 ft</span>
+          </div>
+          <div class="gap-bar-track">
+            <div class="gap-bar-fill" id="uiGapBar"></div>
+          </div>
+        </div>
+        <div class="zone-badge" id="uiZone">CRUISING</div>
+      </div>
+
+      <button class="pedal-btn pedal-gas" id="pedalGas" type="button" aria-label="Gas Pedal">
+        <span class="pedal-title">GAS</span>
+        <span class="pedal-hint">W / ↑</span>
+      </button>
+    </div>
+  </div>
+
+  <script is:inline src="/brake-check/bundle.js"></script>
+</body>
+</html>

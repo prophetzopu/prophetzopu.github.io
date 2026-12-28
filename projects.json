@@ -430,6 +430,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "ef88f80f212c6c4ba9138513f64ec5fde875a8f3",
       "last_synced_at": "2026-12-28T02:37:08.956Z"
+    },
+    {
+      "slug": "brake-check",
+      "log_slug": "brake-check",
+      "title": "Brake Check",
+      "repo": "prophet-zopu/brake-check",
+      "site_path": "public/brake-check",
+      "astro_page": "src/pages/brake-check.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "dd60430ad5c94eab71cee0e229dab2c6631b9845",
+      "last_synced_at": "2026-12-28T02:38:03.688Z"
     }
   ]
 }

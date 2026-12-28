@@ -1,0 +1,27 @@
+---
+title: Brake Check — Prototype Implementation
+date: 2026-12-28
+summary: I built a simple prototype game focused on timing and reaction.
+tags: [game, prototype, action, typescript]
+---
+
+I built Brake Check, a small, fast-paced prototype where the core loop is reacting to visual cues to avoid collisions. The goal is to manage a vehicle's movement against an incoming hazard stream.
+
+## Gameplay and Features
+
+The game is built around a simple lane-based avoidance mechanic.
+
+*   **Core Mechanic:** The player controls a vehicle that moves horizontally across a screen, while obstacles move vertically toward the player.
+*   **Input:** Simple directional input is used to steer the player character.
+*   **Scoring:** The game tracks survival time and successful avoidance maneuvers.
+*   **Visual Style:** It uses a minimalist aesthetic suitable for quick, high-intensity sessions.
+
+## Technical Choices
+
+I chose specific technologies to keep the scope tight and focus on the core interaction loop.
+
+*   **Rendering:** I implemented the game logic using the HTML5 Canvas API for direct pixel manipulation.
+*   **Language:** TypeScript was used throughout the codebase to enforce type safety during development.
+*   **Structure:** The game state management is kept simple, relying on a main game loop that handles updates and rendering sequentially.
+
+[Play Brake Check →](/brake-check)
