@@ -299,6 +299,10 @@ class FeedbackWidget extends HTMLElement {
     this._expandedDisputeId = null;
     this._history = [];
     this._isRefreshingStatus = false;
+    this._recognition = null;
+    this._isListening = false;
+    this._voiceBaseText = "";
+    this._voiceFinalText = "";
     this._onResize = () => this._clampToViewport();
     this._initConsoleCapture();
     this._initWebGLContextListener();
@@ -347,6 +351,7 @@ class FeedbackWidget extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this._stopVoiceInput();
     window.removeEventListener("resize", this._onResize);
   }
 
@@ -648,27 +653,31 @@ class FeedbackWidget extends HTMLElement {
     if (this._customPos && Number.isFinite(this._customPos.left) && Number.isFinite(this._customPos.top)) {
       const vw = Number(window.innerWidth) || 0;
       const vh = Number(window.innerHeight) || 0;
-      const width = restoreTab.offsetWidth || 28;
+      const fab = this.shadowRoot && this.shadowRoot.querySelector(".fab");
+      const fabWidth = (fab && fab.offsetWidth) || 96;
       const height = restoreTab.offsetHeight || 44;
-      const maxLeft = vw > 0 ? Math.max(VIEWPORT_MARGIN_PX, vw - width - VIEWPORT_MARGIN_PX) : this._customPos.left;
       const maxTop = vh > 0 ? Math.max(VIEWPORT_MARGIN_PX, vh - height - VIEWPORT_MARGIN_PX) : this._customPos.top;
-      const left = Math.min(Math.max(VIEWPORT_MARGIN_PX, this._customPos.left), maxLeft);
       const top = Math.min(Math.max(VIEWPORT_MARGIN_PX, this._customPos.top), maxTop);
-      const onLeft = vw > 0 ? left < vw / 2 : pos === "bottom-left";
+      const centerX = this._customPos.left + fabWidth / 2;
+      const onLeft = vw > 0 ? centerX < vw / 2 : pos === "bottom-left";
       restoreTab.classList.toggle("left", onLeft);
       restoreTab.classList.toggle("right", !onLeft);
-      restoreTab.style.left = `${left}px`;
+      restoreTab.innerHTML = onLeft ? "&rsaquo;" : "&lsaquo;";
+      restoreTab.style.left = onLeft ? "0px" : "auto";
+      restoreTab.style.right = onLeft ? "auto" : "0px";
       restoreTab.style.top = `${top}px`;
-      restoreTab.style.right = "auto";
       restoreTab.style.bottom = "auto";
+      restoreTab.style.transform = "none";
     } else {
       const onLeft = pos === "bottom-left";
       restoreTab.classList.toggle("left", onLeft);
       restoreTab.classList.toggle("right", !onLeft);
+      restoreTab.innerHTML = onLeft ? "&rsaquo;" : "&lsaquo;";
       restoreTab.style.left = "";
       restoreTab.style.top = "";
       restoreTab.style.right = "";
       restoreTab.style.bottom = "";
+      restoreTab.style.transform = "";
     }
   }
 
@@ -1419,6 +1428,63 @@ class FeedbackWidget extends HTMLElement {
           gap: 6px;
           justify-content: flex-end;
         }
+        .details-label-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          margin-bottom: 4px;
+        }
+        .details-label-row label {
+          margin-bottom: 0;
+        }
+        .voice-btn {
+          display: none;
+          align-items: center;
+          gap: 5px;
+          min-height: 26px;
+          padding: 0 9px;
+          border-radius: 999px;
+          border: 1px solid rgba(56, 189, 248, 0.38);
+          background: rgba(15, 23, 42, 0.72);
+          color: #cbd5e1;
+          font-size: 11px;
+          font-weight: 600;
+          cursor: pointer;
+          touch-action: manipulation;
+        }
+        .voice-btn.visible {
+          display: inline-flex;
+        }
+        .voice-btn.listening {
+          border-color: rgba(248, 113, 113, 0.75);
+          background: rgba(127, 29, 29, 0.45);
+          color: #fecaca;
+        }
+        .voice-dot {
+          width: 7px;
+          height: 7px;
+          border-radius: 50%;
+          background: currentColor;
+          flex-shrink: 0;
+        }
+        .voice-btn.listening .voice-dot {
+          background: #f87171;
+          animation: fb-voice-pulse 1s ease-in-out infinite;
+        }
+        @keyframes fb-voice-pulse {
+          0%, 100% { opacity: 1; transform: scale(1); }
+          50% { opacity: 0.4; transform: scale(0.8); }
+        }
+        .voice-status {
+          display: none;
+          font-size: 11px;
+          color: #fca5a5;
+          margin-top: 4px;
+        }
+        .voice-status.visible {
+          display: block;
+        }
         .toast {
           position: fixed;
           left: 50%;
@@ -1464,10 +1530,18 @@ class FeedbackWidget extends HTMLElement {
             <option value="bug">Bug</option>
             <option value="polish">Polish</option>
             <option value="idea">Idea</option>
+            <option value="form-feedback">Feedback on this form</option>
           </select>
 
-          <label for="rawText">Details</label>
+          <div class="details-label-row">
+            <label for="rawText">Details</label>
+            <button class="voice-btn" id="voiceBtn" type="button" aria-label="Dictate feedback" aria-pressed="false" title="Dictate feedback">
+              <span class="voice-dot" aria-hidden="true"></span>
+              <span id="voiceBtnLabel">Dictate</span>
+            </button>
+          </div>
           <textarea id="rawText" name="rawText" maxlength="${MAX_RAW_TEXT}" required placeholder="Describe what happened or what could be better..."></textarea>
+          <div class="voice-status" id="voiceStatus" role="status" aria-live="polite"></div>
           <div class="meta">
             <span id="appLabel">${escapeHtml(this.getAttribute("app") || "unknown")}</span>
             <span id="charCount">0 / ${MAX_RAW_TEXT}</span>
@@ -1484,14 +1558,6 @@ class FeedbackWidget extends HTMLElement {
               <span class="snapshot-meta" id="snapshotMeta"></span>
               <button class="snapshot-remove" id="snapshotRemove" type="button">Remove</button>
             </div>
-          </div>
-
-          <div class="routing-row">
-            <label class="routing-toggle" for="widgetFeedbackToggle">
-              <input type="checkbox" id="widgetFeedbackToggle" />
-              <span>Feedback about this form</span>
-            </label>
-            <span class="routing-target" id="routingTarget"></span>
           </div>
 
           <button class="submit" type="submit">Submit Feedback</button>
@@ -1723,11 +1789,6 @@ class FeedbackWidget extends HTMLElement {
       header.addEventListener("pointerup", endPanelDrag);
       header.addEventListener("pointercancel", endPanelDrag);
     }
-    const widgetFeedbackToggle = this.shadowRoot.querySelector("#widgetFeedbackToggle");
-    if (widgetFeedbackToggle) {
-      widgetFeedbackToggle.addEventListener("change", () => this._updateRoutingTarget());
-    }
-    this._updateRoutingTarget();
     if (hideBtn) {
       hideBtn.addEventListener("click", () => this.hide());
     }
@@ -1736,6 +1797,11 @@ class FeedbackWidget extends HTMLElement {
       charCount.textContent = `${textarea.value.length} / ${MAX_RAW_TEXT}`;
     });
     const snapshotBtn = this.shadowRoot.querySelector("#snapshotBtn");
+    const voiceBtn = this.shadowRoot.querySelector("#voiceBtn");
+    if (voiceBtn) {
+      voiceBtn.addEventListener("click", () => this._toggleVoiceInput());
+    }
+    this._updateVoiceVisibility();
     const snapshotRemove = this.shadowRoot.querySelector("#snapshotRemove");
     if (snapshotBtn) {
       snapshotBtn.addEventListener("click", () => this._captureCanvasSnapshot());
@@ -1819,17 +1885,6 @@ class FeedbackWidget extends HTMLElement {
     } else {
       this._resetConfirmation();
     }
-  }
-
-  _updateRoutingTarget() {
-    const toggle = this.shadowRoot && this.shadowRoot.querySelector("#widgetFeedbackToggle");
-    const targetEl = this.shadowRoot && this.shadowRoot.querySelector("#routingTarget");
-    if (!targetEl) return;
-    const isWidget = Boolean(toggle && toggle.checked);
-    const hostApp = (this.getAttribute("app") || "").trim() || "host app";
-    targetEl.textContent = isWidget
-      ? "Routing to: prophet-zopu/feedback-system"
-      : `Routing to: ${hostApp}`;
   }
 
   _deleteHistoryEntry(entryId) {
@@ -2166,7 +2221,7 @@ class FeedbackWidget extends HTMLElement {
     panel.classList.toggle("open", open);
     if (open) {
       this._updateSnapshotVisibility();
-      this._updateRoutingTarget();
+      this._updateVoiceVisibility();
       this._positionPanel();
       this._pollStatusIfNeeded(false);
       if (this._activeTab === "history") {
@@ -2174,6 +2229,7 @@ class FeedbackWidget extends HTMLElement {
         this._renderHistory();
       }
     } else {
+      this._stopVoiceInput();
       this._resetConfirmation();
     }
   }
@@ -2188,6 +2244,124 @@ class FeedbackWidget extends HTMLElement {
       return pool[0];
     } catch {
       return null;
+    }
+  }
+
+  _getSpeechRecognitionCtor() {
+    if (typeof window === "undefined") return null;
+    return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  }
+
+  _updateVoiceVisibility() {
+    const btn = this.shadowRoot && this.shadowRoot.querySelector("#voiceBtn");
+    if (!btn) return;
+    btn.classList.toggle("visible", Boolean(this._getSpeechRecognitionCtor()));
+  }
+
+  _setVoiceStatus(message) {
+    const el = this.shadowRoot && this.shadowRoot.querySelector("#voiceStatus");
+    if (!el) return;
+    el.textContent = String(message ?? "");
+    el.classList.toggle("visible", Boolean(message));
+  }
+
+  _setListeningState(listening) {
+    this._isListening = Boolean(listening);
+    const btn = this.shadowRoot && this.shadowRoot.querySelector("#voiceBtn");
+    const label = this.shadowRoot && this.shadowRoot.querySelector("#voiceBtnLabel");
+    if (btn) {
+      btn.classList.toggle("listening", this._isListening);
+      btn.setAttribute("aria-pressed", this._isListening ? "true" : "false");
+      btn.setAttribute("aria-label", this._isListening ? "Stop dictation" : "Dictate feedback");
+    }
+    if (label) {
+      label.textContent = this._isListening ? "Listening..." : "Dictate";
+    }
+  }
+
+  _stopVoiceInput() {
+    if (this._recognition) {
+      try {
+        this._recognition.stop();
+      } catch {
+        // Ignore stop errors if already ended.
+      }
+    }
+    this._setListeningState(false);
+  }
+
+  _toggleVoiceInput() {
+    if (this._isListening) {
+      this._stopVoiceInput();
+      return;
+    }
+    const Ctor = this._getSpeechRecognitionCtor();
+    if (!Ctor) {
+      this._setVoiceStatus("Voice dictation is not supported in this browser.");
+      return;
+    }
+    const textarea = this.shadowRoot && this.shadowRoot.querySelector("#rawText");
+    const charCount = this.shadowRoot && this.shadowRoot.querySelector("#charCount");
+    if (!textarea) return;
+
+    this._setVoiceStatus("");
+    this._voiceBaseText = textarea.value;
+    this._voiceFinalText = "";
+
+    const recognition = new Ctor();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = (typeof navigator !== "undefined" && navigator.language) || "en-US";
+
+    recognition.onresult = (event) => {
+      let interim = "";
+      let finals = this._voiceFinalText;
+      const startIdx = typeof event.resultIndex === "number" ? event.resultIndex : 0;
+      for (let i = startIdx; i < event.results.length; i += 1) {
+        const res = event.results[i];
+        const transcript = (res && res[0] && res[0].transcript) || "";
+        if (res.isFinal) {
+          finals += transcript;
+        } else {
+          interim += transcript;
+        }
+      }
+      this._voiceFinalText = finals;
+      const spoken = (finals + interim).trim();
+      const base = this._voiceBaseText;
+      const sep = base && spoken && !/\s$/.test(base) ? " " : "";
+      const next = `${base}${sep}${spoken}`.slice(0, MAX_RAW_TEXT);
+      textarea.value = next;
+      if (charCount) {
+        charCount.textContent = `${next.length} / ${MAX_RAW_TEXT}`;
+      }
+    };
+
+    recognition.onerror = (event) => {
+      const code = event && event.error;
+      if (code === "not-allowed" || code === "service-not-allowed") {
+        this._setVoiceStatus("Microphone access denied.");
+      } else if (code === "no-speech") {
+        this._setVoiceStatus("No speech detected.");
+      } else if (code !== "aborted") {
+        this._setVoiceStatus("Voice dictation stopped.");
+      }
+      this._setListeningState(false);
+    };
+
+    recognition.onend = () => {
+      this._setListeningState(false);
+      this._recognition = null;
+    };
+
+    this._recognition = recognition;
+    try {
+      recognition.start();
+      this._setListeningState(true);
+    } catch {
+      this._recognition = null;
+      this._setListeningState(false);
+      this._setVoiceStatus("Could not start voice dictation.");
     }
   }
 
@@ -2367,13 +2541,24 @@ class FeedbackWidget extends HTMLElement {
     const firestoreMod = await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js");
 
     const app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(firebaseConfig);
-    const recaptchaKey = this.getAttribute("recaptcha-key");
+    const recaptchaKey = (this.getAttribute("recaptcha-key") || "").trim();
     if (recaptchaKey) {
-      const appCheckMod = await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-app-check.js");
-      appCheckMod.initializeAppCheck(app, {
-        provider: new appCheckMod.ReCaptchaEnterpriseProvider(recaptchaKey),
-        isTokenAutoRefreshEnabled: true,
-      });
+      try {
+        const appCheckMod = await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-app-check.js");
+        appCheckMod.initializeAppCheck(app, {
+          provider: new appCheckMod.ReCaptchaEnterpriseProvider(recaptchaKey),
+          isTokenAutoRefreshEnabled: true,
+        });
+      } catch (err) {
+        const code = String((err && err.code) || "");
+        const msg = String((err && err.message) || "");
+        if (!code.includes("already-initialized") && !msg.toLowerCase().includes("already initialized")) {
+          const wrapped = new Error("App Check initialization failed.");
+          wrapped.code = code || "app-check/init-failed";
+          wrapped.cause = err;
+          throw wrapped;
+        }
+      }
     }
 
     this._db = firestoreMod.getFirestore(app);
@@ -2398,8 +2583,8 @@ class FeedbackWidget extends HTMLElement {
     if (this._isSubmitting) return;
 
     const hostAppSlug = (this.getAttribute("app") || "").trim();
-    const widgetFeedbackToggle = this.shadowRoot.querySelector("#widgetFeedbackToggle");
-    const isWidgetFeedback = Boolean(widgetFeedbackToggle && widgetFeedbackToggle.checked);
+    const selectedCategory = this.shadowRoot.querySelector("#category").value;
+    const isWidgetFeedback = selectedCategory === "form-feedback";
     const appSlug = isWidgetFeedback ? "feedback-system" : hostAppSlug;
     const globalBuild =
       typeof window !== "undefined" && window.__APP_BUILD__ !== undefined
@@ -2427,7 +2612,8 @@ class FeedbackWidget extends HTMLElement {
         : globalBuildSha
     || "").trim();
     const buildSha = BUILD_SHA_RE.test(buildShaRaw) ? buildShaRaw : "";
-    const categoryHint = this.shadowRoot.querySelector("#category").value;
+    const categoryHint = isWidgetFeedback ? "polish" : selectedCategory;
+    this._stopVoiceInput();
     const rawText = this.shadowRoot.querySelector("#rawText").value.trim().slice(0, MAX_RAW_TEXT);
     const authorHint = this.shadowRoot.querySelector("#authorHint").value.trim().slice(0, 32);
 
@@ -2484,12 +2670,24 @@ class FeedbackWidget extends HTMLElement {
       });
       this.shadowRoot.querySelector("form").reset();
       this._clearScreenshot();
-      this._updateRoutingTarget();
       this.shadowRoot.querySelector("#charCount").textContent = `0 / ${MAX_RAW_TEXT}`;
       this._showConfirmation(refId);
     } catch (err) {
       console.error("[feedback-widget]", err);
-      this._showToast("Could not submit feedback. Please try again.");
+      const code = String((err && err.code) || "").toLowerCase();
+      const msg = String((err && err.message) || "").toLowerCase();
+      const isAppCheckError =
+        code.startsWith("app-check/") ||
+        code.includes("permission-denied") ||
+        code.includes("unauthenticated") ||
+        msg.includes("app check") ||
+        msg.includes("app-check") ||
+        msg.includes("recaptcha");
+      this._showToast(
+        isAppCheckError
+          ? "Verification failed. Please reload the page and try again."
+          : "Could not submit feedback. Please try again."
+      );
     } finally {
       this._isSubmitting = false;
       submitBtn.disabled = false;
