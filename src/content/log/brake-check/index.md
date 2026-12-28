@@ -1,6 +1,7 @@
 ---
 title: Brake Check — Prototype Implementation
 date: 2026-12-28
+updated: 2026-12-28
 summary: I built a simple prototype game focused on timing and reaction.
 tags: [game, prototype, action, typescript]
 ---
@@ -25,3 +26,13 @@ I chose specific technologies to keep the scope tight and focus on the core inte
 *   **Structure:** The game state management is kept simple, relying on a main game loop that handles updates and rendering sequentially.
 
 [Play Brake Check →](/brake-check)
+
+<details class="changelog">
+<summary>Changelog</summary>
+
+<!-- release-note:site-latest@d21cfb8 -->
+### site-latest (d21cfb8, 2026-12-28)
+- d21cfb8 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- 4b0015e feat: wire cross-project feedback widget and live debug telemetry (brake-check)
+
+</details>
