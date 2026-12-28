@@ -1,7 +1,7 @@
 ---
 title: Clutter Deals
 date: 2026-12-19
-updated: 2026-12-21
+updated: 2026-12-28
 summary: I built a cozy-introspective puzzle prototype combining a daily bargain feed with spatial home organization and mindful letting go.
 tags:
   - prototype
@@ -30,6 +30,15 @@ The application relies on a strict separation between UI rendering and game stat
 
 <details class="changelog">
 <summary>Changelog</summary>
+
+<!-- release-note:site-latest@44c7dd2 -->
+### site-latest (44c7dd2, 2026-12-28)
+- 44c7dd2 feat: wire cross-project feedback widget and live debug telemetry (clutter-deals)
+- 8246770 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- 80d09b8 feat(ios): add bespoke app icon (public/icon.svg)
+- 8b4ce2d chore: add .antigravityignore
+- 156b013 ci: target tier-large self-hosted runner [skip ci]
+
 
 <!-- release-note:site-latest@8246770 -->
 ### site-latest (8246770, 2026-12-21)
