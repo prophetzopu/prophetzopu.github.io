@@ -482,6 +482,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "31a897673d7b2060d6595d9d27e665c903720514",
       "last_synced_at": "2026-12-28T03:18:39.569Z"
+    },
+    {
+      "slug": "dragon-ballsy",
+      "log_slug": "dragon-ballsy",
+      "title": "Dragon Ballsy",
+      "repo": "prophet-zopu/dragon-ballsy",
+      "site_path": "public/dragon-ballsy",
+      "astro_page": "src/pages/dragon-ballsy.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "5a67c2d27130607d98f51ab89139bd5fa7aa2ee1",
+      "last_synced_at": "2026-12-28T03:40:49.198Z"
     }
   ]
 }

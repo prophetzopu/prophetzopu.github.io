@@ -1,0 +1,718 @@
+---
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Dragon Ballsy — Die to Double, Win with Fewer</title>
+  <style is:global>
+    :root {
+      --bg-dark: #090b14;
+      --panel-bg: rgba(13, 17, 30, 0.86);
+      --panel-border: rgba(255, 196, 61, 0.35);
+      --accent-gold: #ffc43d;
+      --accent-orange: #ff6b2b;
+      --accent-cyan: #38e8ff;
+      --accent-red: #ff3b5c;
+      --text-main: #f4f7ff;
+      --text-dim: #9aa7c7;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-dark);
+      color: var(--text-main);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    #game-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #060810;
+    }
+
+    #canvas-wrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Top HUD */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .hud-card {
+      background: var(--panel-bg);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(8px);
+      border-radius: 12px;
+      padding: 8px 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    .player-card {
+      min-width: 215px;
+      max-width: 300px;
+    }
+
+    .stat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    .tier-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      background: rgba(255, 196, 61, 0.18);
+      color: var(--accent-gold);
+      border: 1px solid rgba(255, 196, 61, 0.45);
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 11px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 5px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      transition: width 0.12s ease-out;
+    }
+
+    #hp-fill {
+      background: linear-gradient(90deg, #ff4757, #ff8f3f, #ffd166);
+    }
+
+    #ki-fill {
+      background: linear-gradient(90deg, #0099ff, #38e8ff);
+    }
+
+    .bar-track.thin {
+      height: 6px;
+      margin-top: 4px;
+    }
+
+    .power-readout {
+      margin-top: 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    .power-num {
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--accent-gold);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Center Stage & Boss Bar */
+    .center-hud {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      max-width: 360px;
+      pointer-events: none;
+    }
+
+    .stage-pill {
+      background: var(--panel-bg);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      padding: 4px 14px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #fff;
+      white-space: nowrap;
+    }
+
+    #boss-bar-wrap {
+      width: 100%;
+      background: var(--panel-bg);
+      border: 1px solid rgba(255, 59, 92, 0.45);
+      border-radius: 10px;
+      padding: 6px 10px;
+      display: none;
+    }
+
+    #boss-bar-wrap.visible {
+      display: block;
+    }
+
+    #boss-fill {
+      background: linear-gradient(90deg, #c9184a, #ff4d6d, #ff8fa3);
+    }
+
+    /* Right Score & Actions */
+    .right-hud {
+      align-items: flex-end;
+    }
+
+    .score-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .death-score-box {
+      text-align: right;
+    }
+
+    .death-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+
+    .death-value {
+      font-size: 22px;
+      font-weight: 900;
+      line-height: 1.05;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .death-sub {
+      font-size: 10px;
+      color: var(--accent-cyan);
+      font-weight: 600;
+    }
+
+    .hud-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .icon-btn {
+      background: var(--panel-bg);
+      color: var(--text-main);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s, border-color 0.15s, background 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--accent-gold);
+      background: rgba(255, 196, 61, 0.15);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .icon-btn.zenkai-btn {
+      border-color: rgba(255, 59, 92, 0.55);
+      background: rgba(255, 59, 92, 0.16);
+      color: #ffd6de;
+    }
+
+    .icon-btn.zenkai-btn:hover {
+      background: rgba(255, 59, 92, 0.32);
+      border-color: #ff5c7c;
+    }
+
+    /* Overlays */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(6, 8, 16, 0.78);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 30;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      background: linear-gradient(160deg, rgba(18, 24, 44, 0.96), rgba(10, 13, 25, 0.98));
+      border: 1px solid rgba(255, 196, 61, 0.4);
+      border-radius: 20px;
+      padding: 26px 24px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 40px rgba(255, 140, 40, 0.12);
+      text-align: center;
+    }
+
+    .game-logo {
+      font-size: clamp(32px, 6vw, 48px);
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: -0.02em;
+      line-height: 1;
+      background: linear-gradient(180deg, #fff5c0 0%, #ffc43d 45%, #ff5e1a 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 14px rgba(255, 107, 43, 0.45));
+      margin-bottom: 8px;
+    }
+
+    .tagline {
+      font-size: 14px;
+      color: var(--accent-cyan);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    .rule-box {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 14px 16px;
+      text-align: left;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #dbe4ff;
+      margin-bottom: 16px;
+    }
+
+    .rule-box strong {
+      color: var(--accent-gold);
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .ctrl-item {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .kbd {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #fff;
+      white-space: nowrap;
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 14px 20px;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #160c00;
+      background: linear-gradient(135deg, #ffe066, #ff9f1c, #ff5e1a);
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(255, 115, 29, 0.45);
+      transition: transform 0.12s, filter 0.15s;
+    }
+
+    .primary-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .primary-btn:active {
+      transform: translateY(1px);
+    }
+
+    .secondary-btn {
+      width: 100%;
+      margin-top: 10px;
+      padding: 11px 16px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.07);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .secondary-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .best-badge {
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--text-dim);
+      font-weight: 600;
+    }
+
+    .rank-letter {
+      font-size: 56px;
+      font-weight: 900;
+      font-style: italic;
+      line-height: 1;
+      margin: 6px 0;
+      background: linear-gradient(180deg, #fff, #ffc43d);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .rank-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--accent-cyan);
+      margin-bottom: 6px;
+    }
+
+    .rank-quip {
+      font-size: 13px;
+      color: var(--text-dim);
+      margin-bottom: 16px;
+    }
+
+    .stats-summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .stat-tile {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 10px 6px;
+    }
+
+    .stat-tile .val {
+      font-size: 18px;
+      font-weight: 900;
+      color: #fff;
+    }
+
+    .stat-tile .lbl {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+
+    /* Touch Controls */
+    #touch-controls {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      right: 14px;
+      display: none;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    #touch-controls.active {
+      display: flex;
+    }
+
+    .touch-cluster {
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .touch-actions {
+      display: grid;
+      grid-template-columns: repeat(2, 58px);
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .t-btn {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      background: rgba(14, 18, 34, 0.72);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .t-btn.pressed {
+      background: rgba(255, 196, 61, 0.45);
+      border-color: var(--accent-gold);
+      transform: scale(0.93);
+    }
+
+    .t-btn.atk { border-color: rgba(255, 107, 43, 0.75); }
+    .t-btn.ki { border-color: rgba(56, 232, 255, 0.75); }
+    .t-btn.dash { border-color: rgba(180, 120, 255, 0.75); }
+
+    @media (max-width: 680px) {
+      #hud {
+        padding: 8px;
+        gap: 6px;
+      }
+      .player-card {
+        min-width: 150px;
+        padding: 6px 8px;
+      }
+      .center-hud {
+        max-width: 180px;
+      }
+      .controls-grid {
+        grid-template-columns: 1fr;
+      }
+      .death-value {
+        font-size: 18px;
+      }
+      .icon-btn span.btn-text {
+        display: none;
+      }
+    }
+  </style>
+  <link rel="apple-touch-icon" sizes="180x180" href="/dragon-ballsy/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Dragon Ballsy" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="/dragon-ballsy/manifest.webmanifest" />
+</head>
+<body>
+  <div id="game-shell">
+    <div id="canvas-wrap">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- HUD -->
+      <div id="hud">
+        <div class="hud-group">
+          <div class="hud-card player-card">
+            <div class="stat-row">
+              <span id="tier-badge" class="tier-badge">BASE</span>
+              <span id="hp-text">100 / 100</span>
+            </div>
+            <div class="bar-track"><div id="hp-fill" class="bar-fill"></div></div>
+            <div class="bar-track thin"><div id="ki-fill" class="bar-fill"></div></div>
+            <div class="power-readout">
+              <span>POWER LEVEL</span>
+              <span id="power-num" class="power-num">100 (1×)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="center-hud">
+          <div id="stage-pill" class="stage-pill">STAGE 1 / 5 — ROCKY WASTELAND</div>
+          <div id="boss-bar-wrap">
+            <div class="stat-row">
+              <span id="boss-name" style="color:#ff8fa3;">SCOUT RADISH</span>
+              <span id="boss-pl" style="color:#ffc43d; font-size:11px;">PL 150</span>
+            </div>
+            <div class="bar-track"><div id="boss-fill" class="bar-fill"></div></div>
+          </div>
+        </div>
+
+        <div class="hud-group right-hud">
+          <div class="hud-card score-card">
+            <div class="death-score-box">
+              <div class="death-label">Deaths (Score)</div>
+              <div id="death-count" class="death-value">0</div>
+              <div class="death-sub">Lower is better</div>
+            </div>
+          </div>
+          <div class="hud-actions">
+            <button id="btn-zenkai" class="icon-btn zenkai-btn" title="Trigger instant Zenkai Boost (+1 Death, 2× Power)">
+              ⚡ <span class="btn-text">Zenkai (+1)</span>
+            </button>
+            <button id="btn-touch" class="icon-btn" title="Toggle on-screen touch controls">
+              🎮
+            </button>
+            <button id="btn-mute" class="icon-btn" title="Toggle Sound">
+              🔊
+            </button>
+            <button id="btn-pause" class="icon-btn" title="Pause">
+              ⏸
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- On-screen touch controls -->
+      <div id="touch-controls">
+        <div class="touch-cluster">
+          <button class="t-btn" data-key="left">◀</button>
+          <button class="t-btn" data-key="right">▶</button>
+        </div>
+        <div class="touch-actions">
+          <button class="t-btn" data-key="jump">JUMP</button>
+          <button class="t-btn dash" data-key="dash">DASH</button>
+          <button class="t-btn atk" data-key="attack">HIT</button>
+          <button class="t-btn ki" data-key="ki">KI</button>
+        </div>
+      </div>
+
+      <!-- Title Overlay -->
+      <div id="overlay-title" class="overlay">
+        <div class="modal-card">
+          <div class="game-logo">DRAGON BALLSY</div>
+          <div class="tagline">Die to Double Your Power • Win with Fewer Deaths</div>
+          <div class="rule-box">
+            Every time you fall in battle, a <strong>ZENKAI BOOST</strong> revives you <strong>2× STRONGER</strong> (double HP, double damage, bigger aura).<br /><br />
+            Want a quick power trip? Die a bunch and plow straight through bosses. Feeling <strong>ballsy</strong>? Master the dash and clear all 5 stages with <strong>0 deaths</strong> for the ultimate score!
+          </div>
+          <div class="controls-grid">
+            <div class="ctrl-item"><span>Move</span><span class="kbd">A / D or ← / →</span></div>
+            <div class="ctrl-item"><span>Jump / Double Jump</span><span class="kbd">W / ↑ / Space</span></div>
+            <div class="ctrl-item"><span>Melee Combo</span><span class="kbd">J / Z / Click</span></div>
+            <div class="ctrl-item"><span>Ki Blast / Hold Beam</span><span class="kbd">L / X / R-Click</span></div>
+            <div class="ctrl-item"><span>Flash Dash (i-Frames)</span><span class="kbd">Shift / C</span></div>
+            <div class="ctrl-item"><span>Instant Zenkai (+1💀)</span><span class="kbd">K</span></div>
+          </div>
+          <button id="btn-start" class="primary-btn">Enter the Gauntlet</button>
+          <div id="title-best" class="best-badge">Best Score: —</div>
+        </div>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div id="overlay-pause" class="overlay hidden">
+        <div class="modal-card" style="max-width:380px;">
+          <div class="game-logo" style="font-size:34px;">PAUSED</div>
+          <div class="tagline">Catch your breath, warrior</div>
+          <button id="btn-resume" class="primary-btn">Resume Fight</button>
+          <button id="btn-restart-pause" class="secondary-btn">Restart Run (0 Deaths)</button>
+        </div>
+      </div>
+
+      <!-- Victory Overlay -->
+      <div id="overlay-victory" class="overlay hidden">
+        <div class="modal-card">
+          <div class="tagline" style="margin-bottom:4px;">GAUNTLET CONQUERED</div>
+          <div id="vic-rank" class="rank-letter">S+</div>
+          <div id="vic-title" class="rank-title">LEGENDARY BALLSY</div>
+          <div id="vic-quip" class="rank-quip">Untouchable. Pure skill, zero Zenkai.</div>
+          <div class="stats-summary">
+            <div class="stat-tile">
+              <div id="vic-deaths" class="val">0</div>
+              <div class="lbl">Final Score (Deaths)</div>
+            </div>
+            <div class="stat-tile">
+              <div id="vic-power" class="val">100</div>
+              <div class="lbl">Peak Power</div>
+            </div>
+            <div class="stat-tile">
+              <div id="vic-time" class="val">0:00</div>
+              <div class="lbl">Clear Time</div>
+            </div>
+          </div>
+          <button id="btn-play-again" class="primary-btn">Beat Your Score</button>
+          <div id="vic-best" class="best-badge">All-Time Best: 0 Deaths</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script is:inline src="/dragon-ballsy/bundle.js"></script>
+  <script is:inline type="module" src="https://prophetzopu.github.io/shared/feedback-widget.v1.js"></script>
+  <feedback-widget
+    app="dragon-ballsy"
+    version="1.0.0"
+    data-app-version="1.0.0"
+    data-build-sha="5a67c2d"
+    position="bottom-left"
+    allow-screenshots="true"
+  ></feedback-widget>
+</body>
+</html>

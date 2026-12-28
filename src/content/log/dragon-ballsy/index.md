@@ -1,0 +1,31 @@
+---
+title: Dragon Ballsy — A Prototype
+date: 2026-12-28
+summary: I built Dragon Ballsy, a stealth-action prototype where the core loop involves navigating a level while managing a limited energy resource.
+tags:
+  - stealth
+  - action
+  - prototype
+  - threejs
+---
+
+I built Dragon Ballsy, a prototype focused on a core stealth-action loop. The objective is to navigate a level, avoiding detection while managing a finite energy resource that dictates movement and ability usage.
+
+## Gameplay and Features
+
+The game is built around a small, contained environment where player movement and interaction are the primary mechanics.
+
+*   **Core Loop:** Move, observe, and act within a defined level structure.
+*   **Stealth Mechanic:** Detection is tied to line-of-sight and proximity to guards.
+*   **Resource Management:** A limited energy pool governs actions, forcing tactical decisions about when to engage or hide.
+*   **Live Debug Telemetry:** I integrated a widget to monitor the game state and debug telemetry in real-time during playtesting.
+
+## Technical Choices
+
+I chose specific technologies to handle the 3D rendering and game logic for this prototype.
+
+*   **Rendering:** Used Three.js for handling the 3D scene and rendering the environment.
+*   **Structure:** The application is built using TypeScript for type safety across the game logic.
+*   **Feedback System:** Implemented a cross-project feedback widget to gather immediate player input during testing.
+
+[Play Dragon Ballsy →](/dragon-ballsy)
