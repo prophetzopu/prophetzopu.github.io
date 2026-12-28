@@ -1,6 +1,7 @@
 ---
 title: Deskcraft — Prototype Build
 date: 2026-12-28
+updated: 2026-12-28
 summary: I built Deskcraft, a small prototype focusing on a core loop of interaction and feedback.
 tags: [prototype, tool, site, typescript]
 ---
@@ -25,3 +26,13 @@ I made several specific technical decisions during the build phase:
 *   Focused on modularity, separating the core logic from the presentation layer to facilitate future feature additions.
 
 [Play Deskcraft →](/deskcraft)
+
+<details class="changelog">
+<summary>Changelog</summary>
+
+<!-- release-note:site-latest@eef239f -->
+### site-latest (eef239f, 2026-12-28)
+- eef239f fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- 1d1fd29 feat: wire cross-project feedback widget and live debug telemetry (deskcraft)
+
+</details>
