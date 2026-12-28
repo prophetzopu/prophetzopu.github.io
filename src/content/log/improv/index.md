@@ -1,6 +1,7 @@
 ---
 title: Improv — Feedback Loop Prototype
 date: 2026-12-28
+updated: 2026-12-28
 summary: I built a prototype for a cross-project feedback widget with live debug telemetry.
 tags: [tool, prototype, site, workflow]
 ---
@@ -20,3 +21,13 @@ I built Improv, a prototype designed to handle cross-project feedback and provid
 *   **UI Refinements:** I prioritized fixing mobile UI inconsistencies to ensure the feedback mechanism was usable on different devices.
 
 [Play Improv →](/improv)
+
+<details class="changelog">
+<summary>Changelog</summary>
+
+<!-- release-note:site-latest@a50ebd0 -->
+### site-latest (a50ebd0, 2026-12-28)
+- a50ebd0 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- ca1745d feat: wire cross-project feedback widget and live debug telemetry (improv)
+
+</details>
