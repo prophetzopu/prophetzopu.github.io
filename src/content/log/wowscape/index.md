@@ -1,6 +1,7 @@
 ---
 title: Wowscape — A Stealth Prototype
 date: 2026-12-28
+updated: 2026-12-28
 summary: I built Wowscape, a simple stealth prototype where I had to manage movement and line-of-sight mechanics.
 tags:
   - stealth
@@ -28,3 +29,13 @@ I chose specific technologies to handle the 3D rendering and physics simulation:
 *   **Canvas Integration:** The rendering pipeline was managed through the standard WebGL context provided by Three.js.
 
 [Play Wowscape →](/wowscape)
+
+<details class="changelog">
+<summary>Changelog</summary>
+
+<!-- release-note:site-latest@79f9e5e -->
+### site-latest (79f9e5e, 2026-12-28)
+- 79f9e5e fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- e71e61b feat: wire cross-project feedback widget and live debug telemetry (wowscape)
+
+</details>
