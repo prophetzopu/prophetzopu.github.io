@@ -1,0 +1,22 @@
+---
+title: Free Llm
+date: 2026-12-28
+summary: I built a minimal web application to demonstrate a basic LLM interaction loop.
+tags: [tool, meta, site, prototype]
+---
+
+I built Free Llm, a very basic web interface designed to showcase a simple interaction loop with a large language model. The core purpose is to provide a minimal environment where a user can input a prompt and receive a generated response, focusing purely on the front-end integration and basic state management.
+
+## Features
+
+*   Minimal user interface focused on prompt input and output display.
+*   Basic state management to handle input, loading states, and final responses.
+*   Implementation of a simple feedback mechanism (though the actual backend integration is abstracted for this version).
+
+## Technical Choices
+
+*   I kept the tech stack as lean as possible to focus on the core functionality.
+*   The UI implementation prioritizes responsiveness, even if the feature set is currently small.
+*   I used standard web technologies to ensure broad compatibility for this prototype.
+
+[Play Free Llm →](/free-llm)

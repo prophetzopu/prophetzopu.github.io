@@ -1,0 +1,200 @@
+---
+---
+
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#121620">
+  <title>Free LLM API Atlas — December 2026 Interactive Directory</title>
+  <script is:inline src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script is:inline src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script is:inline src="/free-llm/bundle-1.js"></script>
+  <style is:global>
+    html { font-family: 'Inter', system-ui, sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    pre code { white-space: pre; }
+  </style>
+  <style is:global id="mobile-ergonomic-ui-baseline">
+    :root {
+      --ui-safe-top: env(safe-area-inset-top, 0px);
+      --ui-safe-right: env(safe-area-inset-right, 0px);
+      --ui-safe-bottom: env(safe-area-inset-bottom, 0px);
+      --ui-safe-left: env(safe-area-inset-left, 0px);
+      --ui-surface-base: rgba(18, 22, 32, 0.72);
+      --ui-surface-base-solid: #151924;
+    }
+    html, body { background-color: #121620; }
+    @media (prefers-reduced-transparency: reduce) {
+      * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+      :root { --ui-surface-base: var(--ui-surface-base-solid, #151924); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.08s !important; scroll-behavior: auto !important; }
+    }
+  </style>
+  <link rel="apple-touch-icon" sizes="180x180" href="/free-llm/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Free LLM API Atlas" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="/free-llm/manifest.webmanifest" />
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen antialiased transition-colors duration-150">
+
+  <!-- Sticky Top Bar -->
+  <header class="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-950/90 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="cpu" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">Free LLM API Atlas</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400 truncate">Verified Dec 24, 2026 · Training-opt-in &amp; CI/CD ready</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="openStackBtn" type="button" class="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white transition shadow-sm">
+          <i data-lucide="layers" class="w-4 h-4"></i>
+          <span>Stack Builder</span>
+          <span id="stackCountBadge" class="px-1.5 py-0.5 text-xs font-mono rounded bg-blue-800/80 text-blue-100">4</span>
+        </button>
+        <button id="themeToggleBtn" type="button" aria-label="Toggle color theme" class="p-2 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-900 text-slate-600 dark:text-slate-300 transition">
+          <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+          <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Compact Hero / Quick Stats -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-4">
+        <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Active Free / Trial Platforms</div>
+        <div class="mt-1 flex items-baseline gap-2">
+          <span id="statActive" class="text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400">37</span>
+          <span class="text-xs text-slate-500 dark:text-slate-400">verified live</span>
+        </div>
+      </div>
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-4">
+        <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Peak Opt-In Daily Quota</div>
+        <div class="mt-1 flex items-baseline gap-2">
+          <span class="text-2xl font-bold font-mono text-blue-600 dark:text-blue-400">11M</span>
+          <span class="text-xs text-slate-500 dark:text-slate-400">tokens/day (OpenAI)</span>
+        </div>
+      </div>
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-4">
+        <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Zero-Card Max RPD</div>
+        <div class="mt-1 flex items-baseline gap-2">
+          <span class="text-2xl font-bold font-mono text-teal-600 dark:text-teal-400">4,800</span>
+          <span class="text-xs text-slate-500 dark:text-slate-400">req/day (Kilo)</span>
+        </div>
+      </div>
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-4">
+        <div class="text-xs font-medium text-slate-500 dark:text-slate-400">2026 Graveyard Warnings</div>
+        <div class="mt-1 flex items-baseline gap-2">
+          <span id="statRetired" class="text-2xl font-bold font-mono text-rose-600 dark:text-rose-400">9</span>
+          <span class="text-xs text-slate-500 dark:text-slate-400">retired / paywalled</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Search & Category Controls -->
+    <section class="space-y-3">
+      <div class="flex flex-col md:flex-row gap-3">
+        <!-- Search Input -->
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="searchInput" type="text" placeholder="Search providers, models (e.g. gemini-4, nemotron, deepseek, tavily), endpoints, or limits..." class="w-full pl-10 pr-16 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <div class="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
+            <button id="clearSearchBtn" type="button" class="hidden px-1.5 py-0.5 text-xs rounded bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700">Clear</button>
+            <kbd class="hidden sm:inline-block px-1.5 py-0.5 text-[11px] font-mono rounded border border-slate-300 dark:border-slate-700 text-slate-400">/</kbd>
+          </div>
+        </div>
+
+        <!-- Sort + View Toggle -->
+        <div class="flex items-center gap-2 shrink-0">
+          <select id="sortSelect" aria-label="Sort providers" class="px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="recommended">Sort: Recommended</option>
+            <option value="rpd">Sort: Highest Daily Cap</option>
+            <option value="name">Sort: Name (A–Z)</option>
+          </select>
+
+          <div class="inline-flex rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-1">
+            <button id="viewGridBtn" type="button" aria-label="Grid view" class="px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 bg-blue-600 text-white">
+              <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline">Cards</span>
+            </button>
+            <button id="viewTableBtn" type="button" aria-label="Table view" class="px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+              <i data-lucide="table-2" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline">Table</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Category Tabs -->
+      <div id="categoryTabs" class="flex flex-wrap items-center gap-2" role="tablist"></div>
+
+      <!-- Facet Filter Pills + Results Count -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div id="filterPills" class="flex flex-wrap items-center gap-2"></div>
+        <div class="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+          <span id="resultsCount" class="font-mono">Showing 0 results</span>
+          <button id="resetFiltersBtn" type="button" class="hidden text-blue-600 dark:text-blue-400 hover:underline font-medium">Reset all</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results Container -->
+    <section id="resultsContainer" aria-live="polite"></section>
+
+  </main>
+
+  <!-- Provider Detail Drawer -->
+  <div id="detailBackdrop" class="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-xs hidden" aria-hidden="true"></div>
+  <aside id="detailDrawer" class="fixed top-0 right-0 z-50 h-full w-full max-w-2xl bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl transform translate-x-full transition-transform duration-200 flex flex-col" aria-label="Provider details">
+    <div id="detailContent" class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6"></div>
+  </aside>
+
+  <!-- Stack Builder Modal -->
+  <div id="stackBackdrop" class="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-xs hidden" aria-hidden="true"></div>
+  <aside id="stackModal" class="fixed top-0 right-0 z-50 h-full w-full max-w-2xl bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl transform translate-x-full transition-transform duration-200 flex flex-col" aria-label="LiteLLM Stack Builder">
+    <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+      <div>
+        <h2 class="text-lg font-bold">LiteLLM Failover Stack Builder</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Chain free OpenAI-compatible APIs with <code>num_retries: 0</code> to absorb 429s cleanly.</p>
+      </div>
+      <button id="closeStackBtn" type="button" aria-label="Close Stack Builder" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+    <div id="stackBody" class="flex-1 overflow-y-auto p-5 space-y-5"></div>
+  </aside>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-950 text-sm font-medium shadow-lg flex items-center gap-2">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 dark:text-emerald-600"></i>
+    <span id="toastText">Copied!</span>
+  </div>
+
+<script is:inline src="/free-llm/bundle-2.js"></script>
+<script is:inline type="module" src="https://prophetzopu.github.io/shared/feedback-widget.v1.js"></script>
+<feedback-widget
+  app="free-llm"
+  version="1.0.0"
+  data-app-version="1.0.0"
+  data-build-sha="5eb3ec4"
+  position="bottom-left"
+  allow-screenshots="true"
+></feedback-widget>
+</body>
+</html>
