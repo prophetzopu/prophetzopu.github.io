@@ -1,7 +1,7 @@
 ---
 title: Procrasti
 date: 2026-12-19
-updated: 2026-12-21
+updated: 2026-12-28
 summary: I built a single-page HTML game about putting things off until later.
 tags:
   - game
@@ -28,6 +28,15 @@ The project integrates directly with my static site deployment pipeline, publish
 
 <details class="changelog">
 <summary>Changelog</summary>
+
+<!-- release-note:site-latest@b8fc7bd -->
+### site-latest (b8fc7bd, 2026-12-28)
+- b8fc7bd feat: wire cross-project feedback widget and live debug telemetry (procrasti)
+- c60a493 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- f377c3a feat(ios): add bespoke app icon (public/icon.svg)
+- e01f3c0 chore: add .antigravityignore
+- 75b1788 chore: strip UTF-8 BOM and normalize LF in .gitignore and README
+
 
 <!-- release-note:site-latest@c60a493 -->
 ### site-latest (c60a493, 2026-12-21)
