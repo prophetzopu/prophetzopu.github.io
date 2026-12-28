@@ -1,6 +1,7 @@
 ---
 title: Daily Mood
 date: 2026-12-21
+updated: 2026-12-28
 summary: A straightforward daily mood tracker for logging and reviewing emotional states over time.
 tags:
   - site
@@ -17,3 +18,13 @@ When building the tracker, I focused on a few key priorities:
 * **Responsive Layout:** Works cleanly on both desktop browsers and mobile screens for quick check-ins anywhere.
 
 [Play Daily Mood →](/daily-mood)
+
+<details class="changelog">
+<summary>Changelog</summary>
+
+<!-- release-note:site-latest@3b5dba5 -->
+### site-latest (3b5dba5, 2026-12-28)
+- 3b5dba5 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- 725ea64 feat: wire cross-project feedback widget and live debug telemetry (daily-mood)
+
+</details>
