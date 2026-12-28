@@ -1,6 +1,7 @@
 ---
 title: Wow Forever Calculator
 date: 2026-12-28
+updated: 2026-12-28
 summary: I built a tool to calculate World of Warcraft talent points based on specific criteria.
 tags: [tool, rpg, typescript, site]
 ---
@@ -21,3 +22,12 @@ I built the Wow Forever Calculator. It's a simple web tool designed to help play
 *   The underlying logic handles the complex math involved in WoW talent point progression.
 
 [Play Wow Forever Calculator →](/wow-forever-calculator)
+
+<details class="changelog">
+<summary>Changelog</summary>
+
+<!-- release-note:site-latest@ebe8cdc -->
+### site-latest (ebe8cdc, 2026-12-28)
+- ebe8cdc feat: add cross-project feedback widget with debug state
+
+</details>
