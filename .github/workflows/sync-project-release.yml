@@ -25,7 +25,7 @@ on:
         default: false
 
 concurrency:
-  group: sync-main
+  group: sync-${{ github.event.client_payload.project_slug || inputs.repo || github.run_id }}
   cancel-in-progress: false
 
 permissions:
@@ -71,17 +71,19 @@ jobs:
           RELEASE_TAG: ${{ steps.inputs.outputs.tag }}
         run: |
           set -euo pipefail
-          mkdir -p /tmp/project-release
+          RELEASE_DIR="${{ runner.temp }}/project-release"
+          rm -rf "$RELEASE_DIR"
+          mkdir -p "$RELEASE_DIR"
           gh release download "$RELEASE_TAG" \
             --repo "$SOURCE_REPO" \
             --pattern "dist.tar.gz" \
             --pattern "release-manifest.json" \
-            --dir /tmp/project-release \
+            --dir "$RELEASE_DIR" \
             --clobber
           gh release download "$RELEASE_TAG" \
             --repo "$SOURCE_REPO" \
             --pattern "preview.jpg" \
-            --dir /tmp/project-release \
+            --dir "$RELEASE_DIR" \
             --clobber || true
 
       - name: Sync project assets, Astro page, registry, and log entry
@@ -96,13 +98,14 @@ jobs:
           FORCE_MAJOR_UPDATE: ${{ steps.inputs.outputs.major_update }}
         run: |
           set -euo pipefail
+          RELEASE_DIR="${{ runner.temp }}/project-release"
           PREVIEW_FLAG=()
-          if [ -f /tmp/project-release/preview.jpg ]; then
-            PREVIEW_FLAG=(--preview /tmp/project-release/preview.jpg)
+          if [ -f "$RELEASE_DIR/preview.jpg" ]; then
+            PREVIEW_FLAG=(--preview "$RELEASE_DIR/preview.jpg")
           fi
           node scripts/sync-project-release.mjs \
-            --manifest /tmp/project-release/release-manifest.json \
-            --archive /tmp/project-release/dist.tar.gz \
+            --manifest "$RELEASE_DIR/release-manifest.json" \
+            --archive "$RELEASE_DIR/dist.tar.gz" \
             "${PREVIEW_FLAG[@]}"
 
       - name: Install dependencies & run preflight checks
@@ -125,9 +128,10 @@ jobs:
           FORCE_REPUBLISH: ${{ steps.inputs.outputs.force_republish }}
         run: |
           set -euo pipefail
-          SLUG="$(jq -r '.slug' /tmp/project-release/release-manifest.json)"
-          TAG="$(jq -r '.tag' /tmp/project-release/release-manifest.json)"
-          REPO="$(jq -r '.repo' /tmp/project-release/release-manifest.json)"
+          RELEASE_DIR="${{ runner.temp }}/project-release"
+          SLUG="$(jq -r '.slug' "$RELEASE_DIR/release-manifest.json")"
+          TAG="$(jq -r '.tag' "$RELEASE_DIR/release-manifest.json")"
+          REPO="$(jq -r '.repo' "$RELEASE_DIR/release-manifest.json")"
           TAG_SAFE="${TAG//[^a-zA-Z0-9._-]/-}"
           if [ "$FORCE_REPUBLISH" = "true" ]; then
             BRANCH="chore/release-${SLUG}-${TAG_SAFE}-${GITHUB_RUN_ID}"
@@ -160,12 +164,22 @@ jobs:
 
           if [ "$PREFLIGHT_OK" = "true" ]; then
             git commit "${COMMIT_ARGS[@]}"
-            if git pull --rebase origin main && git push origin main; then
-              echo "Successfully pushed release sync directly to main."
+            PUSHED=false
+            for attempt in 1 2 3 4 5; do
+              if git pull --rebase origin main && git push origin main; then
+                echo "Successfully pushed release sync directly to main (attempt ${attempt})."
+                PUSHED=true
+                break
+              fi
+              echo "Push attempt ${attempt} failed; backing off before retry..."
+              git rebase --abort 2>/dev/null || true
+              sleep $((2 + RANDOM % 5))
+            done
+            if [ "$PUSHED" = "true" ]; then
               exit 0
             fi
 
-            echo "Direct push to main failed; falling back to PR branch ${BRANCH}."
+            echo "Direct push to main failed after 5 attempts; falling back to PR branch ${BRANCH}."
             git rebase --abort 2>/dev/null || true
             git checkout -B "$BRANCH"
             git push -u origin "$BRANCH" --force
