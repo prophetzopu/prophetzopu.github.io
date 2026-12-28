@@ -22,6 +22,16 @@ I built Sports Fluency (originally imported as Sideline IQ) as a self-contained 
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@2c7db94 -->
+### site-latest (2c7db94, 2026-12-28)
+- 2c7db94 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- 9a48936 feat: wire cross-project feedback widget and live debug telemetry (sports-fluency)
+- fd0877f Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- 7a60a9b feat(ios): add bespoke app icon (public/icon.svg)
+- 40325fa chore: add .antigravityignore
+- 51c8d61 chore: strip UTF-8 BOM and normalize LF in .gitignore and README
+
+
 <!-- release-note:site-latest@9a48936 -->
 ### site-latest (9a48936, 2026-12-28)
 - 9a48936 feat: wire cross-project feedback widget and live debug telemetry (sports-fluency)
