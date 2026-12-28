@@ -365,6 +365,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "5afea9c1834f03f56cec7a00d382ffc88a3b28f2",
       "last_synced_at": "2026-12-28T02:12:13.377Z"
+    },
+    {
+      "slug": "1000-mazes",
+      "log_slug": "1000-mazes",
+      "title": "1000 Mazes",
+      "repo": "prophet-zopu/1000-mazes",
+      "site_path": "public/1000-mazes",
+      "astro_page": "src/pages/1000-mazes.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "08c62a1f484b7b7f3c1915d4f726e185ac4cc6a9",
+      "last_synced_at": "2026-12-28T02:33:03.792Z"
     }
   ]
 }

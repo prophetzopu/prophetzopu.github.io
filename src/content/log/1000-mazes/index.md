@@ -1,0 +1,31 @@
+---
+title: 1000 Mazes — Build & Deploy
+date: 2026-12-28
+summary: I built 1000 Mazes, a simple top-down maze exploration game using Phaser and TypeScript.
+tags:
+  - game
+  - phaser
+  - typescript
+  - prototype
+---
+
+I built 1000 Mazes, a simple top-down maze exploration game. The core loop involves navigating procedurally generated mazes to find an exit while avoiding obstacles.
+
+## Gameplay and Features
+
+The game is a straightforward maze runner with a focus on exploration and simple mechanics.
+
+*   **Top-down perspective:** Classic 2D view of the maze environment.
+*   **Procedural Generation:** Mazes are generated dynamically upon starting a new level.
+*   **Player Movement:** Standard WASD or arrow key controls for movement.
+*   **Goal:** Reach the designated exit point within the maze.
+
+## Technical Choices
+
+I chose this stack for its balance of rapid prototyping and manageable complexity for a small project.
+
+*   **Framework:** Phaser was used for handling the game loop, rendering, and physics.
+*   **Language:** TypeScript provided static typing to catch errors during development, which is helpful even for a small prototype.
+*   **Rendering:** The maze structure is drawn directly onto the canvas using tile-based rendering logic within Phaser.
+
+[Play 1000 Mazes →](/1000-mazes)

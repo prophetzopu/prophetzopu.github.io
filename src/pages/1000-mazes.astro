@@ -1,0 +1,294 @@
+---
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Labyrinth 1000 — 1,000 Procedural Mazes</title>
+  <script is:inline src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style is:global>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+    :root {
+      --bg-app: #0b1120;
+      --bg-surface: #111827;
+      --bg-elevated: #1e293b;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      background-color: var(--bg-app);
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.3);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.5);
+    }
+
+    .dpad-btn {
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+    .dpad-btn:active {
+      transform: scale(0.93);
+      background-color: rgba(56, 189, 248, 0.25);
+    }
+  </style>
+  <link rel="apple-touch-icon" sizes="180x180" href="/1000-mazes/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Labyrinth 1000" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="/1000-mazes/manifest.webmanifest" />
+</head>
+<body class="flex flex-col h-full w-full select-none">
+
+  <!-- Top Navigation / HUD Bar -->
+  <header class="shrink-0 bg-slate-900/95 border-b border-slate-800 px-3 sm:px-5 py-2.5 z-20">
+    <div class="max-w-6xl mx-auto flex items-center justify-between gap-2">
+      <!-- Brand & Maze Switcher -->
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+            <svg class="w-5 h-5 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 3h18v18H3z" />
+              <path d="M3 9h6v6h6V9h6" />
+              <path d="M9 3v3" />
+              <path d="M15 21v-3" />
+            </svg>
+          </div>
+          <span class="font-extrabold tracking-tight text-sm sm:text-base hidden md:inline text-white">Labyrinth 1000</span>
+        </div>
+
+        <div class="flex items-center bg-slate-800/90 border border-slate-700/70 rounded-lg p-0.5">
+          <button id="btn-prev" title="Previous Maze" class="p-1.5 rounded-md text-slate-300 hover:text-white hover:bg-slate-700/80 disabled:opacity-35 disabled:pointer-events-none transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <button id="btn-open-levels" class="px-2.5 py-1 text-xs sm:text-sm font-bold text-white hover:bg-slate-700/60 rounded-md transition flex items-center gap-1.5 whitespace-nowrap">
+            <span id="hud-maze-num">Maze #1</span>
+            <span class="text-slate-400 font-medium text-[11px] hidden sm:inline">/ 1000</span>
+            <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <button id="btn-next" title="Next Maze" class="p-1.5 rounded-md text-slate-300 hover:text-white hover:bg-slate-700/80 disabled:opacity-35 disabled:pointer-events-none transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </div>
+
+        <span id="hud-tier-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 whitespace-nowrap">
+          Novice · 9×9
+        </span>
+      </div>
+
+      <!-- Live Stats -->
+      <div class="flex items-center gap-3 sm:gap-5 text-xs sm:text-sm">
+        <div class="flex flex-col items-end sm:flex-row sm:items-center sm:gap-1.5">
+          <span class="text-[10px] sm:text-xs uppercase tracking-wider text-slate-400 font-medium">Time</span>
+          <span id="hud-timer" class="font-mono font-bold text-slate-100 tabular-nums">00:00</span>
+        </div>
+        <div class="flex flex-col items-end sm:flex-row sm:items-center sm:gap-1.5">
+          <span class="text-[10px] sm:text-xs uppercase tracking-wider text-slate-400 font-medium">Steps</span>
+          <span id="hud-steps" class="font-mono font-bold text-slate-100 tabular-nums">0 <span class="text-slate-500 font-normal">/ --</span></span>
+        </div>
+        <div class="hidden lg:flex items-center gap-1.5 bg-slate-800/70 border border-slate-700/60 px-2.5 py-1 rounded-full">
+          <svg class="w-3.5 h-3.5 text-amber-400" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          <span id="hud-solved" class="text-xs font-semibold text-slate-200 tabular-nums">0 / 1000</span>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+        <button id="btn-hint" title="Show Hint (H)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700/80 text-amber-300 text-xs font-semibold flex items-center gap-1.5 transition">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
+          <span class="hidden sm:inline">Hint</span>
+        </button>
+
+        <button id="btn-torch" title="Toggle Fog of War / Torch Mode (F)" class="p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700/80 text-slate-300 text-xs font-semibold flex items-center gap-1.5 transition">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          <span class="hidden md:inline">Torch</span>
+        </button>
+
+        <button id="btn-reset" title="Restart Maze (R)" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700/80 text-slate-300 hover:text-white transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
+
+        <button id="btn-sound" title="Toggle Sound (M)" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700/80 text-slate-300 hover:text-white transition">
+          <svg id="icon-sound-on" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <svg id="icon-sound-off" class="w-4 h-4 hidden text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace: Canvas + Subtle Footer Bar -->
+  <main class="flex-1 min-h-0 flex flex-col items-center justify-center relative p-2 sm:p-4 overflow-hidden">
+    <!-- Canvas Container -->
+    <div id="canvas-wrapper" class="relative w-full h-full max-w-4xl flex items-center justify-center min-h-0">
+      <canvas id="maze-canvas" class="rounded-xl shadow-2xl border border-slate-800/90 bg-slate-950 cursor-pointer"></canvas>
+
+      <!-- Floating Toast -->
+      <div id="toast" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-full bg-slate-900/95 border border-slate-700/90 text-xs font-medium text-slate-100 shadow-lg opacity-0 transition-opacity duration-200 z-10 whitespace-nowrap">
+        Hint revealed
+      </div>
+
+      <!-- Victory Overlay Modal -->
+      <div id="victory-overlay" class="hidden absolute inset-0 z-20 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm rounded-xl p-4">
+        <div class="w-full max-w-sm bg-slate-900 border border-slate-700/80 rounded-2xl p-6 shadow-2xl text-center">
+          <div id="victory-stars" class="flex items-center justify-center gap-2 mb-3">
+            <!-- Stars injected via JS -->
+          </div>
+          <h2 id="victory-title" class="text-xl font-extrabold text-white tracking-tight">Maze #1 Cleared!</h2>
+          <p id="victory-subtitle" class="text-xs text-slate-400 mt-1">Novice Tier · Recursive Backtracker</p>
+
+          <div class="grid grid-cols-3 gap-2 my-5">
+            <div class="bg-slate-800/80 border border-slate-700/60 rounded-xl p-2.5">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Time</div>
+              <div id="victory-time" class="text-sm font-mono font-bold text-white mt-0.5">00:12</div>
+            </div>
+            <div class="bg-slate-800/80 border border-slate-700/60 rounded-xl p-2.5">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Steps</div>
+              <div id="victory-steps" class="text-sm font-mono font-bold text-white mt-0.5">24</div>
+            </div>
+            <div class="bg-slate-800/80 border border-slate-700/60 rounded-xl p-2.5">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Par</div>
+              <div id="victory-par" class="text-sm font-mono font-bold text-emerald-400 mt-0.5">24</div>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <button id="btn-victory-next" class="w-full py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition shadow-lg shadow-emerald-500/20">
+              Next Maze →
+            </button>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btn-victory-replay" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs transition">
+                Replay
+              </button>
+              <button id="btn-victory-random" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs transition">
+                Random Unsolved
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Bottom Control Strip (Desktop Tips / Mobile D-Pad + Secondary Toggles) -->
+  <footer class="shrink-0 bg-slate-900/90 border-t border-slate-800/90 px-3 sm:px-5 py-2 z-10">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <!-- Mobile D-pad (visible on small screens or when toggled) -->
+      <div id="mobile-dpad" class="flex sm:hidden items-center justify-center gap-2 py-0.5">
+        <button data-dir="left" class="dpad-btn w-12 h-10 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-200">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <div class="flex flex-col gap-1.5">
+          <button data-dir="up" class="dpad-btn w-12 h-9 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-200">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m18 15-6-6-6 6"/></svg>
+          </button>
+          <button data-dir="down" class="dpad-btn w-12 h-9 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-200">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+        </div>
+        <button data-dir="right" class="dpad-btn w-12 h-10 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-200">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+      </div>
+
+      <!-- Info & Shortcuts -->
+      <div class="hidden sm:flex items-center gap-3 text-xs text-slate-400">
+        <span id="footer-algo" class="font-medium text-slate-300">Algorithm: Recursive Backtracker</span>
+        <span class="text-slate-700">•</span>
+        <span>Move: <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300 font-mono text-[10px]">WASD</kbd> / <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300 font-mono text-[10px]">Arrows</kbd> or Click/Swipe</span>
+      </div>
+
+      <!-- Utility Toggles -->
+      <div class="flex items-center gap-2 text-xs">
+        <button id="btn-trail" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700/80 text-sky-300 font-medium transition">
+          Trail: On
+        </button>
+        <button id="btn-solution" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700/80 text-slate-300 font-medium transition">
+          Show Path
+        </button>
+        <button id="btn-random" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700/80 text-slate-200 font-medium transition">
+          Random Maze
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 1,000-Maze Selector Modal -->
+  <div id="levels-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="w-full max-w-3xl max-h-[88vh] bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3 shrink-0">
+        <div>
+          <h2 class="text-lg font-extrabold text-white tracking-tight">1,000 Mazes Library</h2>
+          <p id="modal-progress-text" class="text-xs text-slate-400 mt-0.5">0 of 1,000 mazes completed · 0 stars earned</p>
+        </div>
+        <button id="btn-close-levels" class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Tier Tabs & Jump Control -->
+      <div class="px-5 py-3 bg-slate-900/60 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div id="tier-tabs" class="flex flex-wrap items-center gap-1.5">
+          <!-- Tier buttons populated by JS -->
+        </div>
+
+        <form id="jump-form" class="flex items-center gap-1.5">
+          <input id="jump-input" type="number" min="1" max="1000" placeholder="1–1000" class="w-24 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400" />
+          <button type="submit" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition">
+            Go
+          </button>
+        </form>
+      </div>
+
+      <!-- Filter Strip -->
+      <div class="px-5 py-2 bg-slate-950/40 border-b border-slate-800/60 flex items-center justify-between gap-2 text-xs shrink-0">
+        <div class="flex items-center gap-1.5">
+          <button data-filter="all" class="filter-btn px-2.5 py-1 rounded-md font-semibold bg-slate-800 text-white">All</button>
+          <button data-filter="unsolved" class="filter-btn px-2.5 py-1 rounded-md font-semibold text-slate-400 hover:text-white">Unsolved</button>
+          <button data-filter="solved" class="filter-btn px-2.5 py-1 rounded-md font-semibold text-slate-400 hover:text-white">Solved</button>
+        </div>
+        <span id="tier-desc" class="text-slate-400 hidden sm:inline">Novice: 9×9 to 15×15</span>
+      </div>
+
+      <!-- Maze Grid -->
+      <div id="levels-grid" class="flex-1 overflow-y-auto custom-scroll p-4 grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-2 content-start">
+        <!-- Level cells injected via JS -->
+      </div>
+    </div>
+  </div>
+
+  <script is:inline src="/1000-mazes/bundle.js"></script>
+</body>
+</html>
