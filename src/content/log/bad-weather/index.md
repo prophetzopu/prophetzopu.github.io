@@ -1,7 +1,7 @@
 ---
 title: Bad Weather — Build & Deploy
 date: 2026-12-10
-updated: 2026-12-21
+updated: 2026-12-28
 summary: A 3D storm-god sandbox where you pilot a storm cloud, chain elemental weather powers, and wreck (or defend) a tiny city.
 tags:
   - game
@@ -24,6 +24,18 @@ The fun bit is the elemental combo system: rain sets up chain lightning, fire pl
 
 <details class="changelog">
 <summary>Changelog</summary>
+
+<!-- release-note:site-latest@0aa9159 -->
+### site-latest (0aa9159, 2026-12-28)
+- 0aa9159 fix(mobile-ui): remediate mobile-ergonomic-ui audit violations
+- a5550d0 feat: wire cross-project feedback widget and live debug telemetry (bad-weather)
+- 8248308 ci: target tier-small self-hosted runner [skip ci]
+- c721988 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- d940e28 feat(ios): add bespoke app icon (public/icon.svg)
+- 846e610 chore: add .antigravityignore
+- 51da2a3 ci: target tier-large self-hosted runner [skip ci]
+- 36321a3 build: bundle and minify JS with esbuild for CI obfuscation
+
 
 <!-- release-note:site-latest@c721988 -->
 ### site-latest (c721988, 2026-12-21)

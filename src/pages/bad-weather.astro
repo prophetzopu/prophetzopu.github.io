@@ -9,7 +9,6 @@
   <meta name="theme-color" content="#121620" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="release-pipeline-check" content="2026-12-19" />
   <title>BAD WEATHER — 3D Storm Rampage &amp; Defense</title>
   <link rel="stylesheet" href="/bad-weather/styles.css" />
@@ -22,6 +21,7 @@
   </script>
   <link rel="apple-touch-icon" sizes="180x180" href="/bad-weather/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Bad Weather" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="/bad-weather/manifest.webmanifest" />
 </head>
 <body>
@@ -213,5 +213,14 @@
   </section>
 
   <script is:inline type="module" src="/bad-weather/bundle.js"></script>
+  <script is:inline type="module" src="https://prophetzopu.github.io/shared/feedback-widget.v1.js"></script>
+  <feedback-widget
+    app="bad-weather"
+    version="1.0.1"
+    data-app-version="1.0.1"
+    data-build-sha="0aa9159"
+    position="bottom-left"
+    allow-screenshots="true"
+  ></feedback-widget>
 </body>
 </html>
