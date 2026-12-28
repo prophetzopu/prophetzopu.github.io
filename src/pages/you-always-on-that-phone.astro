@@ -1,0 +1,828 @@
+---
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>You Always On That Phone</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <style is:global>
+    :root {
+      --bg: #0f131c;
+      --panel: rgba(18, 22, 32, 0.88);
+      --panel-border: rgba(255, 255, 255, 0.12);
+      --accent: #38bdf8;
+      --accent-2: #f97316;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --gold: #facc15;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overscroll-behavior: none;
+      touch-action: none;
+    }
+
+    #game-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #0f131c;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Top HUD */
+    #hud-top {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: max(10px, env(safe-area-inset-top)) 14px 10px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    .hud-pill {
+      background: var(--panel);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 7px 12px;
+      display: flex;
+      flex-direction: column;
+      min-width: 82px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .hud-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      line-height: 1.1;
+    }
+
+    .hud-value {
+      font-size: 19px;
+      font-weight: 900;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-value.gold { color: var(--gold); }
+    .hud-value.danger { color: #fb7185; }
+    .hud-value.success { color: #4ade80; }
+
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--panel-border);
+      background: var(--panel);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: var(--text);
+      font-size: 18px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+    }
+
+    .icon-btn:hover { background: rgba(30, 41, 59, 0.95); }
+    .icon-btn:active { transform: scale(0.94); }
+
+    /* Focus Bar */
+    #focus-bar-wrap {
+      position: absolute;
+      top: max(68px, calc(env(safe-area-inset-top) + 60px));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(260px, 56vw);
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 999px;
+      padding: 4px 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 20;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    #focus-bar-wrap.visible { opacity: 1; }
+
+    .focus-track {
+      flex: 1;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+
+    #focus-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #facc15);
+      transition: width 0.08s linear;
+    }
+
+    #focus-label {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--gold);
+      white-space: nowrap;
+    }
+
+    /* Friend Speech Bubble */
+    #friend-bubble {
+      position: absolute;
+      top: max(100px, calc(env(safe-area-inset-top) + 92px));
+      left: 50%;
+      transform: translateX(-50%) scale(0.92);
+      max-width: min(320px, 84vw);
+      background: rgba(255, 255, 255, 0.96);
+      color: #0f172a;
+      border-radius: 16px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 800;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+      z-index: 22;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      text-align: center;
+    }
+
+    #friend-bubble.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    /* Interactive Phone Overlay (synchronized with lookDown) */
+    #phone-dock {
+      position: absolute;
+      left: 50%;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      width: min(292px, 68vw);
+      transform: translate(-50%, 130%);
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.14s ease;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 25;
+    }
+
+    #phone-dock.active {
+      pointer-events: auto;
+      opacity: 1;
+    }
+
+    .phone-frame {
+      background: linear-gradient(180deg, #1e293b 0%, #0b1120 100%);
+      border: 3px solid #475569;
+      border-radius: 26px;
+      padding: 10px 11px 12px;
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+    }
+
+    .phone-notch {
+      width: 64px;
+      height: 6px;
+      border-radius: 999px;
+      background: #020617;
+      margin: 0 auto 8px;
+    }
+
+    .phone-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .phone-sender {
+      font-weight: 800;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sender-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+    }
+
+    .phone-msg {
+      background: #334155;
+      color: #f8fafc;
+      border-radius: 14px 14px 14px 4px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.3;
+      margin-bottom: 8px;
+    }
+
+    .phone-reply-box {
+      background: #0f172a;
+      border: 1.5px solid #38bdf8;
+      border-radius: 12px;
+      padding: 7px 10px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .phone-reply-box.error {
+      border-color: #ef4444;
+      animation: shake 0.22s ease;
+    }
+
+    .phone-reply-letters {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .reply-char {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      height: 26px;
+      padding: 0 5px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      background: rgba(148, 163, 184, 0.16);
+      color: #94a3b8;
+    }
+
+    .reply-char.typed {
+      background: #22c55e;
+      color: #052e16;
+    }
+
+    .reply-char.next {
+      background: rgba(56, 189, 248, 0.28);
+      color: #e0f2fe;
+      border: 1px solid #38bdf8;
+    }
+
+    .phone-hint {
+      font-size: 10px;
+      font-weight: 700;
+      color: #38bdf8;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+    }
+
+    .phone-keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .phone-key {
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 17px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .phone-key:hover { background: #334155; }
+    .phone-key:active { transform: scale(0.92); background: #38bdf8; color: #0f172a; }
+    .phone-key.highlight {
+      border-color: rgba(56, 189, 248, 0.85);
+      background: rgba(56, 189, 248, 0.22);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    /* Bottom Touch Controls (Thumb-Ergonomic Left/Right + Focus) */
+    #touch-controls {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      padding: 0 14px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 24;
+    }
+
+    .steer-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .touch-btn {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #f8fafc;
+      font-size: 24px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      transition: transform 0.08s ease, background 0.12s ease;
+    }
+
+    .touch-btn:active, .touch-btn.pressed {
+      transform: scale(0.92);
+      background: rgba(56, 189, 248, 0.45);
+      border-color: #38bdf8;
+    }
+
+    .focus-btn {
+      width: 58px;
+      height: 48px;
+      border-radius: 14px;
+      border: 1px solid rgba(250, 204, 21, 0.4);
+      background: rgba(250, 204, 21, 0.16);
+      color: #facc15;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0.45;
+      transition: transform 0.1s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .focus-btn.ready {
+      opacity: 1;
+      background: linear-gradient(135deg, #facc15, #f97316);
+      color: #0f172a;
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.55);
+    }
+
+    .focus-btn.ready:active { transform: scale(0.94); }
+
+    /* Overlays (Start, Pause, Game Over) */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 13, 22, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+    }
+
+    .overlay.hidden { display: none; }
+
+    .card {
+      width: min(480px, 100%);
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: rgba(18, 22, 32, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 24px;
+      padding: 22px 20px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #7dd3fc;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(24px, 5vw, 32px);
+      font-weight: 900;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #ffffff 0%, #38bdf8 55%, #facc15 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      margin: 0 0 16px;
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 12px 0 8px;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .mode-btn {
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
+      background: rgba(30, 41, 59, 0.6);
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+    }
+
+    .mode-btn:hover { background: rgba(30, 41, 59, 0.95); }
+    .mode-btn.selected {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.16);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+    }
+
+    .mode-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 3px;
+    }
+
+    .mode-desc {
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+
+    .toggle-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .seg-btn {
+      flex: 1;
+      padding: 9px 10px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
+      background: rgba(30, 41, 59, 0.6);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn.selected {
+      border-color: #facc15;
+      background: rgba(250, 204, 21, 0.16);
+      color: #fef08a;
+    }
+
+    .controls-strip {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12px;
+      color: #cbd5e1;
+      line-height: 1.5;
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      font-size: 11px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .primary-btn {
+      width: 100%;
+      margin-top: 16px;
+      padding: 14px 18px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      box-shadow: 0 10px 26px rgba(37, 99, 235, 0.45);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .primary-btn:hover { filter: brightness(1.08); }
+    .primary-btn:active { transform: scale(0.98); }
+
+    .secondary-btn {
+      width: 100%;
+      margin-top: 8px;
+      padding: 11px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(30, 41, 59, 0.7);
+      color: #e2e8f0;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 14px 0;
+    }
+
+    .stat-box {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .stat-box .hud-value { font-size: 20px; margin-top: 2px; }
+
+    @media (max-width: 480px) {
+      .hud-pill { padding: 5px 9px; min-width: 68px; }
+      .hud-value { font-size: 16px; }
+      .touch-btn { width: 52px; height: 52px; font-size: 20px; }
+      .focus-btn { width: 52px; height: 44px; font-size: 10px; }
+      #phone-dock { width: min(252px, 62vw); }
+      .phone-key { height: 40px; font-size: 15px; }
+    }
+  </style>
+  <link rel="apple-touch-icon" sizes="180x180" href="/you-always-on-that-phone/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="You Always" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="/you-always-on-that-phone/manifest.webmanifest" />
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Top HUD -->
+    <div id="hud-top">
+      <div class="hud-group">
+        <div class="hud-pill">
+          <span class="hud-label" id="score-label">Safety Pts</span>
+          <span class="hud-value gold" id="hud-score">0</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label" id="secondary-label">Integrity</span>
+          <span class="hud-value success" id="hud-secondary">♥♥♥</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">Texts</span>
+          <span class="hud-value" id="hud-texts">0</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <button class="icon-btn" id="btn-mute" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        <button class="icon-btn" id="btn-pause" title="Pause / Settings" aria-label="Pause">⏸</button>
+      </div>
+    </div>
+
+    <!-- Focus Boost Bar -->
+    <div id="focus-bar-wrap">
+      <span id="focus-label">FOCUS</span>
+      <div class="focus-track"><div id="focus-fill"></div></div>
+    </div>
+
+    <!-- Backseat Friend Bubble -->
+    <div id="friend-bubble"></div>
+
+    <!-- Interactive Smartphone Overlay -->
+    <div id="phone-dock">
+      <div class="phone-frame">
+        <div class="phone-notch"></div>
+        <div class="phone-header">
+          <span class="phone-sender"><span class="sender-dot"></span><span id="phone-sender-name">Mom</span></span>
+          <span id="phone-timer">NOW</span>
+        </div>
+        <div class="phone-msg" id="phone-msg-text">where r u??</div>
+        <div class="phone-reply-box" id="phone-reply-box">
+          <div class="phone-reply-letters" id="phone-reply-letters"></div>
+          <span class="phone-hint">TYPE / TAP</span>
+        </div>
+        <div class="phone-keypad" id="phone-keypad"></div>
+      </div>
+    </div>
+
+    <!-- Touch / On-screen Steering & Focus -->
+    <div id="touch-controls">
+      <div class="steer-col">
+        <button class="focus-btn" id="btn-focus" title="Focus Boost (Space)">FOCUS</button>
+        <button class="touch-btn" id="btn-left" aria-label="Steer Left">◀</button>
+      </div>
+      <div class="steer-col">
+        <button class="touch-btn" id="btn-right" aria-label="Steer Right">▶</button>
+      </div>
+    </div>
+
+    <!-- Start Menu Overlay -->
+    <div class="overlay" id="overlay-start">
+      <div class="card">
+        <span class="badge">1st-Person Distracted Arcade</span>
+        <h1>You Always On That Phone</h1>
+        <p class="subtitle">
+          Texts keep pulling your eyes down to your phone. Reply fast to snap your gaze back to the road before you wreck—or lean into chaos in Reckless Mode!
+        </p>
+
+        <div class="section-label">Choose Mode</div>
+        <div class="mode-grid" id="mode-grid">
+          <button class="mode-btn selected" data-mode="safety">
+            <div class="mode-title">🚗 Safety Drive</div>
+            <div class="mode-desc">Dodge traffic &amp; cops, reply fast, stack Safety Points.</div>
+          </button>
+          <button class="mode-btn" data-mode="reckless">
+            <div class="mode-title">💥 Reckless Mode</div>
+            <div class="mode-desc">45s mayhem! Chain crazy pileups for max Crash Modifier.</div>
+          </button>
+          <button class="mode-btn" data-mode="uk">
+            <div class="mode-title">🇬🇧 Left-Side Mode</div>
+            <div class="mode-desc">Drive on the left! Wheel on right, phone in left hand.</div>
+          </button>
+          <button class="mode-btn" data-mode="bike">
+            <div class="mode-title">🚲 Bike Mode</div>
+            <div class="mode-desc">Handlebars on a busy park path—dodge joggers &amp; dogs!</div>
+          </button>
+        </div>
+
+        <div class="section-label">Ride With</div>
+        <div class="toggle-row" id="crew-toggle">
+          <button class="seg-btn selected" data-crew="friends">👯 With Friends (Backseat Chaos)</button>
+          <button class="seg-btn" data-crew="solo">🎧 Driving Solo</button>
+        </div>
+
+        <div class="controls-strip">
+          <strong>Controls:</strong> Steer with <span class="kbd">←</span> <span class="kbd">→</span> (or touch arrows) · Reply by typing <span class="kbd">A–Z</span> or tapping the phone keys · Slap the phone away with <span class="kbd">Space</span> (Focus Boost).
+        </div>
+
+        <button class="primary-btn" id="btn-start">Hit the Road</button>
+      </div>
+    </div>
+
+    <!-- Pause / Settings Overlay -->
+    <div class="overlay hidden" id="overlay-pause">
+      <div class="card">
+        <span class="badge">Paused</span>
+        <h1>Eyes Off The Road?</h1>
+        <p class="subtitle">Take a breather or tweak your frame-rate cap.</p>
+
+        <div class="section-label">Frame Rate Cap</div>
+        <div class="toggle-row" id="fps-toggle">
+          <button class="seg-btn selected" data-fps="0">Auto</button>
+          <button class="seg-btn" data-fps="60">60 FPS</button>
+          <button class="seg-btn" data-fps="30">30 FPS</button>
+        </div>
+
+        <button class="primary-btn" id="btn-resume">Resume</button>
+        <button class="secondary-btn" id="btn-restart-pause">Restart Run</button>
+        <button class="secondary-btn" id="btn-menu-pause">Change Mode</button>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div class="overlay hidden" id="overlay-gameover">
+      <div class="card">
+        <span class="badge" id="go-badge">Run Complete</span>
+        <h1 id="go-title">WRECKED!</h1>
+        <p class="subtitle" id="go-subtitle">Your friends are never letting you drive again.</p>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="hud-label" id="go-score-label">Final Score</span>
+            <div class="hud-value gold" id="go-score">0</div>
+          </div>
+          <div class="stat-box">
+            <span class="hud-label">Best Score</span>
+            <div class="hud-value success" id="go-best">0</div>
+          </div>
+          <div class="stat-box">
+            <span class="hud-label">Texts Replied</span>
+            <div class="hud-value" id="go-texts">0</div>
+          </div>
+          <div class="stat-box">
+            <span class="hud-label" id="go-extra-label">Close Calls</span>
+            <div class="hud-value danger" id="go-extra">0</div>
+          </div>
+        </div>
+
+        <button class="primary-btn" id="btn-retry">Drive Again</button>
+        <button class="secondary-btn" id="btn-menu-go">Change Mode</button>
+      </div>
+    </div>
+  </div>
+
+  <script is:inline src="/you-always-on-that-phone/bundle.js"></script>
+</body>
+</html>

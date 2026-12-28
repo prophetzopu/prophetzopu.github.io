@@ -378,6 +378,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "08c62a1f484b7b7f3c1915d4f726e185ac4cc6a9",
       "last_synced_at": "2026-12-28T02:33:03.792Z"
+    },
+    {
+      "slug": "you-always-on-that-phone",
+      "log_slug": "you-always-on-that-phone",
+      "title": "You Always On That Phone",
+      "repo": "prophet-zopu/you-always-on-that-phone",
+      "site_path": "public/you-always-on-that-phone",
+      "astro_page": "src/pages/you-always-on-that-phone.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "15d69532b729f9d293e3163bbe45e5ed39182b06",
+      "last_synced_at": "2026-12-28T02:33:58.762Z"
     }
   ]
 }
