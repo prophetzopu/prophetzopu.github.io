@@ -6,6 +6,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#121620">
   <title>You Always On That Phone</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -658,6 +659,24 @@
       .phone-key { height: 40px; font-size: 15px; }
     }
   </style>
+  <style is:global id="mobile-ergonomic-ui-baseline">
+    :root {
+      --ui-safe-top: env(safe-area-inset-top, 0px);
+      --ui-safe-right: env(safe-area-inset-right, 0px);
+      --ui-safe-bottom: env(safe-area-inset-bottom, 0px);
+      --ui-safe-left: env(safe-area-inset-left, 0px);
+      --ui-surface-base: rgba(18, 22, 32, 0.72);
+      --ui-surface-base-solid: #151924;
+    }
+    html, body { background-color: #121620; }
+    @media (prefers-reduced-transparency: reduce) {
+      * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+      :root { --ui-surface-base: var(--ui-surface-base-solid, #151924); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.08s !important; scroll-behavior: auto !important; }
+    }
+  </style>
   <link rel="apple-touch-icon" sizes="180x180" href="/you-always-on-that-phone/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="You Always" />
@@ -824,5 +843,14 @@
   </div>
 
   <script is:inline src="/you-always-on-that-phone/bundle.js"></script>
+  <script is:inline type="module" src="https://prophetzopu.github.io/shared/feedback-widget.v1.js"></script>
+  <feedback-widget
+    app="you-always-on-that-phone"
+    version="1.0.0"
+    data-app-version="1.0.0"
+    data-build-sha="bd0bb66ef400e26cadd2fac419a0b158690f7f15"
+    position="bottom-right"
+    allow-screenshots="true"
+  ></feedback-widget>
 </body>
 </html>

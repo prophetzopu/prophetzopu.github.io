@@ -1,6 +1,7 @@
 ---
 title: You Always On That Phone
 date: 2026-12-28
+updated: 2026-12-28
 summary: I built a simple, narrative-driven game where the core loop involves managing a character's attention while navigating a chaotic phone interface.
 tags:
   - prototype
@@ -29,3 +30,13 @@ I chose certain technologies to facilitate rapid prototyping of a highly interac
 *   **Interactivity:** Input handling was tuned to feel immediate, mimicking the tactile response of interacting with a physical touchscreen.
 
 [Play You Always On That Phone →](/you-always-on-that-phone)
+
+<details class="changelog">
+<summary>Changelog</summary>
+
+<!-- release-note:site-latest@bd0bb66 -->
+### site-latest (bd0bb66, 2026-12-28)
+- bd0bb66 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- ed76b00 feat: wire cross-project feedback widget and live debug telemetry (you-always-on-that-phone)
+
+</details>
