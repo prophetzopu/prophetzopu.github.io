@@ -1,0 +1,731 @@
+---
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#121620">
+  <title>DELVE & CLIMB: Dungeon Conquest</title>
+  <style is:global>
+    /* =========================================================
+       DESIGN TOKENS & RESET
+       ========================================================= */
+    :root {
+      --bg-outer: #07080d;
+      --bg-frame: #0f111a;
+      --bg-panel: #161926;
+      --bg-card: #1e2235;
+      --bg-card-hover: #252b42;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-gold: rgba(245, 197, 66, 0.45);
+      --text-main: #f3f5fc;
+      --text-muted: #98a2c3;
+      --gold: #f5c542;
+      --gold-dark: #c9921a;
+      --gem: #38e8ff;
+      --gem-dark: #0ea5c6;
+      --xp: #c084fc;
+      --danger: #f43f5e;
+      --success: #22c55e;
+      --font-main: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 20%, #1a152e 0%, var(--bg-outer) 75%);
+      font-family: var(--font-main);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* =========================================================
+       MOBILE-FIRST APP FRAME
+       ========================================================= */
+    #app-frame {
+      width: 100%;
+      max-width: 460px;
+      height: 100dvh;
+      height: 100dvh;
+      background: var(--bg-frame);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255,255,255,0.06);
+    }
+
+    @media (min-width: 500px) {
+      #app-frame {
+        height: 96vh;
+        max-height: 900px;
+        border-radius: 24px;
+      }
+    }
+
+    /* =========================================================
+       TOP HUD BAR
+       ========================================================= */
+    #hud {
+      background: linear-gradient(180deg, rgba(15,17,26,0.96) 0%, rgba(15,17,26,0.85) 100%);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 8px 12px;
+      z-index: 20;
+      flex-shrink: 0;
+    }
+
+    .hud-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .hud-row + .hud-row {
+      margin-top: 6px;
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 4px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+    }
+
+    .stat-pill.gold { color: var(--gold); border-color: rgba(245,197,66,0.28); }
+    .stat-pill.gem { color: var(--gem); border-color: rgba(56,232,255,0.28); }
+    .stat-pill.xp { color: var(--xp); border-color: rgba(192,132,252,0.28); }
+    .stat-pill.rate { color: #86efac; font-size: 11px; padding: 3px 7px; }
+
+    .rank-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    .zone-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+      text-align: center;
+    }
+
+    .icon-btn {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      border-radius: 10px;
+      width: 30px;
+      height: 30px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 14px;
+      transition: transform 0.1s, background 0.15s;
+    }
+    .icon-btn:active { transform: scale(0.9); }
+
+    /* =========================================================
+       INTERACTIVE DUNGEON CANVAS AREA (~44% HEIGHT)
+       ========================================================= */
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      height: 43%;
+      min-height: 220px;
+      flex-shrink: 0;
+      background: #0b0c14;
+      overflow: hidden;
+      border-bottom: 2px solid rgba(245, 197, 66, 0.25);
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    #dungeon-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #canvas-hint {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(10, 12, 20, 0.72);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: rgba(255,255,255,0.8);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      pointer-events: none;
+      transition: opacity 0.4s;
+      white-space: nowrap;
+    }
+
+    /* =========================================================
+       BOTTOM TABBED PANEL
+       ========================================================= */
+    #bottom-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-panel);
+      overflow: hidden;
+    }
+
+    #tab-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255,255,255,0.15) transparent;
+    }
+
+    .tab-pane { display: none; flex-direction: column; gap: 10px; }
+    .tab-pane.active { display: flex; }
+
+    /* Bottom Navigation Bar */
+    #tab-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: #10121d;
+      border-top: 1px solid var(--border-subtle);
+      padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      color: var(--text-muted);
+      padding: 7px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn .tab-icon { font-size: 17px; line-height: 1; }
+
+    .tab-btn.active {
+      background: rgba(245, 197, 66, 0.14);
+      border-color: rgba(245, 197, 66, 0.4);
+      color: var(--gold);
+    }
+
+    .tab-btn:active { transform: scale(0.94); }
+
+    .badge-dot {
+      position: absolute;
+      top: 4px;
+      right: 12px;
+      width: 8px;
+      height: 8px;
+      background: var(--danger);
+      border-radius: 50%;
+      box-shadow: 0 0 8px var(--danger);
+      display: none;
+    }
+    .badge-dot.show { display: block; }
+
+    /* =========================================================
+       CARDS & BUTTONS
+       ========================================================= */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card.featured {
+      background: linear-gradient(135deg, #25213d 0%, #1b1f33 100%);
+      border-color: var(--border-gold);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    .card-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+
+    .lvl-tag {
+      font-size: 10px;
+      font-weight: 800;
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .stat-compare {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 11px;
+      margin-top: 4px;
+    }
+
+    .stat-chip {
+      background: rgba(0,0,0,0.28);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 6px;
+      padding: 2px 6px;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+    .stat-chip .arrow { color: var(--success); font-weight: 800; }
+
+    /* Tactile Arcade Buttons */
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-family: var(--font-main);
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-width: 96px;
+      transition: transform 0.08s, filter 0.15s, opacity 0.15s;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.35);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 rgba(0,0,0,0.35);
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      filter: grayscale(0.4);
+    }
+
+    .btn-gold {
+      background: linear-gradient(180deg, #fcd34d 0%, #d97706 100%);
+      color: #1c1202;
+    }
+
+    .btn-gem {
+      background: linear-gradient(180deg, #67e8f9 0%, #0284c7 100%);
+      color: #041b29;
+    }
+
+    .btn-xp {
+      background: linear-gradient(180deg, #d8b4fe 0%, #9333ea 100%);
+      color: #1c0530;
+    }
+
+    .btn-ad {
+      background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+      color: #052e16;
+    }
+
+    .btn-ghost {
+      background: rgba(255,255,255,0.08);
+      color: var(--text-main);
+      border: 1px solid var(--border-subtle);
+      box-shadow: none;
+    }
+
+    .btn-danger {
+      background: rgba(244, 63, 94, 0.15);
+      color: #fda4af;
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      box-shadow: none;
+    }
+
+    .btn-full { width: 100%; flex-direction: row; gap: 8px; padding: 12px; font-size: 13.5px; }
+
+    /* =========================================================
+       LADDER & PROGRESS BARS
+       ========================================================= */
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(0,0,0,0.45);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold), #fb923c);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .leaderboard-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .lb-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(0,0,0,0.22);
+      border: 1px solid rgba(255,255,255,0.05);
+      font-size: 12px;
+    }
+
+    .lb-row.player {
+      background: rgba(245, 197, 66, 0.14);
+      border-color: rgba(245, 197, 66, 0.5);
+      font-weight: 800;
+    }
+
+    .lb-pos { width: 28px; font-weight: 800; color: var(--text-muted); }
+    .lb-name { flex: 1; display: flex; align-items: center; gap: 6px; }
+    .lb-mmr { font-weight: 700; color: var(--gold); }
+
+    .rank-reward-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border-subtle);
+      font-size: 12px;
+    }
+
+    /* =========================================================
+       MODALS & SIMULATED AD OVERLAY
+       ========================================================= */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(5, 6, 12, 0.82);
+      -webkit-backdrop-filter: blur(5px);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open { display: flex; animation: fadeIn 0.18s ease; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 360px;
+      background: linear-gradient(180deg, #22263d 0%, #151828 100%);
+      border: 1px solid var(--border-gold);
+      border-radius: 20px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.7);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-icon { font-size: 46px; line-height: 1; }
+    .modal-title { font-size: 19px; font-weight: 900; color: var(--gold); }
+    .modal-desc { font-size: 13px; color: var(--text-muted); line-height: 1.45; }
+
+    .reward-showcase {
+      background: rgba(0,0,0,0.35);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 20px;
+      font-weight: 900;
+      color: #fff;
+    }
+
+    .ad-banner {
+      background: linear-gradient(135deg, #312e81 0%, #701a75 100%);
+      border: 2px solid rgba(255,255,255,0.2);
+      border-radius: 16px;
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ad-tag {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      background: rgba(0,0,0,0.45);
+      padding: 3px 8px;
+      border-radius: 999px;
+      color: var(--gold);
+    }
+
+    .ad-slogan { font-size: 16px; font-weight: 900; color: #fff; }
+    .ad-sub { font-size: 12px; color: #e2e8f0; }
+
+    /* Toast notification */
+    #toast {
+      position: absolute;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid var(--border-gold);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 999px;
+      z-index: 60;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      white-space: nowrap;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+  </style>
+  <style is:global id="mobile-ergonomic-ui-baseline">
+    :root {
+      --ui-safe-top: env(safe-area-inset-top, 0px);
+      --ui-safe-right: env(safe-area-inset-right, 0px);
+      --ui-safe-bottom: env(safe-area-inset-bottom, 0px);
+      --ui-safe-left: env(safe-area-inset-left, 0px);
+      --ui-surface-base: rgba(18, 22, 32, 0.72);
+      --ui-surface-base-solid: #151924;
+    }
+    html, body { background-color: #121620; }
+    @media (prefers-reduced-transparency: reduce) {
+      * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+      :root { --ui-surface-base: var(--ui-surface-base-solid, #151924); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.08s !important; scroll-behavior: auto !important; }
+    }
+  </style>
+  <link rel="apple-touch-icon" sizes="180x180" href="/delve-and-climb/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Delve &amp; Climb" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="/delve-and-climb/manifest.webmanifest" />
+</head>
+<body>
+  <div id="app-frame">
+    <!-- =======================================================
+         TOP HUD
+         ======================================================= -->
+    <header id="hud">
+      <div class="hud-row">
+        <div class="stat-pill gold" id="hud-gold">$0</div>
+        <div class="stat-pill gem" id="hud-gems">💎 0</div>
+        <div class="stat-pill xp" id="hud-xp-mult">⚡ 1.00x</div>
+        <button class="icon-btn" id="btn-mute" title="Toggle Sound">🔊</button>
+      </div>
+      <div class="hud-row">
+        <div class="rank-badge" id="hud-rank">🥉 Bronze</div>
+        <div class="zone-label" id="hud-zone">Zone 1 • Sunken Crypts (12m)</div>
+        <div class="stat-pill rate" id="hud-gps">+$0/s</div>
+      </div>
+    </header>
+
+    <!-- =======================================================
+         INTERACTIVE DUNGEON CANVAS
+         ======================================================= -->
+    <div id="canvas-container">
+      <canvas id="dungeon-canvas"></canvas>
+      <div id="canvas-hint">⚔️ Tap or Swipe foes & loot chests!</div>
+    </div>
+
+    <!-- =======================================================
+         BOTTOM TABBED PANEL
+         ======================================================= -->
+    <main id="bottom-panel">
+      <div id="tab-content">
+        <!-- TAB 1: EXPEDITION -->
+        <section id="tab-expedition" class="tab-pane active"></section>
+
+        <!-- TAB 2: PARTY (CREW) -->
+        <section id="tab-party" class="tab-pane"></section>
+
+        <!-- TAB 3: SURFACE (PRESTIGE) -->
+        <section id="tab-surface" class="tab-pane"></section>
+
+        <!-- TAB 4: LADDER (RANKS) -->
+        <section id="tab-ladder" class="tab-pane"></section>
+      </div>
+
+      <nav id="tab-bar">
+        <button class="tab-btn active" data-tab="expedition">
+          <span class="tab-icon">⛏️</span>
+          <span>Expedition</span>
+        </button>
+        <button class="tab-btn" data-tab="party">
+          <span class="tab-icon">🛡️</span>
+          <span>Party</span>
+          <span class="badge-dot" id="dot-party"></span>
+        </button>
+        <button class="tab-btn" data-tab="surface">
+          <span class="tab-icon">⛺</span>
+          <span>Surface</span>
+          <span class="badge-dot" id="dot-surface"></span>
+        </button>
+        <button class="tab-btn" data-tab="ladder">
+          <span class="tab-icon">🏆</span>
+          <span>Ladder</span>
+          <span class="badge-dot" id="dot-ladder"></span>
+        </button>
+      </nav>
+    </main>
+
+    <!-- =======================================================
+         TOAST NOTIFICATION
+         ======================================================= -->
+    <div id="toast"></div>
+
+    <!-- =======================================================
+         TREASURE CHEST MODAL
+         ======================================================= -->
+    <div class="modal-backdrop" id="modal-chest">
+      <div class="modal-box">
+        <div class="modal-icon">🧰</div>
+        <div class="modal-title" id="chest-title">Treasure Package!</div>
+        <div class="modal-desc" id="chest-desc">You cracked open a drifting dungeon strongbox.</div>
+        <div class="reward-showcase" id="chest-reward-text">$500</div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button class="btn btn-ad btn-full" id="btn-chest-ad">🎬 2x Reward (Watch 3s Ad)</button>
+          <button class="btn btn-gold btn-full" id="btn-chest-claim">Claim Normal Reward</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =======================================================
+         SIMULATED 3-SECOND FANTASY SPONSOR AD MODAL
+         ======================================================= -->
+    <div class="modal-backdrop" id="modal-ad">
+      <div class="modal-box">
+        <div class="ad-banner">
+          <span class="ad-tag">SPONSORED BY DUNGEON NETWORK</span>
+          <div class="modal-icon" id="ad-emoji">☕</div>
+          <div class="ad-slogan" id="ad-title">Goblin Espresso</div>
+          <div class="ad-sub" id="ad-copy">Brewed in Magma! Guaranteed to keep you delving 24/7.</div>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="ad-progress" style="width:0%"></div>
+        </div>
+        <div class="modal-desc" id="ad-timer-text">Reward unlocking in 3.0s...</div>
+      </div>
+    </div>
+
+    <!-- =======================================================
+         CONFIRM RESET SAVE MODAL (NO alert/confirm)
+         ======================================================= -->
+    <div class="modal-backdrop" id="modal-reset">
+      <div class="modal-box">
+        <div class="modal-icon">⚠️</div>
+        <div class="modal-title" style="color: var(--danger);">Reset All Progress?</div>
+        <div class="modal-desc">This will permanently wipe your Gold, Gems, Party Crew, Valor XP, and Ladder Rank.</div>
+        <div style="display:flex; gap:10px;">
+          <button class="btn btn-ghost btn-full" id="btn-reset-cancel">Cancel</button>
+          <button class="btn btn-danger btn-full" id="btn-reset-confirm">Wipe Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script is:inline src="/delve-and-climb/bundle.js"></script>
+  <script is:inline type="module" src="https://prophetzopu.github.io/shared/feedback-widget.v1.js"></script>
+  <feedback-widget
+    app="delve-and-climb"
+    version="1.0.0"
+    data-app-version="1.0.0"
+    data-build-sha="a78f8f6b57f5dfdd44bd20dc83ae25c05a1b5399"
+    position="bottom-left"
+    allow-screenshots="true"
+  ></feedback-widget>
+</body>
+</html>
