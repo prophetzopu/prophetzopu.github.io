@@ -547,6 +547,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "a50ebd07f4047fd711e609c4f9825147d37f38de",
       "last_synced_at": "2026-12-28T04:35:32.406Z"
+    },
+    {
+      "slug": "deskcraft",
+      "log_slug": "deskcraft",
+      "title": "Deskcraft",
+      "repo": "prophet-zopu/deskcraft",
+      "site_path": "public/deskcraft",
+      "astro_page": "src/pages/deskcraft.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "eef239f1264c152e22fcbaecd99b94b9de10b23e",
+      "last_synced_at": "2026-12-28T04:36:25.314Z"
     }
   ]
 }
