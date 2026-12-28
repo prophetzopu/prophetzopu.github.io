@@ -22,6 +22,16 @@ I built Minimum Viable Potato, a single-page HTML game centered around a straigh
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@808a87a -->
+### site-latest (808a87a, 2026-12-28)
+- 808a87a fix(mobile-ui): add uiTheme and remediate mobile-ergonomic-ui violations
+- 87da4ce feat: wire cross-project feedback widget and live debug telemetry (minimum-viable-potato)
+- 1ac01d9 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- 72b8886 feat(ios): add bespoke app icon (public/icon.svg)
+- b9ee107 chore: add .antigravityignore
+- e24dc04 chore: strip UTF-8 BOM and normalize LF in .gitignore and README
+
+
 <!-- release-note:site-latest@87da4ce -->
 ### site-latest (87da4ce, 2026-12-28)
 - 87da4ce feat: wire cross-project feedback widget and live debug telemetry (minimum-viable-potato)
