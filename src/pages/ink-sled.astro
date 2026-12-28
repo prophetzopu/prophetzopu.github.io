@@ -6,46 +6,100 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#121620" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="InkSled" />
   <title>InkSled — Draw &amp; Ride</title>
   <style is:global>
     :root {
       --paper: #f7f3ea;
       --paper-line: rgba(38, 48, 61, 0.07);
-      --chrome-bg: rgba(18, 22, 32, 0.88);
-      --chrome-border: rgba(255, 255, 255, 0.12);
-      --chrome-text: #f3f4f6;
-      --chrome-muted: #9ca3af;
-      --accent-vermilion: #e04436;
-      --accent-vermilion-hover: #f05547;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --vvh: 100dvh;
+
+      /* Mobile Thumb-Ergonomic UI Look-Dev Tokens */
+      --ui-surface-base: rgba(18, 22, 32, 0.72);
+      --ui-surface-base-solid: #151924;
+      --ui-surface-control: rgba(31, 38, 54, 0.92);
+      --ui-surface-control-active: rgba(43, 52, 74, 0.96);
+      --ui-backdrop-scrim: rgba(10, 14, 24, 0.52);
+      --ui-border-subtle: rgba(220, 230, 255, 0.12);
+      --ui-border-highlight: rgba(244, 247, 255, 0.22);
+      --ui-text-primary: #F1F5FD;
+      --ui-text-muted: #A2B0C9;
+      --ui-text-on-accent: #FFFFFF;
+      --ui-accent-primary: #D43528;
+      --ui-accent-hover: #E44538;
+      --ui-semantic-success: #22C55E;
+      --ui-semantic-warning: #F59E0B;
+      --ui-semantic-hazard: #EF4444;
+      --ui-shadow-e1: inset 0 1px 0 rgba(244, 247, 255, 0.18), 0 0 0 1px rgba(11, 14, 23, 0.35), 0 4px 16px rgba(7, 10, 18, 0.36);
+      --ui-shadow-e2: inset 0 1px 0 rgba(244, 247, 255, 0.24), inset 0 -1px 0 rgba(7, 10, 18, 0.45), 0 6px 18px rgba(7, 10, 18, 0.44);
+      --ui-shadow-e3: inset 0 1px 0 rgba(244, 247, 255, 0.26), 0 0 0 1px rgba(11, 14, 23, 0.35), 0 16px 40px rgba(7, 10, 18, 0.58);
+      --ui-shadow-pressed: inset 0 2px 6px rgba(7, 10, 18, 0.55), 0 1px 4px rgba(7, 10, 18, 0.40);
+      --ui-backdrop-filter: blur(16px) saturate(135%);
+      --ui-scrim-blur: blur(4px);
+      --ui-radius-sheet: 20px;
+      --ui-radius-card: 16px;
+      --ui-radius-control: 12px;
+      --ui-radius-pill: 9999px;
+      --ui-idle-opacity: 0.40;
+      --ui-press-ms: 60ms;
+      --ui-release-ms: 180ms;
+      --ui-release-curve: cubic-bezier(0.22, 1, 0.36, 1);
+
+      --accent-vermilion: var(--ui-accent-primary);
+      --accent-vermilion-hover: var(--ui-accent-hover);
       --accent-cyan: #0ea5e9;
-      --accent-amber: #f59e0b;
+      --accent-amber: var(--ui-semantic-warning);
       --accent-slate: #94a3b8;
-      --accent-emerald: #10b981;
-      --shadow-float: 0 12px 32px rgba(15, 23, 42, 0.24), 0 2px 6px rgba(15, 23, 42, 0.14);
+      --accent-emerald: var(--ui-semantic-success);
     }
 
-    * {
+    *, *::before, *::after {
       box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
     }
 
     html, body {
       margin: 0;
       padding: 0;
+      border: 0;
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: var(--paper);
+      background-color: #0B0E17;
+      overscroll-behavior: none;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
       font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      color: var(--chrome-text);
+      color: var(--ui-text-primary);
+    }
+
+    img, svg {
+      -webkit-user-drag: none;
+    }
+
+    input, textarea, select {
+      user-select: text;
+      -webkit-user-select: text;
     }
 
     #game-container {
-      position: relative;
-      width: 100vw;
-      height: 100vh;
+      position: fixed;
+      inset: 0;
+      width: 100dvw;
+      height: 100svh;
+      height: 100dvh;
+      height: var(--vvh, 100dvh);
       overflow: hidden;
+      overscroll-behavior: none;
       touch-action: none;
     }
 
@@ -69,39 +123,59 @@
       cursor: none;
     }
 
-    /* Floating glassmorphic chrome */
+    /* Full-screen HUD pass-through wrapper */
+    #hud-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    /* Floating frosted hardware chrome (Elevation 1) */
     .hud-pill {
       position: fixed;
       z-index: 20;
-      background: var(--chrome-bg);
-      border: 1px solid var(--chrome-border);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border-radius: 16px;
-      box-shadow: var(--shadow-float);
+      pointer-events: auto;
+      background: var(--ui-surface-base);
+      border: 1px solid var(--ui-border-subtle);
+      backdrop-filter: var(--ui-backdrop-filter);
+      -webkit-backdrop-filter: var(--ui-backdrop-filter);
+      border-radius: var(--ui-radius-card);
+      box-shadow: var(--ui-shadow-e1);
       display: flex;
       align-items: center;
-      gap: 4px;
-      padding: 5px;
-      transition: transform 0.22s ease, opacity 0.22s ease;
+      gap: 8px;
+      padding: 6px;
+      touch-action: none;
+      transition: transform var(--ui-release-ms) var(--ui-release-curve), opacity 120ms ease-out;
+    }
+
+    [data-idle-recede="true"] .hud-recedable {
+      opacity: var(--ui-idle-opacity, 0.40);
     }
 
     /* Top Bar */
     #top-bar {
-      top: 12px;
+      top: max(12px, calc(var(--safe-top) + 8px));
       left: 50%;
       transform: translateX(-50%);
-      max-width: calc(100vw - 24px);
+      max-width: calc(100dvw - max(32px, calc(var(--safe-left) + var(--safe-right) + 32px)));
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    #top-bar::-webkit-scrollbar {
+      display: none;
     }
 
     /* Brand Badge (top-left) */
     #brand-badge {
-      top: 12px;
-      left: 12px;
-      padding: 6px 12px;
+      top: max(12px, calc(var(--safe-top) + 8px));
+      left: max(16px, calc(var(--safe-left) + 16px));
+      padding: 8px 14px;
       gap: 8px;
       font-weight: 700;
-      font-size: 13px;
+      font-size: 14px;
       letter-spacing: -0.01em;
     }
 
@@ -109,20 +183,21 @@
       width: 9px;
       height: 9px;
       border-radius: 50%;
-      background: var(--accent-vermilion);
-      box-shadow: 0 0 8px rgba(224, 68, 54, 0.7);
+      background: var(--ui-accent-primary);
+      box-shadow: 0 0 8px rgba(212, 53, 40, 0.7);
       flex-shrink: 0;
     }
 
     /* Telemetry / Speed badge (top-right) */
     #telemetry {
-      top: 12px;
-      right: 12px;
-      padding: 6px 12px;
+      top: max(12px, calc(var(--safe-top) + 8px));
+      right: max(16px, calc(var(--safe-right) + 16px));
+      padding: 8px 14px;
       gap: 12px;
       font-variant-numeric: tabular-nums;
       font-size: 12px;
-      color: var(--chrome-muted);
+      color: var(--ui-text-muted);
+      pointer-events: none;
     }
 
     .tel-item {
@@ -133,19 +208,21 @@
     }
 
     .tel-val {
-      color: var(--chrome-text);
+      color: var(--ui-text-primary);
       font-weight: 700;
       font-size: 13px;
+      font-variant-numeric: tabular-nums;
     }
 
     /* Bottom Tool Dock */
     #bottom-dock {
-      bottom: 14px;
+      bottom: max(20px, calc(var(--safe-bottom) + 20px));
       left: 50%;
       transform: translateX(-50%);
-      max-width: calc(100vw - 24px);
+      max-width: calc(100dvw - max(32px, calc(var(--safe-left) + var(--safe-right) + 32px)));
       overflow-x: auto;
       scrollbar-width: none;
+      touch-action: pan-x;
     }
 
     #bottom-dock::-webkit-scrollbar {
@@ -153,97 +230,148 @@
     }
 
     #bottom-dock.collapsed {
-      transform: translate(-50%, 96px);
+      transform: translate(-50%, 110px);
       opacity: 0;
       pointer-events: none;
     }
 
-    /* Re-open FAB when dock is collapsed */
+    /* Re-open FAB when dock is collapsed (mirrors with handedness) */
     #dock-expand-fab {
       position: fixed;
-      bottom: 14px;
-      left: 50%;
-      transform: translateX(-50%) scale(0.9);
+      bottom: max(20px, calc(var(--safe-bottom) + 20px));
+      right: max(16px, calc(var(--safe-right) + 16px));
+      left: auto;
+      transform: scale(0.92);
       opacity: 0;
       pointer-events: none;
       z-index: 21;
-      padding: 8px 16px;
-      font-size: 12px;
+      min-height: 56px;
+      min-width: 56px;
+      padding: 0 18px;
+      border-radius: var(--ui-radius-pill);
+      font-size: 14px;
       font-weight: 600;
-      color: var(--chrome-text);
+      color: var(--ui-text-primary);
       cursor: pointer;
     }
 
     #dock-expand-fab.visible {
       opacity: 1;
       pointer-events: auto;
-      transform: translateX(-50%) scale(1);
+      transform: scale(1);
     }
 
-    /* Buttons */
+    [data-handedness="left"] #dock-expand-fab {
+      left: max(16px, calc(var(--safe-left) + 16px));
+      right: auto;
+    }
+
+    /* Buttons (Elevation 2 satin plates, >= 48x48px hit box) */
     .btn {
       appearance: none;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--chrome-text);
-      border-radius: 11px;
-      min-width: 38px;
-      height: 38px;
-      padding: 0 10px;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--ui-border-subtle);
+      background: var(--ui-surface-control);
+      color: var(--ui-text-primary);
+      border-radius: var(--ui-radius-control);
+      box-shadow: var(--ui-shadow-e2);
+      min-width: 48px;
+      min-height: 48px;
+      padding: 0 12px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      font-size: 12px;
+      font-size: 14px;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
-      transition: background 0.14s ease, color 0.14s ease, transform 0.1s ease, border-color 0.14s ease;
+      touch-action: none;
+      transition:
+        background var(--ui-press-ms) ease-out,
+        color var(--ui-press-ms) ease-out,
+        border-color var(--ui-press-ms) ease-out,
+        box-shadow var(--ui-press-ms) ease-out,
+        transform var(--ui-release-ms) var(--ui-release-curve);
     }
 
     .btn:hover:not(:disabled) {
-      background: rgba(255, 255, 255, 0.1);
+      background: var(--ui-surface-control-active);
+      border-color: var(--ui-border-highlight);
     }
 
-    .btn:active:not(:disabled) {
-      transform: scale(0.95);
+    .btn:active:not(:disabled),
+    .btn.is-pressed:not(:disabled) {
+      transform: translateY(1px) scale(0.95);
+      box-shadow: var(--ui-shadow-pressed);
+      transition-duration: var(--ui-press-ms);
     }
 
     .btn:disabled {
-      opacity: 0.35;
+      background: rgba(31, 38, 54, 0.55);
+      border: 1px dashed rgba(220, 230, 255, 0.08);
+      box-shadow: none;
+      color: var(--ui-text-muted);
+      opacity: 0.65;
       cursor: default;
     }
 
     .btn.primary {
-      background: var(--accent-vermilion);
-      color: #fff;
-      padding: 0 14px;
+      min-height: 56px;
+      border-radius: var(--ui-radius-pill);
+      background: var(--ui-accent-primary);
+      border-color: rgba(244, 247, 255, 0.24);
+      color: var(--ui-text-on-accent);
+      padding: 0 18px;
     }
 
     .btn.primary:hover:not(:disabled) {
-      background: var(--accent-vermilion-hover);
+      background: var(--ui-accent-hover);
     }
 
     .btn.playing {
-      background: var(--accent-amber);
-      color: #111827;
+      background: var(--ui-semantic-warning);
+      color: #0B1220;
     }
 
     .btn.active {
-      background: rgba(255, 255, 255, 0.16);
-      border-color: rgba(255, 255, 255, 0.25);
+      background: var(--ui-surface-control-active);
+      border-color: var(--ui-border-highlight);
     }
 
     .btn svg {
-      width: 17px;
-      height: 17px;
+      width: 20px;
+      height: 20px;
       flex-shrink: 0;
+    }
+
+    /* Thumb-local radial ripple */
+    .ui-ripple {
+      position: absolute;
+      width: 96px;
+      height: 96px;
+      margin-left: -48px;
+      margin-top: -48px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(244, 247, 255, 0.22) 0%, rgba(244, 247, 255, 0) 70%);
+      pointer-events: none;
+      transform: scale(0.15);
+      opacity: 1;
+      animation: uiRippleOut 260ms ease-out forwards;
+    }
+
+    @keyframes uiRippleOut {
+      to {
+        transform: scale(1.4);
+        opacity: 0;
+      }
     }
 
     .divider {
       width: 1px;
-      height: 22px;
-      background: rgba(255, 255, 255, 0.14);
+      height: 24px;
+      background: var(--ui-border-subtle);
       margin: 0 2px;
       flex-shrink: 0;
     }
@@ -254,7 +382,7 @@
       height: 12px;
       border-radius: 50%;
       flex-shrink: 0;
-      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.22);
+      box-shadow: 0 0 0 2px rgba(244, 247, 255, 0.24);
     }
 
     .swatch-normal { background: #1e242b; }
@@ -263,144 +391,239 @@
     .swatch-scenery { background: var(--accent-slate); }
 
     /* Active outline tint for ink tools */
-    .btn.active[data-tool="normal"]  { border-color: #cbd5e1; background: rgba(255,255,255,0.2); }
-    .btn.active[data-tool="boost"]   { border-color: var(--accent-cyan); background: rgba(14,165,233,0.2); color: #bae6fd; }
-    .btn.active[data-tool="bounce"]  { border-color: var(--accent-amber); background: rgba(245,158,11,0.2); color: #fde68a; }
-    .btn.active[data-tool="scenery"] { border-color: var(--accent-slate); background: rgba(148,163,184,0.22); }
-    .btn.active[data-tool="eraser"]  { border-color: #f87171; background: rgba(248,113,113,0.2); color: #fecaca; }
-    .btn.active[data-tool="pan"]     { border-color: #a7f3d0; background: rgba(16,185,129,0.2); color: #d1fae5; }
+    .btn.active[data-tool="normal"]  { border-color: #cbd5e1; background: rgba(43, 52, 74, 0.96); }
+    .btn.active[data-tool="boost"]   { border-color: var(--accent-cyan); background: rgba(14, 165, 233, 0.26); color: #bae6fd; }
+    .btn.active[data-tool="bounce"]  { border-color: var(--accent-amber); background: rgba(245, 158, 11, 0.26); color: #fde68a; }
+    .btn.active[data-tool="scenery"] { border-color: var(--accent-slate); background: rgba(148, 163, 184, 0.28); }
+    .btn.active[data-tool="eraser"]  { border-color: var(--ui-semantic-hazard); background: rgba(239, 68, 68, 0.24); color: #fecaca; }
+    .btn.active[data-tool="pan"]     { border-color: var(--ui-semantic-success); background: rgba(34, 197, 94, 0.24); color: #d1fae5; }
 
-    /* Subtle zoom pill bottom-right */
+    /* Subtle zoom pill bottom-right (mirrors to bottom-left in left-handed mode) */
     #zoom-bar {
-      bottom: 14px;
-      right: 12px;
-      padding: 4px;
-      gap: 2px;
+      bottom: max(20px, calc(var(--safe-bottom) + 20px));
+      right: max(16px, calc(var(--safe-right) + 16px));
+      left: auto;
+      padding: 6px;
+      gap: 8px;
+    }
+
+    [data-handedness="left"] #zoom-bar {
+      left: max(16px, calc(var(--safe-left) + 16px));
+      right: auto;
     }
 
     #zoom-label {
-      font-size: 11px;
+      font-size: 13px;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
-      min-width: 38px;
-      text-align: center;
-      color: var(--chrome-muted);
-      cursor: pointer;
+      min-width: 56px;
+      color: var(--ui-text-primary);
     }
 
-    /* Dropdown Menu (Presets & Track I/O) */
-    #menu-popover {
+    /* Sheet / Popover Backdrop Scrim (Elevation 0 -> 3) */
+    #menu-scrim {
       position: fixed;
-      top: 62px;
-      left: 50%;
-      transform: translateX(-50%) translateY(-6px);
-      z-index: 30;
-      background: var(--chrome-bg);
-      border: 1px solid var(--chrome-border);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border-radius: 16px;
-      box-shadow: var(--shadow-float);
-      padding: 12px;
-      width: min(320px, calc(100vw - 24px));
+      inset: 0;
+      z-index: 28;
+      background: var(--ui-backdrop-scrim);
+      backdrop-filter: var(--ui-scrim-blur);
+      -webkit-backdrop-filter: var(--ui-scrim-blur);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.16s ease, transform 0.16s ease;
+      transition: opacity 180ms ease;
     }
 
-    #menu-popover.open {
+    #menu-scrim.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Tracks & Settings Sheet / Popover (Elevation 3) */
+    #menu-popover {
+      position: fixed;
+      left: 50%;
+      bottom: max(20px, calc(var(--safe-bottom) + 20px));
+      transform: translateX(-50%) translateY(24px);
+      z-index: 30;
+      pointer-events: none;
+      background: var(--ui-surface-base);
+      border: 1px solid var(--ui-border-subtle);
+      backdrop-filter: var(--ui-backdrop-filter);
+      -webkit-backdrop-filter: var(--ui-backdrop-filter);
+      border-radius: var(--ui-radius-sheet);
+      box-shadow: var(--ui-shadow-e3);
+      padding: 12px 16px 16px;
+      width: min(380px, calc(100dvw - max(32px, calc(var(--safe-left) + var(--safe-right) + 32px))));
+      max-height: calc(var(--vvh, 100dvh) * 0.72);
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      transition: opacity 180ms ease-in, transform 180ms ease-in, max-height 240ms var(--ui-release-curve);
+    }
+
+    #menu-popover[data-panel-state="peek"] {
       opacity: 1;
       pointer-events: auto;
       transform: translateX(-50%) translateY(0);
+      max-height: calc(var(--vvh, 100dvh) * 0.34);
+      transition: opacity 240ms var(--ui-release-curve), transform 240ms var(--ui-release-curve), max-height 240ms var(--ui-release-curve);
+    }
+
+    #menu-popover[data-panel-state="expanded"] {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+      max-height: calc(var(--vvh, 100dvh) * 0.72);
+      transition: opacity 240ms var(--ui-release-curve), transform 240ms var(--ui-release-curve), max-height 240ms var(--ui-release-curve);
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-shrink: 0;
+      touch-action: none;
+    }
+
+    .sheet-grabber-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      cursor: grab;
+    }
+
+    .sheet-grabber {
+      width: 36px;
+      height: 4px;
+      border-radius: var(--ui-radius-pill);
+      background: var(--ui-border-highlight);
+    }
+
+    .sheet-scroll {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      padding-right: 2px;
     }
 
     .menu-section-title {
-      font-size: 10px;
+      font-size: 12px;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: var(--chrome-muted);
+      color: var(--ui-text-muted);
       font-weight: 700;
-      margin: 4px 4px 8px;
+      margin: 8px 4px;
     }
 
     .menu-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      margin-bottom: 10px;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .menu-danger-row {
+      margin-top: 12px;
+      display: flex;
+      gap: 12px;
     }
 
     .menu-item {
       appearance: none;
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--chrome-text);
-      border-radius: 10px;
-      padding: 8px 10px;
-      font-size: 12px;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--ui-border-subtle);
+      background: var(--ui-surface-control);
+      color: var(--ui-text-primary);
+      border-radius: var(--ui-radius-control);
+      box-shadow: var(--ui-shadow-e2);
+      min-height: 48px;
+      min-width: 48px;
+      padding: 10px 12px;
+      font-size: 14px;
       font-weight: 600;
       cursor: pointer;
       text-align: left;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      transition: background 0.14s ease, border-color 0.14s ease;
+      gap: 8px;
+      transition: background var(--ui-press-ms) ease-out, border-color var(--ui-press-ms) ease-out, transform var(--ui-release-ms) var(--ui-release-curve), box-shadow var(--ui-press-ms) ease-out;
     }
 
     .menu-item:hover {
-      background: rgba(255, 255, 255, 0.12);
-      border-color: rgba(255, 255, 255, 0.2);
+      background: var(--ui-surface-control-active);
+      border-color: var(--ui-border-highlight);
+    }
+
+    .menu-item:active,
+    .menu-item.is-pressed {
+      transform: translateY(1px) scale(0.95);
+      box-shadow: var(--ui-shadow-pressed);
     }
 
     .menu-item.danger {
-      color: #fca5a5;
+      width: 100%;
+      color: #FECACA;
+      border-color: rgba(239, 68, 68, 0.45);
     }
 
     .menu-item.danger:hover {
-      background: rgba(239, 68, 68, 0.2);
-      border-color: rgba(239, 68, 68, 0.4);
+      background: rgba(239, 68, 68, 0.22);
+      border-color: var(--ui-semantic-hazard);
     }
 
     .toggle-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 6px 6px;
-      font-size: 12px;
-      color: var(--chrome-text);
+      min-height: 48px;
+      padding: 8px 10px;
+      font-size: 14px;
+      color: var(--ui-text-primary);
       cursor: pointer;
-      border-radius: 8px;
+      border-radius: var(--ui-radius-control);
+      gap: 12px;
     }
 
     .toggle-row:hover {
-      background: rgba(255, 255, 255, 0.06);
+      background: rgba(244, 247, 255, 0.06);
     }
 
     .toggle-row input {
-      accent-color: var(--accent-vermilion);
-      width: 15px;
-      height: 15px;
+      accent-color: var(--ui-accent-primary);
+      width: 20px;
+      height: 20px;
       cursor: pointer;
     }
 
-    /* Toast */
+    /* Toast (Elevation 3, narrow-screen wrapping) */
     #toast {
       position: fixed;
-      top: 66px;
+      top: max(84px, calc(var(--safe-top) + 78px));
       left: 50%;
       transform: translateX(-50%) translateY(-8px);
       z-index: 40;
-      background: rgba(18, 22, 32, 0.94);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      color: #fff;
-      font-size: 12px;
+      width: max-content;
+      max-width: calc(100vw - 24px);
+      white-space: normal;
+      text-align: center;
+      background: var(--ui-surface-base-solid);
+      border: 1px solid var(--ui-border-highlight);
+      color: var(--ui-text-primary);
+      font-size: 13px;
       font-weight: 600;
-      padding: 7px 14px;
-      border-radius: 999px;
-      box-shadow: var(--shadow-float);
+      padding: 10px 16px;
+      border-radius: var(--ui-radius-pill);
+      box-shadow: var(--ui-shadow-e3);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.2s ease, transform 0.2s ease;
+      transition: opacity 180ms ease, transform 180ms ease;
     }
 
     #toast.show {
@@ -408,17 +631,18 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    /* Modal for Export/Import & Clear Confirm */
+    /* Modal for Export/Import & Clear Confirm (Elevation 3) */
     #modal-backdrop {
       position: fixed;
       inset: 0;
       z-index: 50;
-      background: rgba(10, 14, 22, 0.55);
-      backdrop-filter: blur(4px);
+      background: var(--ui-backdrop-scrim);
+      backdrop-filter: var(--ui-scrim-blur);
+      -webkit-backdrop-filter: var(--ui-scrim-blur);
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: max(16px, var(--safe-top)) max(16px, var(--safe-right)) max(20px, var(--safe-bottom)) max(16px, var(--safe-left));
     }
 
     #modal-backdrop.open {
@@ -427,81 +651,150 @@
 
     .modal-card {
       width: min(440px, 100%);
-      background: #141923;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 18px;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
-      padding: 18px;
-      color: var(--chrome-text);
+      max-height: calc(var(--vvh, 100dvh) - 48px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      background: var(--ui-surface-base-solid);
+      border: 1px solid var(--ui-border-subtle);
+      border-radius: var(--ui-radius-sheet);
+      box-shadow: var(--ui-shadow-e3);
+      padding: 20px;
+      color: var(--ui-text-primary);
     }
 
     .modal-card h2 {
       margin: 0 0 6px;
-      font-size: 16px;
+      font-size: 20px;
       font-weight: 700;
     }
 
     .modal-card p {
       margin: 0 0 12px;
-      font-size: 13px;
-      color: var(--chrome-muted);
+      font-size: 14px;
+      color: var(--ui-text-muted);
       line-height: 1.45;
     }
 
     .modal-card textarea {
       width: 100%;
       height: 150px;
-      background: #0d1118;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 10px;
-      color: #e5e7eb;
+      background: #0B0E17;
+      border: 1px solid var(--ui-border-subtle);
+      border-radius: var(--ui-radius-control);
+      color: var(--ui-text-primary);
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 11px;
-      padding: 10px;
+      font-size: max(16px, 1rem);
+      padding: 12px;
       resize: vertical;
       user-select: text;
+      -webkit-user-select: text;
     }
 
     .modal-actions {
       display: flex;
       justify-content: flex-end;
-      gap: 8px;
-      margin-top: 12px;
+      gap: 12px;
+      margin-top: 16px;
     }
 
-    /* Hint strip on first load */
+    /* Hint strip on first load (wraps cleanly on narrow screens) */
     #hint-strip {
       position: fixed;
-      bottom: 66px;
+      bottom: max(92px, calc(var(--safe-bottom) + 92px));
       left: 50%;
       transform: translateX(-50%);
       z-index: 15;
-      background: rgba(18, 22, 32, 0.72);
-      color: rgba(255, 255, 255, 0.9);
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-size: 11px;
+      width: max-content;
+      max-width: calc(100vw - 24px);
+      white-space: normal;
+      text-align: center;
+      background: var(--ui-surface-base);
+      border: 1px solid var(--ui-border-subtle);
+      backdrop-filter: var(--ui-backdrop-filter);
+      -webkit-backdrop-filter: var(--ui-backdrop-filter);
+      color: var(--ui-text-primary);
+      padding: 8px 14px;
+      border-radius: var(--ui-radius-pill);
+      box-shadow: var(--ui-shadow-e1);
+      font-size: 12px;
       font-weight: 500;
       pointer-events: none;
-      white-space: nowrap;
-      transition: opacity 0.4s ease;
+      transition: opacity 240ms ease;
     }
 
     #hint-strip.hidden {
       opacity: 0;
     }
 
-    /* Responsive tweaks for mobile / narrow Canvas */
+    /* Reduced Transparency fallback */
+    @media (prefers-reduced-transparency: reduce) {
+      :root {
+        --ui-surface-base: #151924;
+        --ui-border-subtle: rgba(220, 230, 255, 0.20);
+        --ui-backdrop-filter: none;
+        --ui-scrim-blur: none;
+      }
+    }
+
+    [data-reduced-transparency="true"] .hud-pill,
+    [data-reduced-transparency="true"] #menu-popover,
+    [data-reduced-transparency="true"] #hint-strip {
+      background: #151924;
+      border-color: rgba(220, 230, 255, 0.20);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+
+    [data-reduced-transparency="true"] #menu-scrim,
+    [data-reduced-transparency="true"] #modal-backdrop {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+
+    /* Reduced Motion fallback (80ms opacity/lighting only) */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 80ms !important;
+        transition-duration: 80ms !important;
+      }
+      .btn:active:not(:disabled),
+      .btn.is-pressed:not(:disabled),
+      .menu-item:active,
+      .menu-item.is-pressed {
+        transform: none !important;
+      }
+      .ui-ripple {
+        display: none !important;
+      }
+    }
+
+    [data-reduced-motion="true"] *,
+    [data-reduced-motion="true"] *::before,
+    [data-reduced-motion="true"] *::after {
+      animation-duration: 80ms !important;
+      transition-duration: 80ms !important;
+    }
+
+    [data-reduced-motion="true"] .btn:active:not(:disabled),
+    [data-reduced-motion="true"] .btn.is-pressed:not(:disabled),
+    [data-reduced-motion="true"] .menu-item:active,
+    [data-reduced-motion="true"] .menu-item.is-pressed {
+      transform: none !important;
+    }
+
+    /* Responsive tweaks for mobile / narrow Canvas (390x844 portrait baseline) */
     @media (max-width: 720px) {
       #brand-badge {
         display: none;
       }
       #telemetry {
-        top: 60px;
-        right: 12px;
-        padding: 4px 10px;
-        gap: 8px;
-        font-size: 11px;
+        top: max(82px, calc(var(--safe-top) + 78px));
+        right: max(16px, calc(var(--safe-right) + 16px));
+        padding: 6px 12px;
+        gap: 10px;
+        font-size: 12px;
       }
       #zoom-bar {
         display: none;
@@ -510,22 +803,21 @@
         display: none;
       }
       .btn {
-        min-width: 40px;
-        height: 40px;
-        padding: 0 8px;
+        min-width: 48px;
+        min-height: 48px;
+        padding: 0 10px;
       }
       .btn.primary {
-        padding: 0 12px;
+        min-height: 56px;
+        padding: 0 16px;
       }
       #hint-strip {
-        bottom: 70px;
-        font-size: 10px;
+        bottom: max(92px, calc(var(--safe-bottom) + 92px));
+        font-size: 12px;
       }
     }
   </style>
   <link rel="apple-touch-icon" sizes="180x180" href="/ink-sled/apple-touch-icon.png" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="InkSled" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="/ink-sled/manifest.webmanifest" />
 </head>
@@ -533,167 +825,196 @@
   <div id="game-container">
     <canvas id="world"></canvas>
 
-    <!-- Brand Pill -->
-    <div id="brand-badge" class="hud-pill" aria-hidden="true">
-      <span id="brand-dot"></span>
-      <span>InkSled</span>
-    </div>
-
-    <!-- Top Playback & Action Pill -->
-    <div id="top-bar" class="hud-pill" role="toolbar" aria-label="Playback Controls">
-      <button id="btn-play" class="btn primary" title="Play / Pause (Space)">
-        <svg id="icon-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
-        <svg id="icon-pause" viewBox="0 0 24 24" fill="currentColor" style="display:none"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
-        <span id="label-play" class="btn-label">Play</span>
-      </button>
-
-      <button id="btn-reset" class="btn" title="Reset Rider (R)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
-        <span class="btn-label">Reset</span>
-      </button>
-
-      <div class="divider"></div>
-
-      <button id="btn-undo" class="btn" title="Undo (Ctrl+Z)" disabled>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
-      </button>
-
-      <button id="btn-redo" class="btn" title="Redo (Ctrl+Y)" disabled>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
-      </button>
-
-      <div class="divider"></div>
-
-      <button id="btn-menu" class="btn" title="Tracks &amp; Settings">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-        <span class="btn-label">Tracks</span>
-      </button>
-
-      <button id="btn-mute" class="btn" title="Toggle Sound">
-        <svg id="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-        <svg id="icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="display:none"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
-      </button>
-
-      <button id="btn-collapse-dock" class="btn" title="Hide / Show Tools">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-      </button>
-    </div>
-
-    <!-- Telemetry Pill -->
-    <div id="telemetry" class="hud-pill" aria-live="polite">
-      <div class="tel-item"><span>SPD</span> <span id="tel-speed" class="tel-val">0</span></div>
-      <div class="tel-item"><span>AIR</span> <span id="tel-air" class="tel-val">0.0s</span></div>
-      <div class="tel-item"><span>LINES</span> <span id="tel-lines" class="tel-val">0</span></div>
-    </div>
-
-    <!-- First-load subtle hint -->
-    <div id="hint-strip">Press Play to ride the starter track, or draw left-to-right to extend it &middot; Space + drag to pan</div>
-
-    <!-- Bottom Tool Dock -->
-    <div id="bottom-dock" class="hud-pill" role="toolbar" aria-label="Drawing Tools">
-      <button class="btn active" data-tool="normal" title="Ink Track (1) — Solid line">
-        <span class="swatch swatch-normal"></span>
-        <span class="btn-label">Ink</span>
-      </button>
-      <button class="btn" data-tool="boost" title="Boost Track (2) — Speed accelerator">
-        <span class="swatch swatch-boost"></span>
-        <span class="btn-label">Boost</span>
-      </button>
-      <button class="btn" data-tool="bounce" title="Spring Track (3) — Elastic bounce">
-        <span class="swatch swatch-bounce"></span>
-        <span class="btn-label">Spring</span>
-      </button>
-      <button class="btn" data-tool="scenery" title="Sketch Line (4) — Non-colliding art">
-        <span class="swatch swatch-scenery"></span>
-        <span class="btn-label">Sketch</span>
-      </button>
-
-      <div class="divider"></div>
-
-      <button class="btn" data-tool="eraser" title="Eraser (5) — Click/drag to remove">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>
-        <span class="btn-label">Erase</span>
-      </button>
-
-      <button class="btn" data-tool="pan" title="Pan Hand (6) — Move camera">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-4 0"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
-        <span class="btn-label">Pan</span>
-      </button>
-
-      <div class="divider"></div>
-
-      <button id="btn-straight" class="btn" title="Toggle Straight Line Snap">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="20" x2="20" y2="4"/><circle cx="4" cy="20" r="2" fill="currentColor"/><circle cx="20" cy="4" r="2" fill="currentColor"/></svg>
-        <span class="btn-label">Line</span>
-      </button>
-    </div>
-
-    <button id="dock-expand-fab" class="hud-pill btn" title="Show Tools">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
-      <span>Tools</span>
-    </button>
-
-    <!-- Bottom-Right Zoom Pill -->
-    <div id="zoom-bar" class="hud-pill">
-      <button id="btn-zoom-out" class="btn" title="Zoom Out (-)">−</button>
-      <span id="zoom-label" title="Reset Zoom &amp; Focus Rider (F)">100%</span>
-      <button id="btn-zoom-in" class="btn" title="Zoom In (+)">+</button>
-    </div>
-
-    <!-- Tracks & Options Popover -->
-    <div id="menu-popover" role="menu">
-      <div class="menu-section-title">Starter Tracks</div>
-      <div class="menu-grid">
-        <button class="menu-item" data-preset="alpine">Alpine Drop</button>
-        <button class="menu-item" data-preset="canyon">Canyon Boost</button>
-        <button class="menu-item" data-preset="springs">Spring Valley</button>
-        <button class="menu-item" data-preset="empty">Blank Sheet</button>
+    <div id="hud-layer">
+      <!-- Brand Pill -->
+      <div id="brand-badge" class="hud-pill hud-recedable" data-ui-hud="true" aria-hidden="true">
+        <span id="brand-dot"></span>
+        <span>InkSled</span>
       </div>
 
-      <div class="menu-section-title">View &amp; Helpers</div>
-      <label class="toggle-row">
-        <span>Drafting Grid</span>
-        <input type="checkbox" id="opt-grid" checked />
-      </label>
-      <label class="toggle-row">
-        <span>Ghost Trail (Prev Run)</span>
-        <input type="checkbox" id="opt-ghost" checked />
-      </label>
-      <label class="toggle-row">
-        <span>Show Surface Normals</span>
-        <input type="checkbox" id="opt-normals" />
-      </label>
-      <label class="toggle-row">
-        <span>Auto-Follow Camera</span>
-        <input type="checkbox" id="opt-follow" checked />
-      </label>
+      <!-- Top Playback & Action Pill -->
+      <div id="top-bar" class="hud-pill" data-ui-hud="true" role="toolbar" aria-label="Playback Controls">
+        <button id="btn-play" class="btn primary" data-ui-interactive="true" title="Play / Pause (Space)" aria-label="Play or Pause">
+          <svg id="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+          <svg id="icon-pause" viewBox="0 0 24 24" fill="currentColor" style="display:none" aria-hidden="true"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+          <span id="label-play" class="btn-label">Play</span>
+        </button>
 
-      <div class="menu-section-title" style="margin-top:8px;">Track Data</div>
-      <div class="menu-grid" style="margin-bottom:0;">
-        <button class="menu-item" id="btn-export">Export JSON</button>
-        <button class="menu-item" id="btn-import">Import JSON</button>
-        <button class="menu-item" id="btn-save-local">Save Local</button>
-        <button class="menu-item danger" id="btn-clear">Clear All</button>
+        <button id="btn-reset" class="btn" data-ui-interactive="true" title="Reset Rider (R)" aria-label="Reset Rider">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          <span class="btn-label">Reset</span>
+        </button>
+
+        <div class="divider"></div>
+
+        <button id="btn-undo" class="btn" data-ui-interactive="true" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+        </button>
+
+        <button id="btn-redo" class="btn" data-ui-interactive="true" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
+        </button>
+
+        <div class="divider"></div>
+
+        <button id="btn-menu" class="btn" data-ui-interactive="true" title="Tracks &amp; Settings" aria-label="Tracks and Settings" aria-expanded="false" aria-controls="menu-popover">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          <span class="btn-label">Tracks</span>
+        </button>
+
+        <button id="btn-mute" class="btn" data-ui-interactive="true" title="Toggle Sound" aria-label="Toggle Sound" aria-pressed="false">
+          <svg id="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <svg id="icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="display:none" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+
+        <button id="btn-collapse-dock" class="btn" data-ui-interactive="true" title="Hide / Show Tools" aria-label="Hide or Show Tools" aria-expanded="true" aria-controls="bottom-dock">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
       </div>
-    </div>
 
-    <!-- Toast -->
-    <div id="toast"></div>
+      <!-- Telemetry Pill -->
+      <div id="telemetry" class="hud-pill hud-recedable" data-ui-hud="true" aria-live="polite">
+        <div class="tel-item"><span>SPD</span> <span id="tel-speed" class="tel-val">0</span></div>
+        <div class="tel-item"><span>AIR</span> <span id="tel-air" class="tel-val">0.0s</span></div>
+        <div class="tel-item"><span>LINES</span> <span id="tel-lines" class="tel-val">0</span></div>
+      </div>
+
+      <!-- First-load subtle hint -->
+      <div id="hint-strip" class="hud-recedable">Press Play to ride the starter track, or draw left-to-right to extend it &middot; Space + drag to pan</div>
+
+      <!-- Bottom Tool Dock -->
+      <div id="bottom-dock" class="hud-pill hud-recedable" data-ui-hud="true" role="toolbar" aria-label="Drawing Tools">
+        <button class="btn active" data-tool="normal" data-ui-interactive="true" title="Ink Track (1) — Solid line" aria-label="Ink Track">
+          <span class="swatch swatch-normal"></span>
+          <span class="btn-label">Ink</span>
+        </button>
+        <button class="btn" data-tool="boost" data-ui-interactive="true" title="Boost Track (2) — Speed accelerator" aria-label="Boost Track">
+          <span class="swatch swatch-boost"></span>
+          <span class="btn-label">Boost</span>
+        </button>
+        <button class="btn" data-tool="bounce" data-ui-interactive="true" title="Spring Track (3) — Elastic bounce" aria-label="Spring Track">
+          <span class="swatch swatch-bounce"></span>
+          <span class="btn-label">Spring</span>
+        </button>
+        <button class="btn" data-tool="scenery" data-ui-interactive="true" title="Sketch Line (4) — Non-colliding art" aria-label="Sketch Line">
+          <span class="swatch swatch-scenery"></span>
+          <span class="btn-label">Sketch</span>
+        </button>
+
+        <div class="divider"></div>
+
+        <button class="btn" data-tool="eraser" data-ui-interactive="true" title="Eraser (5) — Click/drag to remove" aria-label="Eraser">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>
+          <span class="btn-label">Erase</span>
+        </button>
+
+        <button class="btn" data-tool="pan" data-ui-interactive="true" title="Pan Hand (6) — Move camera" aria-label="Pan Camera">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+          <span class="btn-label">Pan</span>
+        </button>
+
+        <div class="divider"></div>
+
+        <button id="btn-straight" class="btn" data-ui-interactive="true" title="Toggle Straight Line Snap" aria-label="Straight Line Snap" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="20" x2="20" y2="4"/><circle cx="4" cy="20" r="2" fill="currentColor"/><circle cx="20" cy="4" r="2" fill="currentColor"/></svg>
+          <span class="btn-label">Line</span>
+        </button>
+      </div>
+
+      <button id="dock-expand-fab" class="hud-pill btn" data-ui-hud="true" data-ui-interactive="true" title="Show Tools" aria-label="Show Drawing Tools" aria-expanded="false" aria-controls="bottom-dock">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
+        <span>Tools</span>
+      </button>
+
+      <!-- Bottom-Right Zoom Pill -->
+      <div id="zoom-bar" class="hud-pill hud-recedable" data-ui-hud="true">
+        <button id="btn-zoom-out" class="btn" data-ui-interactive="true" title="Zoom Out (-)" aria-label="Zoom Out">&minus;</button>
+        <button id="zoom-label" class="btn" data-ui-interactive="true" title="Reset Zoom &amp; Focus Rider (F)" aria-label="Reset Zoom">100%</button>
+        <button id="btn-zoom-in" class="btn" data-ui-interactive="true" title="Zoom In (+)" aria-label="Zoom In">+</button>
+      </div>
+
+      <!-- Scrim for Expanded Sheet -->
+      <div id="menu-scrim" aria-hidden="true"></div>
+
+      <!-- Tracks & Options Sheet / Popover -->
+      <div id="menu-popover" role="dialog" aria-label="Tracks and Settings" data-panel-state="collapsed">
+        <div class="sheet-header">
+          <div id="sheet-grabber" class="sheet-grabber-wrap" title="Drag down to close">
+            <span class="sheet-grabber"></span>
+          </div>
+          <button id="btn-close-menu" class="btn" data-ui-interactive="true" title="Close Menu" aria-label="Close Tracks and Settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
+        <div class="sheet-scroll">
+          <div class="menu-section-title">Starter Tracks</div>
+          <div class="menu-grid">
+            <button class="menu-item" data-preset="alpine" data-ui-interactive="true">Alpine Drop</button>
+            <button class="menu-item" data-preset="canyon" data-ui-interactive="true">Canyon Boost</button>
+            <button class="menu-item" data-preset="springs" data-ui-interactive="true">Spring Valley</button>
+            <button class="menu-item" data-preset="empty" data-ui-interactive="true">Blank Sheet</button>
+          </div>
+
+          <div class="menu-section-title">View &amp; Helpers</div>
+          <label class="toggle-row">
+            <span>Drafting Grid</span>
+            <input type="checkbox" id="opt-grid" checked />
+          </label>
+          <label class="toggle-row">
+            <span>Ghost Trail (Prev Run)</span>
+            <input type="checkbox" id="opt-ghost" checked />
+          </label>
+          <label class="toggle-row">
+            <span>Show Surface Normals</span>
+            <input type="checkbox" id="opt-normals" />
+          </label>
+          <label class="toggle-row">
+            <span>Auto-Follow Camera</span>
+            <input type="checkbox" id="opt-follow" checked />
+          </label>
+
+          <div class="menu-section-title">Track Data</div>
+          <div class="menu-grid" style="margin-bottom:0;">
+            <button class="menu-item" id="btn-export" data-ui-interactive="true">Export JSON</button>
+            <button class="menu-item" id="btn-import" data-ui-interactive="true">Import JSON</button>
+            <button class="menu-item" id="btn-save-local" data-ui-interactive="true">Save Local</button>
+          </div>
+          <div class="menu-danger-row">
+            <button class="menu-item danger" id="btn-clear" data-ui-interactive="true" data-ui-destructive="true">
+              <span>&#9888; Clear All</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toast -->
+      <div id="toast" role="status" aria-live="polite"></div>
+    </div>
 
     <!-- Modal (Export / Import / Clear) -->
     <div id="modal-backdrop">
-      <div class="modal-card">
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <h2 id="modal-title">Modal</h2>
         <p id="modal-desc"></p>
         <textarea id="modal-textarea" style="display:none;" spellcheck="false"></textarea>
         <div class="modal-actions">
-          <button id="modal-cancel" class="btn">Cancel</button>
-          <button id="modal-confirm" class="btn primary">Confirm</button>
+          <button id="modal-cancel" class="btn" data-ui-interactive="true">Cancel</button>
+          <button id="modal-confirm" class="btn primary" data-ui-interactive="true">Confirm</button>
         </div>
       </div>
     </div>
   </div>
 
-  <script is:inline src="/ink-sled/bundle.js"></script>
+  <script is:inline type="module" src="/ink-sled/bundle.js"></script>
+  <script is:inline type="module" src="https://prophetzopu.github.io/shared/feedback-widget.v1.js"></script>
+  <feedback-widget
+    app="ink-sled"
+    version="1.0.0"
+    data-app-version="1.0.0"
+    data-build-sha="3269cab"
+    position="bottom-left"
+    allow-screenshots="true"
+  ></feedback-widget>
 </body>
 </html>
