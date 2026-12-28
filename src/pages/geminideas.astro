@@ -1,0 +1,378 @@
+---
+---
+
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>1,000 Things You Can Build with Gemini — Interactive Explorer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script is:inline src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script is:inline src="/geminideas/bundle-1.js"></script>
+  <script is:inline src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style is:global>
+    body { font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    mark.hl {
+      background: rgba(250, 204, 21, 0.45);
+      color: inherit;
+      border-radius: 0.2rem;
+      padding: 0 0.12rem;
+    }
+    .dark mark.hl {
+      background: rgba(234, 179, 8, 0.35);
+      color: #fef08a;
+    }
+    .card-hover {
+      transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+    }
+    .card-hover:hover {
+      transform: translateY(-2px);
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in { animation: fadeSlideUp 180ms ease-out; }
+  </style>
+  <link rel="apple-touch-icon" sizes="180x180" href="/geminideas/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="1,000 Things" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="/geminideas/manifest.webmanifest" />
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen antialiased selection:bg-indigo-500/20">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button id="mobile-menu-btn" type="button" aria-label="Open domains menu"
+          class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 shrink-0">
+          <i data-lucide="panel-left" class="w-4 h-4"></i>
+        </button>
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold tracking-tight truncate leading-tight">1,000 Things to Build with Gemini</h1>
+          <p class="hidden sm:block text-[11px] text-slate-500 dark:text-slate-400 leading-tight">20 domains &middot; Interactive idea explorer &amp; prompt launcher</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="surprise-btn" type="button"
+          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-colors">
+          <i data-lucide="dices" class="w-4 h-4"></i>
+          <span class="hidden xs:inline sm:inline">Surprise Me</span>
+        </button>
+        <button id="shortlist-btn" type="button"
+          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">
+          <i data-lucide="bookmark" class="w-4 h-4 text-amber-500"></i>
+          <span class="hidden sm:inline">Shortlist</span>
+          <span id="shortlist-count" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200">0</span>
+        </button>
+        <button id="theme-toggle-btn" type="button" aria-label="Toggle dark mode"
+          class="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors">
+          <i id="theme-icon" data-lucide="moon" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Shell -->
+  <div class="max-w-[1440px] mx-auto flex min-h-[calc(100vh-3.5rem)]">
+
+    <!-- Mobile Drawer Backdrop -->
+    <div id="drawer-backdrop" class="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-xs hidden lg:hidden"></div>
+
+    <!-- Left Sidebar (20 Domains) -->
+    <aside id="sidebar"
+      class="fixed lg:sticky top-0 lg:top-14 left-0 z-50 lg:z-20 w-72 lg:w-64 xl:w-72 h-full lg:h-[calc(100vh-3.5rem)] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shrink-0">
+      <div class="p-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Domains (20)</span>
+          <span id="selected-cats-badge" class="hidden text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300"></span>
+        </div>
+        <div class="flex items-center gap-1">
+          <button id="clear-cats-btn" type="button" class="hidden text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline px-1.5 py-0.5">Reset</button>
+          <button id="close-drawer-btn" type="button" aria-label="Close domains menu"
+            class="lg:hidden inline-flex items-center justify-center w-7 h-7 rounded-md text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="p-2 border-b border-slate-100 dark:border-slate-800/80">
+        <button id="all-domains-btn" type="button"
+          class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-colors">
+          <span class="flex items-center gap-2">
+            <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+            All 20 Domains
+          </span>
+          <span id="all-domains-count" class="text-[11px] tabular-nums px-1.5 py-0.5 rounded-md">1000</span>
+        </button>
+      </div>
+
+      <nav id="domain-list" class="flex-1 overflow-y-auto p-2 space-y-0.5" aria-label="Domains"></nav>
+
+      <!-- Sidebar Progress Footer -->
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70">
+        <div class="flex items-center justify-between text-xs mb-1.5">
+          <span class="font-medium text-slate-600 dark:text-slate-300">Build Progress</span>
+          <span id="built-progress-text" class="font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">0 / 1000</span>
+        </div>
+        <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+          <div id="built-progress-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 min-w-0 px-3 sm:px-6 py-4 sm:py-5 flex flex-col gap-4">
+
+      <!-- Search + Controls Card -->
+      <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-xs space-y-3">
+        <!-- Row 1: Search, Sort, View -->
+        <div class="flex flex-col md:flex-row gap-2.5">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="search-input" type="text" autocomplete="off"
+              placeholder="Search 1,000 ideas by keyword, #number, or domain... (press /)"
+              class="w-full pl-10 pr-9 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition" />
+            <button id="clear-search-btn" type="button" aria-label="Clear search"
+              class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-md inline-flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+            <label class="sr-only" for="sort-select">Sort order</label>
+            <select id="sort-select"
+              class="h-10 px-3 rounded-xl text-xs sm:text-sm font-medium border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+              <option value="id-asc">Order: #1 &rarr; #1000</option>
+              <option value="id-desc">Order: #1000 &rarr; #1</option>
+              <option value="alpha-asc">Title: A &rarr; Z</option>
+              <option value="alpha-desc">Title: Z &rarr; A</option>
+              <option value="shuffle">Shuffle Order</option>
+            </select>
+
+            <div class="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-1" role="group" aria-label="View mode">
+              <button data-view="grid" type="button" class="view-btn px-2.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors">
+                <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+                <span class="hidden sm:inline">Grid</span>
+              </button>
+              <button data-view="list" type="button" class="view-btn px-2.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors">
+                <i data-lucide="list" class="w-3.5 h-3.5"></i>
+                <span class="hidden sm:inline">List</span>
+              </button>
+              <button data-view="domains" type="button" class="view-btn px-2.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors">
+                <i data-lucide="folders" class="w-3.5 h-3.5"></i>
+                <span class="hidden sm:inline">Domains</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 2: Type Filter Pills + Status Toggles -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+          <div id="type-pills" class="flex items-center flex-wrap gap-1.5"></div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="filter-saved-btn" type="button"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors">
+              <i data-lucide="bookmark" class="w-3.5 h-3.5"></i>
+              <span>Saved</span>
+              <span id="saved-pill-count" class="tabular-nums opacity-80">0</span>
+            </button>
+            <button id="filter-built-btn" type="button"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors">
+              <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+              <span>Built</span>
+              <span id="built-pill-count" class="tabular-nums opacity-80">0</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Active Filters & Status Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400">
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="results-summary" class="font-medium text-slate-700 dark:text-slate-200">Showing 1&ndash;60 of 1,000 ideas</span>
+          <div id="active-filter-chips" class="flex flex-wrap items-center gap-1.5"></div>
+        </div>
+        <div id="page-size-wrap" class="flex items-center gap-2">
+          <label for="page-size-select" class="text-slate-500 dark:text-slate-400">Per page:</label>
+          <select id="page-size-select"
+            class="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none">
+            <option value="24">24</option>
+            <option value="60" selected>60</option>
+            <option value="120">120</option>
+            <option value="1000">All</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Results Container -->
+      <section id="results-container" class="flex-1"></section>
+
+      <!-- Empty State -->
+      <section id="empty-state" class="hidden py-16 px-4 text-center bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700">
+        <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400">
+          <i data-lucide="search-x" class="w-6 h-6"></i>
+        </div>
+        <h2 class="text-base font-semibold text-slate-800 dark:text-slate-100">No matching ideas found</h2>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">Try broadening your search terms, switching off a domain filter, or resetting all filters.</p>
+        <button id="empty-reset-btn" type="button"
+          class="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white transition-colors">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          Reset All Filters
+        </button>
+      </section>
+
+      <!-- Pagination Bar -->
+      <nav id="pagination-bar" class="hidden flex items-center justify-between gap-2 pt-2 pb-6" aria-label="Pagination"></nav>
+    </main>
+  </div>
+
+  <!-- Idea Detail Modal -->
+  <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-slate-950/60 backdrop-blur-xs">
+    <div class="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl animate-in">
+      <div class="sticky top-0 z-10 flex items-center justify-between gap-2 px-5 py-3.5 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="modal-id" class="font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">#1</span>
+          <button id="modal-domain-btn" type="button" class="text-xs font-semibold px-2.5 py-0.5 rounded-full truncate hover:opacity-85 transition"></button>
+        </div>
+        <div class="flex items-center gap-1">
+          <button id="modal-spin-btn" type="button" title="Pick another random idea"
+            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors">
+            <i data-lucide="dices" class="w-3.5 h-3.5"></i>
+            <span>Spin</span>
+          </button>
+          <button id="close-detail-btn" type="button" aria-label="Close detail modal"
+            class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="p-5 space-y-5">
+        <div>
+          <div class="flex items-center gap-2 mb-1.5">
+            <span id="modal-type" class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"></span>
+          </div>
+          <h2 id="modal-title" class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white"></h2>
+          <p id="modal-desc" class="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="modal-save-btn" type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium border transition-colors">
+            <i data-lucide="bookmark" class="w-4 h-4"></i>
+            <span id="modal-save-label">Bookmark</span>
+          </button>
+          <button id="modal-built-btn" type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium border transition-colors">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            <span id="modal-built-label">Mark Built</span>
+          </button>
+          <button id="modal-copy-prompt-btn" type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition-colors">
+            <i data-lucide="copy" class="w-4 h-4"></i>
+            <span>Copy Starter Prompt</span>
+          </button>
+        </div>
+
+        <!-- Ready-to-Paste Gemini Starter Prompt -->
+        <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-3.5">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Gemini Starter Prompt</span>
+            <span class="text-[11px] text-slate-400">Ready to paste</span>
+          </div>
+          <p id="modal-prompt-preview" class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 font-mono leading-relaxed select-all"></p>
+        </div>
+
+        <!-- Personal Build Notes -->
+        <div>
+          <label for="modal-notes" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Personal Notes (saved locally)</label>
+          <textarea id="modal-notes" rows="3" placeholder="Jot down tech stack ideas, scope tweaks, or links..."
+            class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"></textarea>
+        </div>
+
+        <!-- Related Ideas -->
+        <div>
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">More in this domain</h3>
+          <div id="modal-related" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shortlist & Export Modal -->
+  <div id="shortlist-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-slate-950/60 backdrop-blur-xs">
+    <div class="relative w-full max-w-2xl max-h-[88vh] flex flex-col bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl animate-in">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-slate-800">
+        <div class="flex items-center gap-2">
+          <i data-lucide="bookmark" class="w-4 h-4 text-amber-500"></i>
+          <h2 class="text-base font-bold">Your Shortlist &amp; Build Log</h2>
+        </div>
+        <button id="close-shortlist-btn" type="button" aria-label="Close shortlist modal"
+          class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="px-5 pt-3 flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800">
+        <div class="flex gap-4">
+          <button data-stab="saved" type="button" class="stab-btn pb-2.5 text-sm font-semibold border-b-2 transition-colors">
+            Saved (<span id="stab-saved-count">0</span>)
+          </button>
+          <button data-stab="built" type="button" class="stab-btn pb-2.5 text-sm font-semibold border-b-2 transition-colors">
+            Built (<span id="stab-built-count">0</span>)
+          </button>
+        </div>
+        <div class="flex items-center gap-1.5 pb-2">
+          <button id="export-md-btn" type="button"
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-indigo-600 hover:bg-indigo-700 text-white transition-colors">
+            <i data-lucide="clipboard-copy" class="w-3.5 h-3.5"></i>
+            <span>Copy Markdown</span>
+          </button>
+          <button id="export-json-btn" type="button"
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>JSON</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="shortlist-body" class="flex-1 overflow-y-auto p-5 space-y-2"></div>
+
+      <div class="px-5 py-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 bg-slate-50/70 dark:bg-slate-900/70 rounded-b-2xl">
+        <span class="text-xs text-slate-500 dark:text-slate-400">Stored locally in your browser.</span>
+        <div id="clear-confirm-wrap" class="flex items-center gap-2">
+          <button id="clear-shortlist-btn" type="button" class="text-xs font-medium text-rose-600 dark:text-rose-400 hover:underline">Clear tab items</button>
+          <div id="clear-confirm-actions" class="hidden items-center gap-1.5">
+            <span class="text-xs text-slate-600 dark:text-slate-300">Clear all?</span>
+            <button id="confirm-clear-yes" type="button" class="px-2 py-0.5 rounded bg-rose-600 text-white text-xs font-medium hover:bg-rose-700">Yes</button>
+            <button id="confirm-clear-no" type="button" class="px-2 py-0.5 rounded border border-slate-300 dark:border-slate-600 text-xs font-medium">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-4 right-4 z-[60] pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
+    <div class="px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs sm:text-sm font-medium shadow-lg flex items-center gap-2">
+      <i data-lucide="check" class="w-4 h-4 text-emerald-400 dark:text-emerald-600"></i>
+      <span id="toast-msg">Copied!</span>
+    </div>
+  </div>
+
+  <script is:inline src="/geminideas/bundle-2.js"></script>
+</body>
+</html>

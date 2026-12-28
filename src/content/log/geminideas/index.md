@@ -1,0 +1,27 @@
+---
+title: Geminideas — A Minimalist Narrative Prototype
+date: 2026-12-28
+summary: I built Geminideas as a minimalist narrative prototype focused on atmosphere and choice.
+tags: [prototype, story, stealth, typescript, canvas]
+---
+
+I built Geminideas as a minimalist narrative prototype. The core loop involves navigating a small, atmospheric environment, making choices that influence the unfolding story, and managing a very simple stealth mechanic. It’s less about action and more about mood and consequence.
+
+## Gameplay and Features
+
+The game is intentionally sparse, focusing on delivering a specific narrative tone through environmental storytelling and player agency.
+
+*   **Atmospheric Focus:** The visual style is deliberately muted, relying on lighting and sound design (though sound is minimal in this initial build) to convey tension.
+*   **Stealth Mechanics:** The player can move between light and shadow, with detection being a binary state (noticed/unnoticed) rather than a complex system.
+*   **Narrative Choices:** Key decision points trigger branching dialogue or environmental changes, altering the immediate story path.
+*   **Canvas Rendering:** I chose the HTML5 Canvas API for rendering the entire environment, allowing for precise control over drawing and frame timing.
+
+## Technical Choices
+
+The technical foundation needed to keep the scope tight while maintaining a cohesive feel.
+
+*   **Language:** I used TypeScript throughout the project to ensure type safety, which helped manage the state complexity of the narrative system.
+*   **Rendering Engine:** The game logic is driven by a custom canvas renderer, avoiding heavy game engines to keep the footprint small.
+*   **State Management:** The story progression and player state are managed via a centralized object, making it easy to track which narrative branch the player is currently on.
+
+[Play Geminideas →](/geminideas)

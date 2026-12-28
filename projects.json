@@ -339,6 +339,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "6cc48a1fd19df4140c95b9573b42a2b7290e85db",
       "last_synced_at": "2026-12-27T19:40:03.295Z"
+    },
+    {
+      "slug": "geminideas",
+      "log_slug": "geminideas",
+      "title": "Geminideas",
+      "repo": "prophet-zopu/geminideas",
+      "site_path": "public/geminideas",
+      "astro_page": "src/pages/geminideas.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "4245c882499cf82f35861e14869309db1f1ee3b5",
+      "last_synced_at": "2026-12-28T02:09:39.211Z"
     }
   ]
 }
