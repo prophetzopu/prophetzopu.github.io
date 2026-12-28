@@ -560,6 +560,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "eef239f1264c152e22fcbaecd99b94b9de10b23e",
       "last_synced_at": "2026-12-28T04:36:25.314Z"
+    },
+    {
+      "slug": "design-patterns",
+      "log_slug": "design-patterns",
+      "title": "Design Patterns",
+      "repo": "prophet-zopu/design-patterns",
+      "site_path": "public/design-patterns",
+      "astro_page": "src/pages/design-patterns.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "047f1f70b820470ab9226b030f5396c6543e88ec",
+      "last_synced_at": "2026-12-28T04:39:39.622Z"
     }
   ]
 }

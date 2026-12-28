@@ -1,0 +1,27 @@
+---
+title: Design Patterns
+date: 2026-12-28
+summary: I built a prototype to visualize common software design patterns through interactive gameplay.
+tags: [game, prototype, tutorial, meta]
+---
+
+I built a prototype called Design Patterns. The core loop involves navigating a simple environment where I encounter scenarios that require the application of specific software design patterns to progress or solve a puzzle. It's less about high-fidelity gameplay and more about demonstrating how these abstract concepts translate into tangible, interactive mechanics.
+
+## Gameplay and Features
+
+The project focuses on making abstract computer science concepts concrete.
+
+*   **Pattern Implementation:** Each level or encounter is designed to force the player to identify and apply a specific pattern (e.g., Singleton, Observer, Factory).
+*   **Interactive Scenarios:** Instead of just reading definitions, I built small, playable simulations that demonstrate the pattern's intended use case.
+*   **Live Debugging Telemetry:** I integrated a feedback widget that provides live telemetry on how the player's choices map to the underlying architectural decisions being simulated.
+*   **Mobile Ergonomics:** I prioritized a functional mobile UI, adopting theme and debug states to ensure the core loop remains accessible on smaller screens.
+
+## Technical Choices
+
+I made several specific technical decisions to keep the prototype lightweight and focused on the educational aspect.
+
+*   **Framework:** I chose a framework that allowed for rapid prototyping of state changes and component interactions, which is crucial when demonstrating architectural patterns.
+*   **State Management:** The system is heavily reliant on explicit state transitions, which mirrors how many design patterns manage object lifecycles.
+*   **UI Layer:** I built the UI to be highly modular, allowing the presentation layer to be swapped or modified without affecting the core logic—a demonstration of the Strategy pattern in action.
+
+[Play Design Patterns →](/design-patterns)

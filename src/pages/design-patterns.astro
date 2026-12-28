@@ -1,0 +1,404 @@
+---
+---
+
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#121620">
+  <title>Design Pattern Master</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script is:inline src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script is:inline src="/design-patterns/bundle-1.js"></script>
+  <script is:inline src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script is:inline src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+  <style is:global>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      margin: 0;
+      min-height: 100dvh;
+    }
+    .app-shell {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .pattern-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1rem;
+    }
+    .pattern-card {
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .pattern-card:hover {
+      transform: translateY(-3px);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-fade {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+    .mermaid-wrap svg {
+      max-width: 100%;
+      height: auto;
+      margin: 0 auto;
+      display: block;
+    }
+    /* Mastery border & badge colors matching spec */
+    .mastery-border-Novice { border-left: 4px solid #6b7280; }
+    .mastery-border-Apprentice { border-left: 4px solid #3b82f6; }
+    .mastery-border-Competent { border-left: 4px solid #22c55e; }
+    .mastery-border-Expert { border-left: 4px solid #a855f7; }
+    .mastery-border-Master { border-left: 4px solid #eab308; }
+
+    .mastery-badge-Novice { background: rgba(107, 114, 128, 0.18); color: #9ca3af; border: 1px solid rgba(107, 114, 128, 0.35); }
+    .mastery-badge-Apprentice { background: rgba(59, 130, 246, 0.18); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.4); }
+    .mastery-badge-Competent { background: rgba(34, 197, 94, 0.18); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4); }
+    .mastery-badge-Expert { background: rgba(168, 85, 247, 0.18); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.4); }
+    .mastery-badge-Master { background: rgba(234, 179, 8, 0.2); color: #facc15; border: 1px solid rgba(234, 179, 8, 0.45); }
+
+    html:not(.dark) .mastery-badge-Novice { background: #f3f4f6; color: #4b5563; border-color: #d1d5db; }
+    html:not(.dark) .mastery-badge-Apprentice { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+    html:not(.dark) .mastery-badge-Competent { background: #f0fdf4; color: #15803d; border-color: #bbf7d0; }
+    html:not(.dark) .mastery-badge-Expert { background: #faf5ff; color: #7e22ce; border-color: #e9d5ff; }
+    html:not(.dark) .mastery-badge-Master { background: #fefce8; color: #a16207; border-color: #fde047; }
+  </style>
+  <style is:global id="mobile-ergonomic-ui-baseline">
+    :root {
+      --ui-safe-top: env(safe-area-inset-top, 0px);
+      --ui-safe-right: env(safe-area-inset-right, 0px);
+      --ui-safe-bottom: env(safe-area-inset-bottom, 0px);
+      --ui-safe-left: env(safe-area-inset-left, 0px);
+      --ui-surface-base: rgba(18, 22, 32, 0.72);
+      --ui-surface-base-solid: #151924;
+    }
+    html, body { background-color: #121620; }
+    @media (prefers-reduced-transparency: reduce) {
+      * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+      :root { --ui-surface-base: var(--ui-surface-base-solid, #151924); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.08s !important; scroll-behavior: auto !important; }
+    }
+  </style>
+  <link rel="apple-touch-icon" sizes="180x180" href="/design-patterns/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Design Pattern" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="/design-patterns/manifest.webmanifest" />
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased transition-colors duration-200">
+  <div class="app-shell px-4 sm:px-6 py-5 flex flex-col min-h-screen">
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-4 pb-5 mb-6 border-b border-slate-200 dark:border-slate-800">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shadow-indigo-600/30">
+          <i data-lucide="layers" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight leading-tight">Design Pattern Master</h1>
+          <p id="header-subtitle" class="text-xs text-slate-500 dark:text-slate-400">90 curated patterns · UML diagrams · Active recall</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <nav class="inline-flex p-1 rounded-xl bg-slate-200/80 dark:bg-slate-900 border border-slate-300/60 dark:border-slate-800" aria-label="Main navigation">
+          <button id="tab-library" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-all">
+            <i data-lucide="book" class="w-4 h-4"></i>
+            <span>Library</span>
+          </button>
+          <button id="tab-game" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-all">
+            <i data-lucide="play-circle" class="w-4 h-4"></i>
+            <span>Quiz</span>
+          </button>
+        </nav>
+
+        <button id="btn-import" type="button" title="Import custom patterns.json" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Import JSON</span>
+        </button>
+
+        <button id="btn-theme" type="button" title="Toggle light/dark theme" aria-label="Toggle theme" class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+          <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main View Container -->
+    <main class="flex-1">
+      <!-- ==================== LIBRARY VIEW ==================== -->
+      <section id="view-library" class="space-y-5">
+        <!-- Mastery Overview Strip -->
+        <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800">
+          <div id="mastery-pills" class="flex flex-wrap items-center gap-2"></div>
+          <button id="btn-reset-mastery" type="button" class="text-xs font-medium text-slate-500 hover:text-rose-500 dark:text-slate-400 dark:hover:text-rose-400 transition-colors px-2 py-1 rounded-lg">
+            Reset Progress
+          </button>
+        </div>
+
+        <!-- Search & Filter Bar -->
+        <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input
+              id="search-input"
+              type="text"
+              placeholder="Search patterns..."
+              autocomplete="off"
+              class="w-full pl-10 pr-9 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/60 focus:border-indigo-500 transition-all"
+            />
+            <button id="btn-clear-search" type="button" aria-label="Clear search" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <select
+              id="category-select"
+              aria-label="Filter by category"
+              class="px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+            >
+              <option value="All">All Categories</option>
+              <option value="Creational">Creational</option>
+              <option value="Structural">Structural</option>
+              <option value="Behavioral">Behavioral</option>
+            </select>
+
+            <span id="pattern-count" class="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap"></span>
+          </div>
+        </div>
+
+        <!-- Pattern Grid -->
+        <div id="pattern-grid" class="pattern-grid"></div>
+
+        <!-- Empty State -->
+        <div id="library-empty" class="hidden text-center py-16 px-4 rounded-2xl bg-white dark:bg-slate-900/50 border border-dashed border-slate-300 dark:border-slate-800">
+          <p class="text-base font-semibold text-slate-700 dark:text-slate-200">No patterns match your filter</p>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Try broadening your search or clearing the category/mastery filter.</p>
+          <button id="btn-clear-filters" type="button" class="mt-4 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition-colors">
+            Clear All Filters
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== GAME / QUIZ VIEW ==================== -->
+      <section id="view-game" class="hidden">
+        <!-- Start Screen -->
+        <div id="game-start" class="max-w-xl mx-auto mt-4 sm:mt-8 p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm text-center space-y-6">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-600/15 text-indigo-500 flex items-center justify-center">
+            <i data-lucide="play-circle" class="w-8 h-8"></i>
+          </div>
+          <div>
+            <h2 class="text-2xl font-bold tracking-tight">Ready to Test Your Knowledge?</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-2">
+              Practice across Recall (with fuzzy &amp; alias matching), Identify, and Define modes to build mastery from Novice to Master.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
+            <div>
+              <label for="quiz-mode-select" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Quiz Mode</label>
+              <select id="quiz-mode-select" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="random">Random (All 3 Modes)</option>
+                <option value="recall">Recall (Type Name)</option>
+                <option value="identify">Identify (Pick Name)</option>
+                <option value="define">Define (Pick Definition)</option>
+              </select>
+            </div>
+            <div>
+              <label for="quiz-category-select" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Category Pool</label>
+              <select id="quiz-category-select" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="All">All Categories</option>
+                <option value="Creational">Creational</option>
+                <option value="Structural">Structural</option>
+                <option value="Behavioral">Behavioral</option>
+              </select>
+            </div>
+          </div>
+
+          <button id="btn-start-game" type="button" class="w-full sm:w-auto px-8 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-semibold text-sm shadow-md shadow-indigo-600/25 transition-all">
+            Start Game
+          </button>
+        </div>
+
+        <!-- Active Quiz Container -->
+        <div id="game-active" class="hidden max-w-2xl mx-auto space-y-5">
+          <!-- Session Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            <div class="flex items-center gap-2.5">
+              <span id="round-mode-badge" class="px-2.5 py-1 rounded-lg text-xs font-semibold uppercase tracking-wider bg-indigo-500/15 text-indigo-600 dark:text-indigo-400"></span>
+              <span id="round-category-badge" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"></span>
+            </div>
+            <div class="flex items-center gap-4 text-xs sm:text-sm font-medium">
+              <span class="text-slate-600 dark:text-slate-300">Score: <strong id="session-score" class="text-slate-900 dark:text-white">0 / 0</strong></span>
+              <span class="text-amber-600 dark:text-amber-400">Streak: <strong id="session-streak">0</strong></span>
+              <button id="btn-exit-game" type="button" class="text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white transition-colors">
+                End
+              </button>
+            </div>
+          </div>
+
+          <!-- Question Card -->
+          <div class="p-6 sm:p-7 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+            <div>
+              <h3 id="question-title" class="text-lg sm:text-xl font-bold tracking-tight"></h3>
+              <p id="question-body" class="mt-2.5 text-sm sm:text-base leading-relaxed text-slate-700 dark:text-slate-300"></p>
+            </div>
+
+            <!-- Recall Input Form -->
+            <form id="recall-form" class="hidden space-y-3">
+              <div class="flex flex-col sm:flex-row gap-2.5">
+                <input
+                  id="recall-input"
+                  type="text"
+                  placeholder="Type the pattern name..."
+                  autocomplete="off"
+                  class="flex-1 px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+                <button id="btn-recall-submit" type="submit" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-semibold text-sm transition-colors">
+                  Submit
+                </button>
+              </div>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Supports exact names, common aliases, and typo-tolerant fuzzy matching.</p>
+            </form>
+
+            <!-- Multiple Choice Options -->
+            <div id="mc-options" class="hidden grid grid-cols-1 gap-2.5"></div>
+
+            <!-- Feedback Banner -->
+            <div id="round-feedback" class="hidden rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+              <div class="space-y-0.5">
+                <p id="feedback-headline" class="text-sm sm:text-base font-bold"></p>
+                <p id="feedback-detail" class="text-xs sm:text-sm opacity-90"></p>
+              </div>
+              <button id="btn-next-round" type="button" class="px-4 py-2 rounded-lg bg-white/20 hover:bg-white/30 text-current text-xs font-semibold transition-colors">
+                Next →
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-10 pt-5 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+      <span>Design Pattern Master · Local mastery tracking via browser storage</span>
+      <span id="footer-stats"></span>
+    </footer>
+  </div>
+
+  <!-- ==================== DETAIL MODAL ==================== -->
+  <div id="detail-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-fade w-full max-w-[800px] max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 sm:p-7 space-y-5">
+      <div class="flex items-start justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 id="modal-title" class="text-2xl font-bold tracking-tight"></h2>
+            <span id="modal-mastery-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold"></span>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+            <span id="modal-category" class="font-semibold text-indigo-600 dark:text-indigo-400"></span>
+            <span>·</span>
+            <span id="modal-mastery-raw"></span>
+          </div>
+        </div>
+        <button id="btn-close-modal" type="button" aria-label="Close modal" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="modal-aliases-wrap" class="hidden flex flex-wrap items-center gap-1.5">
+        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 mr-1">Also known as:</span>
+        <div id="modal-aliases" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <div class="space-y-1.5">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Definition</h3>
+        <p id="modal-definition" class="text-sm sm:text-base leading-relaxed text-slate-700 dark:text-slate-200"></p>
+      </div>
+
+      <div class="space-y-2">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">UML Diagram</h3>
+        <div class="rounded-xl bg-white p-4 border border-slate-200 overflow-x-auto">
+          <div id="modal-diagram" class="mermaid-wrap min-h-[90px] flex items-center justify-center text-slate-500 text-xs"></div>
+        </div>
+      </div>
+
+      <div id="modal-refs-wrap" class="space-y-2">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">References</h3>
+        <ul id="modal-refs" class="space-y-1 text-sm"></ul>
+      </div>
+
+      <div class="pt-2 border-t border-slate-200 dark:border-slate-800 flex justify-end">
+        <button id="btn-practice-pattern" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold transition-colors">
+          <i data-lucide="play-circle" class="w-4 h-4"></i>
+          <span>Practice This Pattern</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== IMPORT JSON MODAL ==================== -->
+  <div id="import-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80" role="dialog" aria-modal="true" aria-labelledby="import-modal-title">
+    <div class="modal-fade w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 id="import-modal-title" class="text-lg font-bold">Import Custom patterns.json</h2>
+        <button id="btn-close-import" type="button" aria-label="Close import modal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-sm text-slate-600 dark:text-slate-300">
+        Load your full 410-pattern <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-xs">patterns.json</code> file to replace the built-in 90-pattern set, or restore the default dataset.
+      </p>
+      <div class="space-y-3">
+        <input id="import-file-input" type="file" accept=".json,application/json" class="block w-full text-sm text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-500 cursor-pointer" />
+        <p id="import-status" class="hidden text-xs font-medium"></p>
+      </div>
+      <div class="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800">
+        <button id="btn-restore-default-patterns" type="button" class="text-xs font-medium text-slate-500 hover:text-indigo-500 dark:text-slate-400">
+          Restore 90 Built-In Patterns
+        </button>
+        <button id="btn-done-import" type="button" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-semibold hover:bg-slate-300 dark:hover:bg-slate-700">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== RESET CONFIRMATION MODAL ==================== -->
+  <div id="reset-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80" role="dialog" aria-modal="true" aria-labelledby="reset-modal-title">
+    <div class="modal-fade w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
+      <h2 id="reset-modal-title" class="text-lg font-bold">Reset Mastery Progress?</h2>
+      <p class="text-sm text-slate-600 dark:text-slate-300">
+        This will clear all recorded guesses and reset every pattern back to Novice.
+      </p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="btn-cancel-reset" type="button" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-medium hover:bg-slate-200 dark:hover:bg-slate-700">
+          Cancel
+        </button>
+        <button id="btn-confirm-reset" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold">
+          Reset All
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script is:inline src="/design-patterns/bundle-2.js"></script>
+  <script is:inline type="module" src="https://prophetzopu.github.io/shared/feedback-widget.v1.js"></script>
+  <feedback-widget
+    app="design-patterns"
+    version="1.0.0"
+    data-app-version="1.0.0"
+    data-build-sha="047f1f70b820470ab9226b030f5396c6543e88ec"
+    position="bottom-left"
+    allow-screenshots="true"
+  ></feedback-widget>
+</body>
+</html>
