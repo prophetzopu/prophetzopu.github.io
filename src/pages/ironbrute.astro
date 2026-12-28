@@ -1,0 +1,410 @@
+---
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>IRONBRUTE: SMASH &amp; SPROUT</title>
+  <script is:inline src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style is:global>
+    :root {
+      --bg-dark: #0b0e17;
+      --panel-bg: #131826;
+      --panel-border: #252f4a;
+      --accent-orange: #ff6b2b;
+      --accent-green: #22c55e;
+      --accent-cyan: #38bdf8;
+      --accent-gold: #fbbf24;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-dark);
+      color: #f1f5f9;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    .font-arcade {
+      font-family: 'Chakra Petch', sans-serif;
+    }
+
+    /* Custom Scrollbar for Shop */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #0f1422;
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* Arcade Tactile Buttons */
+    .btn-arcade {
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+    .btn-arcade:active, .btn-arcade.pressed {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    /* Iron-Heart Bulb Pulse */
+    @keyframes bulbPulse {
+      0%, 100% { transform: scale(1); filter: drop-shadow(0 0 10px rgba(34, 197, 94, 0.45)); }
+      50% { transform: scale(1.04); filter: drop-shadow(0 0 18px rgba(34, 197, 94, 0.8)); }
+    }
+    .bulb-idle {
+      animation: bulbPulse 2.4s infinite ease-in-out;
+    }
+    .bulb-click:active {
+      transform: scale(0.91) !important;
+      animation: none;
+    }
+
+    /* Mature Crop Glow */
+    @keyframes matureGlow {
+      0%, 100% { box-shadow: 0 0 8px rgba(251, 191, 36, 0.45), inset 0 0 8px rgba(251, 191, 36, 0.25); }
+      50% { box-shadow: 0 0 18px rgba(251, 191, 36, 0.9), inset 0 0 14px rgba(251, 191, 36, 0.5); }
+    }
+    .plot-mature {
+      animation: matureGlow 1.3s infinite ease-in-out;
+      border-color: #fbbf24 !important;
+    }
+
+    /* Floating clicker text */
+    @keyframes floatUpFade {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(0.9); }
+      30% { opacity: 1; transform: translate(-50%, -18px) scale(1.1); }
+      100% { opacity: 0; transform: translate(-50%, -48px) scale(0.95); }
+    }
+    .float-popup {
+      position: absolute;
+      pointer-events: none;
+      font-weight: 800;
+      animation: floatUpFade 0.75s ease-out forwards;
+      z-index: 40;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+  <link rel="apple-touch-icon" sizes="180x180" href="/ironbrute/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Ironbrute" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="/ironbrute/manifest.webmanifest" />
+</head>
+<body class="lg:h-screen lg:overflow-hidden flex flex-col bg-[#0b0e17] text-slate-100">
+
+  <!-- ==================== TOP HUD BAR ==================== -->
+  <header class="shrink-0 bg-[#111625] border-b border-slate-800 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 z-20">
+    <!-- Brand & Wave -->
+    <div class="flex items-center gap-3">
+      <div class="flex items-center gap-1.5">
+        <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-gradient-to-br from-orange-500 to-red-600 text-white font-arcade font-bold text-sm shadow-md shadow-orange-900/50">IB</span>
+        <div class="leading-tight">
+          <h1 class="font-arcade font-bold text-sm sm:text-base tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-orange-400 via-amber-300 to-emerald-400">
+            IRONBRUTE: SMASH &amp; SPROUT
+          </h1>
+          <div class="flex items-center gap-2 text-[11px] text-slate-400">
+            <span class="font-bold text-amber-400" id="hud-wave">WAVE 1</span>
+            <span class="text-slate-600">|</span>
+            <span id="hud-best-wave" class="text-slate-400">BEST: 1</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Distance to Boss / Boss Progress -->
+      <div class="hidden md:flex flex-col w-40 lg:w-52">
+        <div class="flex justify-between text-[10px] font-bold uppercase tracking-wider mb-0.5">
+          <span id="hud-progress-label" class="text-cyan-400">Boss Distance</span>
+          <span id="hud-progress-pct" class="text-slate-300">0%</span>
+        </div>
+        <div class="h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700">
+          <div id="hud-progress-bar" class="h-full bg-gradient-to-r from-cyan-500 to-orange-500 transition-all duration-150" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Brute Stats -->
+    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2.5 text-xs">
+      <!-- HP Pill -->
+      <div class="flex items-center gap-1.5 bg-slate-900/90 border border-slate-700/80 rounded-lg px-2 py-1">
+        <span class="text-rose-400 font-bold">HP</span>
+        <div class="w-16 sm:w-20 h-2.5 bg-slate-800 rounded-full overflow-hidden">
+          <div id="hud-hp-bar" class="h-full bg-gradient-to-r from-rose-600 to-emerald-400 transition-all duration-100" style="width: 100%"></div>
+        </div>
+        <span id="hud-hp-text" class="font-mono font-bold text-[11px] text-slate-200">100/100</span>
+      </div>
+
+      <!-- Regen -->
+      <div class="flex items-center gap-1 bg-emerald-950/60 border border-emerald-700/50 rounded-lg px-2 py-1" title="Health regenerated per second from Garden">
+        <span class="text-emerald-400 font-bold text-[11px]" id="hud-hps">+0.5/s</span>
+      </div>
+
+      <!-- ATK -->
+      <div class="flex items-center gap-1 bg-orange-950/60 border border-orange-700/50 rounded-lg px-2 py-1" title="Attack Power">
+        <span class="text-orange-400 font-bold text-[11px]">ATK</span>
+        <span id="hud-atk" class="font-mono font-bold text-[11px] text-orange-200">18</span>
+      </div>
+
+      <!-- ARMOR -->
+      <div class="flex items-center gap-1 bg-sky-950/60 border border-sky-700/50 rounded-lg px-2 py-1" title="Armor Damage Reduction">
+        <span class="text-sky-400 font-bold text-[11px]">ARM</span>
+        <span id="hud-armor" class="font-mono font-bold text-[11px] text-sky-200">2</span>
+      </div>
+
+      <!-- COMBO -->
+      <div id="hud-combo-wrap" class="flex items-center gap-1 bg-amber-950/60 border border-amber-600/50 rounded-lg px-2 py-1">
+        <span class="text-amber-400 font-bold text-[11px]">COMBO</span>
+        <span id="hud-combo" class="font-mono font-bold text-[11px] text-amber-200">0x</span>
+      </div>
+    </div>
+
+    <!-- System Controls -->
+    <div class="flex items-center gap-1.5">
+      <button id="btn-mute" class="btn-arcade bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-200 flex items-center gap-1" title="Toggle Audio">
+        <span id="mute-icon">🔊</span>
+      </button>
+      <button id="btn-pause" class="btn-arcade bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-200" title="Pause / Resume">
+        ⏸
+      </button>
+      <button id="btn-reset" class="btn-arcade bg-rose-950/80 hover:bg-rose-900 border border-rose-700/70 rounded-lg px-2.5 py-1 text-xs font-bold text-rose-300" title="Reset Save Data">
+        Reset
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN GAME CANVAS AREA (~60% Desktop) ==================== -->
+  <main class="relative flex-1 min-h-[290px] lg:min-h-0 lg:flex-[62] bg-[#090c14] overflow-hidden border-b-2 border-slate-800">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Boss HP Overlay (Visible only during Boss Clash) -->
+    <div id="boss-hud" class="hidden absolute top-3 left-1/2 -translate-x-1/2 w-[88%] max-w-lg bg-slate-950/85 backdrop-blur-sm border-2 border-rose-500/80 rounded-xl px-4 py-2 shadow-lg shadow-rose-950/60 pointer-events-none z-10">
+      <div class="flex justify-between items-center mb-1">
+        <span id="boss-name" class="font-arcade font-bold text-sm sm:text-base text-rose-400 tracking-wider uppercase">SCRAP GOLIATH</span>
+        <span id="boss-hp-text" class="font-mono text-xs font-bold text-rose-200">300 / 300</span>
+      </div>
+      <div class="h-3 bg-slate-900 rounded-full overflow-hidden border border-rose-900">
+        <div id="boss-hp-bar" class="h-full bg-gradient-to-r from-rose-600 via-orange-500 to-amber-400 transition-all duration-100" style="width: 100%"></div>
+      </div>
+    </div>
+
+    <!-- Overbloom Active Banner -->
+    <div id="overbloom-badge" class="hidden absolute top-3 right-3 bg-amber-500/20 border border-amber-400 text-amber-300 rounded-full px-3 py-1 text-xs font-arcade font-bold tracking-wide shadow-lg pointer-events-none animate-pulse z-10">
+      ✨ OVERBLOOM x1.5 STATS (<span id="overbloom-timer">10s</span>)
+    </div>
+
+    <!-- On-Screen Touch / Mouse Action Controls -->
+    <div class="absolute bottom-3 left-3 right-3 flex justify-between items-end pointer-events-none z-10">
+      <div class="flex gap-2 pointer-events-auto">
+        <button id="ctrl-jump" class="btn-arcade bg-gradient-to-b from-cyan-500 to-cyan-700 border border-cyan-300/60 text-white rounded-xl px-4 py-2.5 sm:px-5 sm:py-3 font-arcade font-bold text-xs sm:text-sm tracking-wide flex flex-col items-center leading-none">
+          <span>JUMP</span>
+          <span class="text-[9px] text-cyan-100/80 mt-0.5 font-sans">W / SPACE</span>
+        </button>
+        <button id="ctrl-guard" class="btn-arcade bg-gradient-to-b from-indigo-500 to-indigo-700 border border-indigo-300/60 text-white rounded-xl px-3.5 py-2.5 sm:px-4 sm:py-3 font-arcade font-bold text-xs sm:text-sm tracking-wide flex flex-col items-center leading-none">
+          <span>GUARD / SLAM</span>
+          <span class="text-[9px] text-indigo-100/80 mt-0.5 font-sans">K / X / DOWN</span>
+        </button>
+      </div>
+      <div class="pointer-events-auto">
+        <button id="ctrl-smash" class="btn-arcade bg-gradient-to-b from-orange-500 to-red-600 border border-orange-300/70 text-white rounded-xl px-5 py-2.5 sm:px-7 sm:py-3 font-arcade font-bold text-xs sm:text-sm tracking-wide flex flex-col items-center leading-none shadow-lg shadow-orange-950/50">
+          <span>HEAVY SMASH</span>
+          <span class="text-[9px] text-orange-100/90 mt-0.5 font-sans">J / Z / RIGHT</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Start Banner Overlay (Non-intrusive over live animated scene) -->
+    <div id="start-overlay" class="absolute inset-0 bg-slate-950/50 backdrop-blur-[2px] flex flex-col items-center justify-center z-20 cursor-pointer">
+      <div class="bg-[#111625]/95 border-2 border-orange-500/80 rounded-2xl px-6 py-5 text-center max-w-md mx-4 shadow-2xl shadow-orange-950/60">
+        <div class="text-xs font-bold uppercase tracking-widest text-emerald-400 mb-1">Auto-Runner Brawler + Live Magic Garden</div>
+        <h2 class="font-arcade font-bold text-2xl sm:text-3xl text-white tracking-wider mb-2">IRONBRUTE: SMASH &amp; SPROUT</h2>
+        <p class="text-xs sm:text-sm text-slate-300 mb-4 leading-relaxed">
+          Smash enemies for <span class="text-amber-400 font-bold">Spores</span>, grow magical crops below for live <span class="text-emerald-400 font-bold">HP/s, ATK &amp; Armor</span>, and crush towering Wave Bosses!
+        </p>
+        <div class="inline-block bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 font-arcade font-bold text-sm sm:text-base px-6 py-2.5 rounded-xl shadow-lg animate-bounce">
+          CLICK OR PRESS ANY KEY TO CHARGE!
+        </div>
+      </div>
+    </div>
+
+    <!-- Knocked Out Overlay -->
+    <div id="ko-overlay" class="hidden absolute inset-0 bg-rose-950/65 backdrop-blur-xs flex flex-col items-center justify-center z-20">
+      <div class="bg-[#131826]/95 border-2 border-rose-500 rounded-2xl px-6 py-5 text-center max-w-sm mx-4 shadow-2xl">
+        <h2 class="font-arcade font-bold text-2xl text-rose-400 tracking-wider mb-1">KNOCKED OUT!</h2>
+        <p class="text-xs sm:text-sm text-emerald-300 font-semibold mb-3">
+          🌱 Your Garden is still growing &amp; all upgrades are kept!
+        </p>
+        <div class="text-xs text-slate-400 mb-4">
+          Auto-respawning in <span id="ko-countdown" class="font-mono font-bold text-white text-sm">3</span>s...
+        </div>
+        <button id="btn-respawn" class="btn-arcade bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-arcade font-bold text-sm px-6 py-2.5 rounded-xl w-full">
+          CHARGE BACK IN!
+        </button>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="pause-overlay" class="hidden absolute inset-0 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center z-20">
+      <div class="bg-[#131826] border-2 border-cyan-500/70 rounded-2xl px-8 py-5 text-center shadow-2xl">
+        <h2 class="font-arcade font-bold text-2xl text-cyan-400 tracking-widest mb-3">PAUSED</h2>
+        <button id="btn-resume" class="btn-arcade bg-cyan-500 text-slate-950 font-arcade font-bold text-sm px-6 py-2 rounded-xl">
+          RESUME
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== CONNECTED SIDE GAME PANEL (~34% Desktop) ==================== -->
+  <section class="shrink-0 lg:flex-[36] lg:min-h-[215px] lg:max-h-[290px] bg-[#101524] p-2.5 flex flex-col gap-2 overflow-y-auto lg:overflow-hidden">
+    <!-- Sanctuary Header Strip -->
+    <div class="flex items-center justify-between px-1 shrink-0">
+      <div class="flex items-center gap-2">
+        <span class="text-emerald-400 text-sm">🌿</span>
+        <h2 class="font-arcade font-bold text-xs sm:text-sm tracking-wider text-emerald-300 uppercase">THE BRUTE'S SANCTUARY</h2>
+        <span class="hidden sm:inline text-[11px] text-slate-400">— Live stats feed directly into your Brute!</span>
+      </div>
+      <div class="flex items-center gap-3 text-xs font-bold">
+        <div class="flex items-center gap-1 bg-emerald-950/70 border border-emerald-700/60 px-2.5 py-0.5 rounded-full">
+          <span class="text-emerald-400">💧 Essence:</span>
+          <span id="ui-essence" class="font-mono text-emerald-200">0</span>
+          <span id="ui-eps" class="text-[10px] text-emerald-400/80 font-mono">(+0/s)</span>
+        </div>
+        <div class="flex items-center gap-1 bg-amber-950/70 border border-amber-700/60 px-2.5 py-0.5 rounded-full" title="Earned by smashing enemies, boulders, and bosses">
+          <span class="text-amber-400">✨ Spores:</span>
+          <span id="ui-spores" class="font-mono text-amber-200">0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3-Column Sanctuary Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 flex-1 min-h-0">
+
+      <!-- COLUMN 1: VITALITY CLICKER (3 cols) -->
+      <div class="lg:col-span-3 bg-[#161d31] border border-slate-700/70 rounded-xl p-2.5 flex flex-col items-center justify-between relative overflow-hidden">
+        <div class="w-full flex justify-between items-center text-[11px] text-slate-400">
+          <span class="font-bold text-emerald-300 uppercase tracking-wide">Vitality Clicker</span>
+          <span id="ui-click-power" class="font-mono text-emerald-400">+1 / click</span>
+        </div>
+
+        <div id="clicker-stage" class="relative flex-1 flex items-center justify-center w-full my-1">
+          <button id="btn-bulb" class="bulb-idle bulb-click relative w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-gradient-to-br from-emerald-400 via-teal-500 to-emerald-800 border-4 border-emerald-300/70 flex flex-col items-center justify-center cursor-pointer shadow-xl focus:outline-none">
+            <!-- Inline SVG Iron-Heart Bulb -->
+            <svg viewBox="0 0 64 64" class="w-14 h-14 drop-shadow">
+              <path d="M32 8 C24 14, 22 24, 32 30 C42 24, 40 14, 32 8 Z" fill="#bef264"/>
+              <path d="M32 22 C18 22, 14 36, 20 48 C24 55, 40 55, 44 48 C50 36, 46 22, 32 22 Z" fill="#10b981" stroke="#ecfdf5" stroke-width="2.5"/>
+              <path d="M32 30 L26 39 L32 47 L38 39 Z" fill="#fef08a" opacity="0.9"/>
+            </svg>
+            <span class="text-[10px] font-arcade font-bold text-slate-950 bg-emerald-200/90 px-2 rounded-full -mt-1">CLICK!</span>
+          </button>
+        </div>
+
+        <div class="text-[10px] text-slate-400 text-center leading-tight">
+          Tap bulb for <span class="text-emerald-300 font-semibold">Essence</span> to plant &amp; upgrade!
+        </div>
+      </div>
+
+      <!-- COLUMN 2: 6-PLOT MAGIC GARDEN (5 cols) -->
+      <div class="lg:col-span-5 bg-[#161d31] border border-slate-700/70 rounded-xl p-2.5 flex flex-col gap-2 min-h-0">
+        <!-- Seed Selector Row -->
+        <div class="flex items-center justify-between gap-1.5 shrink-0">
+          <span class="text-[11px] font-bold text-amber-300 uppercase tracking-wide hidden sm:inline">Seeds:</span>
+          <div class="grid grid-cols-3 gap-1.5 flex-1">
+            <button data-seed="heartroot" class="seed-btn btn-arcade rounded-lg px-2 py-1 text-left border-2 border-emerald-400 bg-emerald-950/80 transition">
+              <div class="flex items-center justify-between text-[11px] font-bold text-emerald-300">
+                <span>🌱 Heartroot</span>
+                <span class="font-mono text-[10px] text-emerald-200">15💧</span>
+              </div>
+              <div class="text-[9px] text-emerald-100/80">+1.2 HP/sec</div>
+            </button>
+            <button data-seed="brawnberry" class="seed-btn btn-arcade rounded-lg px-2 py-1 text-left border border-slate-600 bg-slate-900/80 transition">
+              <div class="flex items-center justify-between text-[11px] font-bold text-orange-300">
+                <span>🌶️ Brawnberry</span>
+                <span class="font-mono text-[10px] text-orange-200">25💧</span>
+              </div>
+              <div class="text-[9px] text-orange-100/80">+6 ATK</div>
+            </button>
+            <button data-seed="ironmoss" class="seed-btn btn-arcade rounded-lg px-2 py-1 text-left border border-slate-600 bg-slate-900/80 transition">
+              <div class="flex items-center justify-between text-[11px] font-bold text-sky-300">
+                <span>🛡️ Ironmoss</span>
+                <span class="font-mono text-[10px] text-sky-200">30💧</span>
+              </div>
+              <div class="text-[9px] text-sky-100/80">+25 HP, +2 ARM</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2x3 Interactive Soil Plots -->
+        <div id="garden-grid" class="grid grid-cols-3 grid-rows-2 gap-2 flex-1 min-h-[110px]">
+          <!-- Rendered dynamically by JS -->
+        </div>
+      </div>
+
+      <!-- COLUMN 3: SANCTUARY UPGRADES SHOP (4 cols) -->
+      <div class="lg:col-span-4 bg-[#161d31] border border-slate-700/70 rounded-xl p-2.5 flex flex-col min-h-0">
+        <div class="flex items-center justify-between mb-1.5 shrink-0">
+          <span class="text-[11px] font-bold text-cyan-300 uppercase tracking-wide">Sanctuary Upgrades</span>
+          <span class="text-[10px] text-slate-400">Scroll for more</span>
+        </div>
+        <div id="shop-list" class="flex-1 overflow-y-auto custom-scroll pr-1 space-y-1.5 min-h-[110px]">
+          <!-- Rendered dynamically by JS -->
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ==================== RESET CONFIRMATION MODAL (No alert/confirm) ==================== -->
+  <div id="reset-modal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div class="bg-[#151c2f] border-2 border-rose-500/80 rounded-2xl p-5 max-w-sm w-full shadow-2xl text-center">
+      <h3 class="font-arcade font-bold text-lg text-rose-400 mb-2">RESET ALL PROGRESS?</h3>
+      <p class="text-xs text-slate-300 mb-4">
+        This will wipe your Essence, Spores, planted crops, upgrades, and highest wave. This cannot be undone!
+      </p>
+      <div class="flex gap-2 justify-center">
+        <button id="btn-cancel-reset" class="btn-arcade bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs px-4 py-2 rounded-lg flex-1">
+          Cancel
+        </button>
+        <button id="btn-confirm-reset" class="btn-arcade bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs px-4 py-2 rounded-lg flex-1">
+          Yes, Reset
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GAME SCRIPT ==================== -->
+  <script is:inline src="/ironbrute/bundle.js"></script>
+  <script is:inline type="module" src="https://prophetzopu.github.io/shared/feedback-widget.v1.js"></script>
+  <feedback-widget
+    app="ironbrute"
+    version="1.0.0"
+    data-app-version="1.0.0"
+    data-build-sha="31a8976"
+    position="bottom-left"
+    allow-screenshots="true"
+  ></feedback-widget>
+</body>
+</html>

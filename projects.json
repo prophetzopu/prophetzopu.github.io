@@ -469,6 +469,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "db65d3853a57b586bb6777f03e885c03b8144130",
       "last_synced_at": "2026-12-28T03:16:05.359Z"
+    },
+    {
+      "slug": "ironbrute",
+      "log_slug": "ironbrute",
+      "title": "Ironbrute",
+      "repo": "prophet-zopu/ironbrute",
+      "site_path": "public/ironbrute",
+      "astro_page": "src/pages/ironbrute.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "31a897673d7b2060d6595d9d27e665c903720514",
+      "last_synced_at": "2026-12-28T03:18:39.569Z"
     }
   ]
 }
