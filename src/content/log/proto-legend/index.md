@@ -1,7 +1,7 @@
 ---
 title: Proto Legend
 date: 2026-12-18
-updated: 2026-12-21
+updated: 2026-12-28
 summary: I cleaned up the in-game HUD and collapsed non-essential controls to streamline the core interface.
 tags:
   - game
@@ -22,6 +22,16 @@ This release focuses entirely on cleaning up the player experience and reducing 
 
 <details class="changelog">
 <summary>Changelog</summary>
+
+<!-- release-note:site-latest@a466c3b -->
+### site-latest (a466c3b, 2026-12-28)
+- a466c3b fix(mobile-ui): remediate mobile-ergonomic-ui audit violations
+- 22a74ad feat: wire cross-project feedback widget and live debug telemetry (proto-legend)
+- 0f38e25 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- 58327a9 feat(ios): add bespoke app icon (public/icon.svg)
+- 134c026 chore: add .antigravityignore
+- ed8591f ci: target tier-large self-hosted runner [skip ci]
+
 
 <!-- release-note:site-latest@0f38e25 -->
 ### site-latest (0f38e25, 2026-12-21)
