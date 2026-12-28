@@ -1,6 +1,7 @@
 ---
 title: Rowing Game — Build & Deploy
 date: 2026-12-28
+updated: 2026-12-28
 summary: I built a simple rowing game using Three.js and a canvas for physics simulation.
 tags:
   - game
@@ -29,3 +30,13 @@ The decision to use Three.js over a dedicated 2D framework was driven by the nee
 *   **State Management:** A simple object-oriented approach was used to manage the state of the boat and the player's input.
 
 [Play Rowing Game →](/rowing-game)
+
+<details class="changelog">
+<summary>Changelog</summary>
+
+<!-- release-note:site-latest@7b53b33 -->
+### site-latest (7b53b33, 2026-12-28)
+- 7b53b33 fix(mobile-ui): add uiTheme and remediate mobile-ergonomic-ui violations
+- db65d38 feat: wire cross-project feedback widget and live debug telemetry (rowing-game)
+
+</details>
