@@ -1,0 +1,622 @@
+---
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Prism Cascade — Match-3 Puzzle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style is:global>
+    :root {
+      --bg-deep: #0f172a;
+      --bg-card: rgba(30, 41, 59, 0.72);
+      --border-glass: rgba(148, 163, 184, 0.16);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 50% 0%, #1e293b 0%, #0f172a 60%, #090d16 100%);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Main App Container */
+    .app-shell {
+      width: 100%;
+      max-width: 620px;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: 10px 12px 12px;
+      gap: 8px;
+      position: relative;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #38bdf8, #a855f7, #f43f5e);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 16px rgba(168, 85, 247, 0.4);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(to right, #f8fafc, #cbd5e1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.1;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border-glass);
+      color: var(--text-main);
+      border-radius: 10px;
+      height: 34px;
+      padding: 0 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(51, 65, 85, 0.85);
+      border-color: rgba(148, 163, 184, 0.35);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    .icon-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Mode Selector */
+    .mode-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border-glass);
+      padding: 4px;
+      border-radius: 12px;
+      flex-shrink: 0;
+    }
+
+    .mode-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 6px 4px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .mode-btn:hover {
+      color: var(--text-main);
+    }
+
+    .mode-btn.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(168, 85, 247, 0.22));
+      color: #fff;
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.45);
+    }
+
+    /* HUD Cards */
+    .hud-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .hud-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-glass);
+      border-radius: 12px;
+      padding: 7px 10px;
+      backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hud-label {
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .hud-value {
+      font-size: 1.15rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-main);
+      margin-top: 1px;
+    }
+
+    .hud-value.warning {
+      color: #fb7185;
+      animation: pulseWarn 0.8s infinite alternate;
+    }
+
+    @keyframes pulseWarn {
+      from { transform: scale(1); }
+      to { transform: scale(1.08); }
+    }
+
+    /* Level Progress Bar (Classic Mode) */
+    .progress-wrap {
+      background: var(--bg-card);
+      border: 1px solid var(--border-glass);
+      border-radius: 11px;
+      padding: 6px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .progress-wrap.hidden {
+      display: none;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .progress-meta span strong {
+      color: var(--text-main);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      background: rgba(15, 23, 42, 0.8);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #a855f7, #f43f5e);
+      border-radius: 999px;
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Game Board Stage */
+    .board-stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      width: 100%;
+    }
+
+    .canvas-frame {
+      position: relative;
+      border-radius: 18px;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.06s ease-out;
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      border-radius: 12px;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.85);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6), 0 0 20px rgba(56, 189, 248, 0.25);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 20;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    /* Modal Backdrop */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 13, 22, 0.78);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 400px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: #1e293b;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      transform: translateY(14px) scale(0.96);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .modal-backdrop.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+    }
+
+    .close-btn {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--border-glass);
+      color: var(--text-muted);
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .close-btn:hover {
+      color: #fff;
+    }
+
+    .guide-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      color: #cbd5e1;
+    }
+
+    .guide-item {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid var(--border-glass);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .guide-item strong {
+      color: #fff;
+      display: block;
+      margin-bottom: 2px;
+      font-size: 0.86rem;
+    }
+
+    .guide-badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    .badge-line { background: rgba(56, 189, 248, 0.2); color: #38bdf8; }
+    .badge-nova { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+    .badge-prism { background: rgba(168, 85, 247, 0.25); color: #c084fc; }
+    .badge-combo { background: rgba(244, 63, 94, 0.2); color: #fb7185; }
+
+    .primary-btn {
+      width: 100%;
+      margin-top: 16px;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #38bdf8, #8b5cf6);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.35);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .primary-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.97);
+    }
+
+    .result-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .stat-box {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--border-glass);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .stat-box .lbl {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .stat-box .val {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: #fff;
+      margin-top: 2px;
+    }
+
+    @media (max-width: 420px) {
+      .brand h1 { font-size: 0.95rem; }
+      .icon-btn span.btn-text { display: none; }
+      .icon-btn { padding: 0 9px; }
+      .hud-value { font-size: 1.05rem; }
+    }
+  </style>
+  <link rel="apple-touch-icon" sizes="180x180" href="/prism-cascade/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Prism Cascade" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="/prism-cascade/manifest.webmanifest" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L20 9L12 22L4 9L12 2Z" fill="white" fill-opacity="0.92"/>
+            <path d="M12 2L16 9L12 22L8 9L12 2Z" fill="#0f172a" fill-opacity="0.22"/>
+          </svg>
+        </div>
+        <h1>PRISM CASCADE</h1>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="hintBtn" title="Show Hint">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
+          <span class="btn-text">Hint</span>
+        </button>
+        <button class="icon-btn" id="guideBtn" title="Power-Ups Guide">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+          <span class="btn-text">Guide</span>
+        </button>
+        <button class="icon-btn" id="muteBtn" title="Toggle Sound">
+          <svg id="soundIconOn" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <svg id="soundIconOff" style="display:none" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+        <button class="icon-btn" id="restartBtn" title="Restart Game">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Game Mode Switcher -->
+    <div class="mode-bar" role="tablist" aria-label="Game Modes">
+      <button class="mode-btn active" data-mode="classic" role="tab" aria-selected="true">Classic</button>
+      <button class="mode-btn" data-mode="blitz" role="tab" aria-selected="false">Blitz 60s</button>
+      <button class="mode-btn" data-mode="zen" role="tab" aria-selected="false">Zen</button>
+    </div>
+
+    <!-- HUD Cards -->
+    <div class="hud-grid">
+      <div class="hud-card">
+        <span class="hud-label">Score</span>
+        <span class="hud-value" id="scoreVal">0</span>
+      </div>
+      <div class="hud-card">
+        <span class="hud-label">Best</span>
+        <span class="hud-value" id="bestVal">0</span>
+      </div>
+      <div class="hud-card">
+        <span class="hud-label" id="thirdHudLabel">Moves</span>
+        <span class="hud-value" id="thirdHudVal">25</span>
+      </div>
+    </div>
+
+    <!-- Classic Level Progress Bar -->
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-meta">
+        <span>Level <strong id="levelVal">1</strong></span>
+        <span>Target: <strong id="targetVal">1,500</strong></span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+
+    <!-- Game Canvas Stage -->
+    <main class="board-stage" id="boardStage">
+      <div class="canvas-frame" id="canvasFrame">
+        <canvas id="gameCanvas"></canvas>
+      </div>
+      <div class="toast" id="toast">No moves! Shuffling...</div>
+    </main>
+  </div>
+
+  <!-- Power-Ups Guide Modal -->
+  <div class="modal-backdrop" id="guideModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">Power-Ups &amp; Combos</h2>
+        <button class="close-btn" id="closeGuideBtn" aria-label="Close">&times;</button>
+      </div>
+      <div class="guide-list">
+        <div class="guide-item">
+          <strong><span class="guide-badge badge-line">Match 4</span> Line Blaster</strong>
+          Striped gem with glowing arrows. Clears an entire row or column when matched.
+        </div>
+        <div class="guide-item">
+          <strong><span class="guide-badge badge-nova">L / T Shape</span> Nova Bomb</strong>
+          Pulsing energy core. Explodes in a 3&times;3 shockwave blast when triggered.
+        </div>
+        <div class="guide-item">
+          <strong><span class="guide-badge badge-prism">Match 5 Line</span> Prism Core</strong>
+          Rainbow orb. Swap with any gem to zap and clear all gems of that color!
+        </div>
+        <div class="guide-item">
+          <strong><span class="guide-badge badge-combo">Swap 2 Specials</span> Mega Combos</strong>
+          &bull; <b>Line + Line:</b> Full cross (row + column)<br/>
+          &bull; <b>Line + Nova:</b> Giant 3-row &amp; 3-column cross<br/>
+          &bull; <b>Nova + Nova:</b> Massive 5&times;5 explosion<br/>
+          &bull; <b>Prism + Line/Nova:</b> Transforms all gems of that color into power-ups &amp; detonates them!<br/>
+          &bull; <b>Prism + Prism:</b> Clears the entire board!
+        </div>
+      </div>
+      <button class="primary-btn" id="gotItBtn">Got It!</button>
+    </div>
+  </div>
+
+  <!-- Game Over / Level Up Modal -->
+  <div class="modal-backdrop" id="resultModal">
+    <div class="modal-card" style="text-align:center;">
+      <h2 class="modal-title" id="resultTitle" style="font-size:1.4rem; margin-bottom:6px;">Level Complete!</h2>
+      <p id="resultSubtitle" style="color:var(--text-muted); font-size:0.88rem;">Great cascading skills!</p>
+      <div class="result-stats">
+        <div class="stat-box">
+          <div class="lbl">Score</div>
+          <div class="val" id="resScore">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="lbl">Best</div>
+          <div class="val" id="resBest">0</div>
+        </div>
+      </div>
+      <button class="primary-btn" id="resultActionBtn">Next Level</button>
+    </div>
+  </div>
+
+  <script is:inline src="/prism-cascade/bundle.js"></script>
+</body>
+</html>

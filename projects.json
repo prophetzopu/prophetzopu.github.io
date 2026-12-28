@@ -417,6 +417,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "ce43fccb59210cb40aed90230a956a06b274acea",
       "last_synced_at": "2026-12-28T02:36:02.616Z"
+    },
+    {
+      "slug": "prism-cascade",
+      "log_slug": "prism-cascade",
+      "title": "Prism Cascade",
+      "repo": "prophet-zopu/prism-cascade",
+      "site_path": "public/prism-cascade",
+      "astro_page": "src/pages/prism-cascade.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "ef88f80f212c6c4ba9138513f64ec5fde875a8f3",
+      "last_synced_at": "2026-12-28T02:37:08.956Z"
     }
   ]
 }
