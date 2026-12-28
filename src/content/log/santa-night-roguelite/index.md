@@ -1,7 +1,7 @@
 ---
 title: Santa Night Roguelite
 date: 2026-12-19
-updated: 2026-12-21
+updated: 2026-12-28
 summary: A campy single-page HTML roguelite where you play as Santa delivering chaos instead of cheer.
 tags:
   - game
@@ -21,6 +21,16 @@ Notable technical choices and features include:
 
 <details class="changelog">
 <summary>Changelog</summary>
+
+<!-- release-note:site-latest@e5f24b9 -->
+### site-latest (e5f24b9, 2026-12-28)
+- e5f24b9 fix(mobile-ui): add uiTheme and remediate mobile-ergonomic-ui violations
+- d493021 feat: wire cross-project feedback widget and live debug telemetry (santa-night-roguelite)
+- 2425578 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- 97b7300 feat(ios): add bespoke app icon (public/icon.svg)
+- 9739db5 chore: add .antigravityignore
+- e96b505 chore: strip UTF-8 BOM and normalize LF in .gitignore and README
+
 
 <!-- release-note:site-latest@2425578 -->
 ### site-latest (2425578, 2026-12-21)
