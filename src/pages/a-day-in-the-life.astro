@@ -1,0 +1,516 @@
+---
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#121620">
+  <title>Through the Day — A Life-Span 2D Action Fighter</title>
+  <script is:inline src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style is:global>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      width: 100%; height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #0b1020;
+      color: #f1f5f9;
+      user-select: none;
+    }
+    canvas { display: block; touch-action: none; }
+    .custom-scroll::-webkit-scrollbar { width: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: rgba(15,23,42,0.4); border-radius: 999px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.35); border-radius: 999px; }
+    .glass {
+      background: rgba(15, 23, 42, 0.88);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #fff;
+      font-weight: 700;
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-primary:active { transform: scale(0.97); }
+    .touch-btn {
+      background: rgba(15, 23, 42, 0.72);
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      color: #f8fafc;
+      font-weight: 800;
+      border-radius: 9999px;
+      display: flex; align-items: center; justify-content: center;
+      touch-action: none;
+      transition: transform 0.08s ease, background 0.08s ease;
+    }
+    .touch-btn:active, .touch-btn.pressed {
+      transform: scale(0.92);
+      background: rgba(245, 158, 11, 0.55);
+      border-color: #fbbf24;
+    }
+    .swatch {
+      width: 28px; height: 28px; border-radius: 9999px;
+      border: 2px solid transparent; cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .swatch.selected {
+      border-color: #fbbf24;
+      transform: scale(1.15);
+      box-shadow: 0 0 0 2px rgba(251,191,36,0.35);
+    }
+  </style>
+  <style is:global id="mobile-ergonomic-ui-baseline">
+    :root {
+      --ui-safe-top: env(safe-area-inset-top, 0px);
+      --ui-safe-right: env(safe-area-inset-right, 0px);
+      --ui-safe-bottom: env(safe-area-inset-bottom, 0px);
+      --ui-safe-left: env(safe-area-inset-left, 0px);
+      --ui-surface-base: rgba(18, 22, 32, 0.72);
+      --ui-surface-base-solid: #151924;
+    }
+    html, body { background-color: #121620; }
+    @media (prefers-reduced-transparency: reduce) {
+      * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+      :root { --ui-surface-base: var(--ui-surface-base-solid, #151924); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.08s !important; scroll-behavior: auto !important; }
+    }
+  </style>
+  <link rel="apple-touch-icon" sizes="180x180" href="/a-day-in-the-life/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Through the Day" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="/a-day-in-the-life/manifest.webmanifest" />
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden">
+
+  <!-- TOP HUD (visible during gameplay) -->
+  <header id="hudBar" class="hidden shrink-0 w-full bg-slate-950/95 border-b border-slate-800 px-3 py-2 flex items-center justify-between gap-2 z-20">
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="flex flex-col min-w-0">
+        <div class="flex items-center gap-2">
+          <span id="hudChapterBadge" class="text-[11px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">Ch 1</span>
+          <span id="hudChapterTitle" class="text-sm font-bold text-white truncate">Baby — The Great Crib Escape</span>
+        </div>
+        <div class="flex items-center gap-2 mt-1">
+          <!-- HP Bar -->
+          <div class="flex items-center gap-1.5">
+            <span class="text-[10px] font-bold text-rose-400">HP</span>
+            <div class="w-24 sm:w-32 h-2.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+              <div id="hudHpFill" class="h-full bg-gradient-to-r from-rose-500 to-emerald-400 transition-all duration-150" style="width:100%"></div>
+            </div>
+          </div>
+          <!-- Energy / Special -->
+          <div class="flex items-center gap-1.5">
+            <span class="text-[10px] font-bold text-sky-400">SP</span>
+            <div class="w-16 sm:w-20 h-2.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+              <div id="hudSpFill" class="h-full bg-gradient-to-r from-sky-500 to-cyan-300 transition-all duration-150" style="width:100%"></div>
+            </div>
+          </div>
+          <!-- Trust / Ally -->
+          <div class="hidden sm:flex items-center gap-1.5">
+            <span class="text-[10px] font-bold text-amber-300">ALLY</span>
+            <div class="w-16 h-2.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+              <div id="hudAllyFill" class="h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-150" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="btnLessons" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-amber-300 border border-slate-700 flex items-center gap-1" title="View Life Lessons & Circle of Trust">
+        <span>★</span><span id="hudTrustCount">0</span>
+      </button>
+      <button id="btnTouchToggle" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 border border-slate-700" title="Toggle On-Screen Controls">
+        Pad
+      </button>
+      <button id="btnMute" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 border border-slate-700" title="Toggle Sound">
+        🔊
+      </button>
+      <button id="btnPause" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white border border-slate-700">
+        Menu
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CANVAS STAGE -->
+  <main id="stageWrap" class="relative flex-1 w-full overflow-hidden bg-slate-950">
+    <canvas id="gameCanvas" class="w-full h-full"></canvas>
+
+    <!-- Floating Lesson Resonance Toast -->
+    <div id="toastBanner" class="pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-30 opacity-0 transition-all duration-300">
+      <div class="px-4 py-2 rounded-full bg-amber-500/95 text-slate-950 font-bold text-xs sm:text-sm shadow-lg flex items-center gap-2 whitespace-nowrap">
+        <span>✨</span><span id="toastText">Life Lesson triggered!</span>
+      </div>
+    </div>
+
+    <!-- Desktop Controls Hint -->
+    <div id="controlsHint" class="hidden pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 z-10 px-3 py-1 rounded-full bg-slate-950/75 border border-slate-700/60 text-[11px] text-slate-300 whitespace-nowrap">
+      WASD/Arrows: Move • Space: Jump • J/Z: Strike • K/X: Special • Shift/L: Dash • E: Help Friend • Q: Ally Assist
+    </div>
+
+    <!-- ON-SCREEN TOUCH CONTROLS -->
+    <div id="touchControls" class="hidden absolute inset-x-0 bottom-3 px-3 flex items-end justify-between pointer-events-none z-20">
+      <!-- D-Pad -->
+      <div class="pointer-events-auto grid grid-cols-3 gap-1 w-36 h-36">
+        <div></div>
+        <button class="touch-btn text-sm" data-key="ArrowUp">▲</button>
+        <div></div>
+        <button class="touch-btn text-sm" data-key="ArrowLeft">◀</button>
+        <button class="touch-btn text-[10px]" data-key="Space">JMP</button>
+        <button class="touch-btn text-sm" data-key="ArrowRight">▶</button>
+        <div></div>
+        <button class="touch-btn text-sm" data-key="ArrowDown">▼</button>
+        <div></div>
+      </div>
+      <!-- Action Buttons -->
+      <div class="pointer-events-auto grid grid-cols-2 gap-2">
+        <button class="touch-btn w-14 h-14 text-xs bg-amber-600/70 border-amber-300" data-key="KeyE">HELP</button>
+        <button class="touch-btn w-14 h-14 text-xs bg-violet-600/70 border-violet-300" data-key="KeyQ">ALLY</button>
+        <button class="touch-btn w-14 h-14 text-xs bg-sky-600/70 border-sky-300" data-key="KeyK">SPEC</button>
+        <button class="touch-btn w-14 h-14 text-xs bg-rose-600/80 border-rose-300" data-key="KeyJ">HIT</button>
+        <button class="touch-btn col-span-2 h-10 text-xs bg-emerald-600/70 border-emerald-300" data-key="ShiftLeft">DASH</button>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- OVERLAY 1: TITLE & LIFE SETUP SCREEN                      -->
+    <!-- ========================================================= -->
+    <div id="screenTitle" class="absolute inset-0 z-40 flex items-center justify-center p-3 sm:p-6 bg-gradient-to-b from-slate-950 via-indigo-950/95 to-slate-950 overflow-y-auto custom-scroll">
+      <div class="glass rounded-2xl w-full max-w-2xl p-5 sm:p-7 shadow-2xl my-auto">
+        <div class="text-center mb-5">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-bold uppercase tracking-wider mb-2">
+            2D Action Fighter • 12 Life Chapters
+          </div>
+          <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-white">Through the Day</h1>
+          <p class="text-slate-300 text-sm mt-1.5 max-w-lg mx-auto">
+            Fight through everyday struggles from crib to golden years. Make friends, build trust, and discover how every challenge you overcome quietly carries you forward.
+          </p>
+        </div>
+
+        <div class="space-y-4">
+          <!-- Name & Gender -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Your Name</label>
+              <input id="inputPlayerName" type="text" maxlength="20" value="Alex" placeholder="Enter your name"
+                class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Gender</label>
+              <select id="selectGender" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400">
+                <option value="Female">Female</option>
+                <option value="Male">Male</option>
+                <option value="Prefer not to say" selected>Prefer not to say</option>
+                <option value="Custom">Fill in the blank...</option>
+              </select>
+              <input id="inputGenderCustom" type="text" maxlength="24" placeholder="Enter gender..."
+                class="hidden mt-1.5 w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-amber-500/50 text-white text-xs focus:outline-none" />
+            </div>
+          </div>
+
+          <!-- Starting Family Background -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Starting Circumstances</label>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="bgChoiceGroup">
+              <button type="button" data-bg="modest" class="bg-choice-btn p-2.5 rounded-xl border border-slate-700 bg-slate-900/80 text-left hover:border-amber-400/60 transition">
+                <div class="text-xs font-bold text-amber-300">Modest Roots</div>
+                <div class="text-[10px] text-slate-400 mt-0.5">+Grit & Community Trust, tougher early bills</div>
+              </button>
+              <button type="button" data-bg="middle" class="bg-choice-btn p-2.5 rounded-xl border-2 border-amber-400 bg-amber-500/10 text-left transition">
+                <div class="text-xs font-bold text-white">Middle Class</div>
+                <div class="text-[10px] text-slate-300 mt-0.5">Balanced stats & classic progression</div>
+              </button>
+              <button type="button" data-bg="wealthy" class="bg-choice-btn p-2.5 rounded-xl border border-slate-700 bg-slate-900/80 text-left hover:border-amber-400/60 transition">
+                <div class="text-xs font-bold text-sky-300">Wealthy Family</div>
+                <div class="text-[10px] text-slate-400 mt-0.5">Extra starting shield, heavier expectations</div>
+              </button>
+              <button type="button" data-bg="random" class="bg-choice-btn p-2.5 rounded-xl border border-slate-700 bg-slate-900/80 text-left hover:border-amber-400/60 transition">
+                <div class="text-xs font-bold text-violet-300">Surprise Me</div>
+                <div class="text-[10px] text-slate-400 mt-0.5">Fate chooses your starting path</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Tone / Life Events Mode -->
+          <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-700/80">
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Life Events Mode</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button type="button" id="modeHappyBtn" class="p-3 rounded-xl border-2 border-emerald-400 bg-emerald-500/10 text-left transition">
+                <div class="text-sm font-bold text-emerald-300 flex items-center gap-1.5"><span>☀️</span> Happy Life Events Only</div>
+                <div class="text-[11px] text-slate-300 mt-0.5">Chill vibes & wholesome everyday challenges from start to finish.</div>
+              </button>
+              <button type="button" id="modeSadBtn" class="p-3 rounded-xl border border-slate-700 bg-slate-950/60 text-left hover:border-amber-400/60 transition">
+                <div class="text-sm font-bold text-amber-200 flex items-center gap-1.5"><span>🕯️</span> Include Sad Life Events</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">Joyful tragedy — choose which deeper life trials can appear.</div>
+              </button>
+            </div>
+
+            <!-- Sad Events Checklist (ALL UNCHECKED BY DEFAULT) -->
+            <div id="sadChecklistWrap" class="hidden mt-3 pt-3 border-t border-slate-800">
+              <p class="text-[11px] text-slate-300 mb-2">Select any heavier themes you want included (all unchecked by default — handled with care and hope):</p>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-950/70 border border-slate-800 cursor-pointer hover:border-slate-600">
+                  <input type="checkbox" class="sad-opt accent-amber-400" value="sickness" /> <span>Sickness</span>
+                </label>
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-950/70 border border-slate-800 cursor-pointer hover:border-slate-600">
+                  <input type="checkbox" class="sad-opt accent-amber-400" value="injury" /> <span>Injury</span>
+                </label>
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-950/70 border border-slate-800 cursor-pointer hover:border-slate-600">
+                  <input type="checkbox" class="sad-opt accent-amber-400" value="death" /> <span>Loss / Death</span>
+                </label>
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-950/70 border border-slate-800 cursor-pointer hover:border-slate-600">
+                  <input type="checkbox" class="sad-opt accent-amber-400" value="divorce" /> <span>Divorce</span>
+                </label>
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-950/70 border border-slate-800 cursor-pointer hover:border-slate-600">
+                  <input type="checkbox" class="sad-opt accent-amber-400" value="poverty" /> <span>Hardship / Poverty</span>
+                </label>
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-950/70 border border-slate-800 cursor-pointer hover:border-slate-600">
+                  <input type="checkbox" class="sad-opt accent-amber-400" value="disowning" /> <span>Estrangement</span>
+                </label>
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-950/70 border border-slate-800 cursor-pointer hover:border-slate-600 col-span-2 sm:col-span-3">
+                  <input type="checkbox" class="sad-opt accent-amber-400" value="abuse" /> <span>Overcoming Mistreatment & Setting Boundaries</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+            <button id="btnStartNew" class="btn-primary flex-1 py-3 px-5 rounded-xl text-sm sm:text-base shadow-lg">
+              Begin Chapter 1: Baby →
+            </button>
+            <button id="btnContinueSave" class="hidden py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sm font-bold text-amber-300">
+              Continue Saved Life
+            </button>
+            <button id="btnTitleChapters" class="py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs sm:text-sm font-semibold text-slate-300">
+              Jump to Any Chapter
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- OVERLAY 2: CHAPTER PREP, CUSTOMIZER & LIFE CHOICES        -->
+    <!-- ========================================================= -->
+    <div id="screenPrep" class="hidden absolute inset-0 z-40 flex items-center justify-center p-3 sm:p-5 bg-slate-950/90 backdrop-blur-md overflow-y-auto custom-scroll">
+      <div class="glass rounded-2xl w-full max-w-3xl p-5 sm:p-6 shadow-2xl my-auto">
+        <div class="flex flex-wrap items-start justify-between gap-2 border-b border-slate-800 pb-3 mb-4">
+          <div>
+            <div id="prepBadge" class="text-xs font-extrabold uppercase tracking-wider text-amber-400">Chapter 1 • Age 0–1</div>
+            <h2 id="prepTitle" class="text-2xl font-black text-white mt-0.5">The Great Crib Escape</h2>
+            <p id="prepDesc" class="text-xs sm:text-sm text-slate-300 mt-1 max-w-xl"></p>
+          </div>
+          <div id="prepEventPill" class="hidden px-3 py-1 rounded-full bg-violet-500/20 border border-violet-400/40 text-violet-200 text-xs font-semibold"></div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+          <!-- Left: Live Character Preview -->
+          <div class="md:col-span-5 flex flex-col items-center justify-center p-4 rounded-xl bg-slate-900/90 border border-slate-800">
+            <canvas id="previewCanvas" width="180" height="190" class="rounded-lg bg-slate-950/60 border border-slate-800"></canvas>
+            <div id="prepCharLabel" class="mt-2.5 text-sm font-bold text-white">Alex</div>
+            <div id="prepStageSkill" class="mt-1 text-[11px] text-center text-sky-300 font-medium px-2"></div>
+          </div>
+
+          <!-- Right: Customization & Age Choices -->
+          <div class="md:col-span-7 space-y-3.5">
+            <!-- Skin Tone -->
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Skin Tone</div>
+              <div id="skinSwatches" class="flex flex-wrap gap-2"></div>
+            </div>
+            <!-- Hair Style & Color -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Hair Style</div>
+                <select id="selectHairStyle" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs"></select>
+              </div>
+              <div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Hair Color</div>
+                <div id="hairSwatches" class="flex flex-wrap gap-1.5"></div>
+              </div>
+            </div>
+            <!-- Outfit & Accessory -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Outfit Color</div>
+                <div id="outfitSwatches" class="flex flex-wrap gap-1.5"></div>
+              </div>
+              <div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Stage Gear / Accessory</div>
+                <select id="selectAccessory" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs"></select>
+              </div>
+            </div>
+
+            <!-- Age-Appropriate Life Choice Box (Partner / Kids / Grandkids) -->
+            <div id="lifeChoiceBox" class="hidden p-3 rounded-xl bg-amber-500/10 border border-amber-400/35 space-y-2">
+              <div id="lifeChoiceTitle" class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Life Milestone</div>
+              <p id="lifeChoicePrompt" class="text-xs text-slate-200"></p>
+              <div id="lifeChoiceControls" class="space-y-2"></div>
+            </div>
+
+            <!-- Crossroads Choice (Trust / Growth) -->
+            <div id="crossroadsBox" class="hidden p-3 rounded-xl bg-sky-500/10 border border-sky-400/30 space-y-2">
+              <div class="text-xs font-extrabold uppercase tracking-wider text-sky-300">Morning Crossroads</div>
+              <p id="crossroadsPrompt" class="text-xs text-slate-200"></p>
+              <div id="crossroadsBtns" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-5 flex items-center justify-between gap-3 pt-3 border-t border-slate-800">
+          <div class="text-xs text-slate-400">
+            <span class="font-semibold text-amber-300">Tip:</span> Help struggling friends (<kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-white">E</kbd>) to build Trust & unlock Ally Assists (<kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-white">Q</kbd>)!
+          </div>
+          <button id="btnLaunchChapter" class="btn-primary py-2.5 px-6 rounded-xl text-sm shadow-lg shrink-0">
+            Face the Day →
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- OVERLAY 3: CHAPTER COMPLETE / LIFE LESSON UNLOCKED        -->
+    <!-- ========================================================= -->
+    <div id="screenVictory" class="hidden absolute inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto custom-scroll">
+      <div class="glass rounded-2xl w-full max-w-lg p-6 text-center shadow-2xl my-auto">
+        <div class="text-4xl mb-2">🌟</div>
+        <div id="vicSub" class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">Chapter Cleared!</div>
+        <h2 id="vicTitle" class="text-2xl font-black text-white mt-1">You Made It Through the Day</h2>
+
+        <div class="mt-4 p-4 rounded-xl bg-amber-500/10 border border-amber-400/35 text-left">
+          <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">Permanent Life Lesson Earned</div>
+          <div id="vicLessonName" class="text-lg font-bold text-white mt-0.5"></div>
+          <div id="vicLessonEffect" class="text-xs font-semibold text-emerald-300 mt-1"></div>
+          <p id="vicLessonQuote" class="text-xs text-slate-300 italic mt-2"></p>
+        </div>
+
+        <div id="vicStats" class="grid grid-cols-3 gap-2 mt-4 text-center">
+          <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800">
+            <div class="text-[10px] text-slate-400 uppercase font-bold">Friends Helped</div>
+            <div id="vicFriends" class="text-lg font-black text-amber-300">0</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800">
+            <div class="text-[10px] text-slate-400 uppercase font-bold">Max Combo</div>
+            <div id="vicCombo" class="text-lg font-black text-sky-300">0</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800">
+            <div class="text-[10px] text-slate-400 uppercase font-bold">Total Trust</div>
+            <div id="vicTrust" class="text-lg font-black text-emerald-300">0</div>
+          </div>
+        </div>
+
+        <button id="btnNextChapter" class="btn-primary w-full mt-5 py-3 rounded-xl text-sm sm:text-base">
+          Grow Into Next Chapter →
+        </button>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- OVERLAY 4: CATCH YOUR BREATH (DEFEAT / RETRY)             -->
+    <!-- ========================================================= -->
+    <div id="screenDefeat" class="hidden absolute inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+      <div class="glass rounded-2xl w-full max-w-md p-6 text-center shadow-2xl">
+        <div class="text-4xl mb-2">😮‍💨</div>
+        <h2 class="text-2xl font-black text-white">That Was a Tough Day</h2>
+        <p class="text-sm text-slate-300 mt-2">
+          Everyone stumbles sometimes. Take a breath—you keep every Life Lesson and friend in your Circle of Trust.
+        </p>
+        <div class="flex gap-2.5 mt-5">
+          <button id="btnRetryChapter" class="btn-primary flex-1 py-3 rounded-xl text-sm">Try Day Again</button>
+          <button id="btnDefeatMenu" class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-bold text-slate-200 border border-slate-700">Chapters</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- OVERLAY 5: PAUSE & CHAPTER SELECT                         -->
+    <!-- ========================================================= -->
+    <div id="screenPause" class="hidden absolute inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto custom-scroll">
+      <div class="glass rounded-2xl w-full max-w-xl p-5 sm:p-6 shadow-2xl my-auto">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-xl font-black text-white">Chapters & Menu</h2>
+          <button id="btnClosePause" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">Close</button>
+        </div>
+        <p class="text-xs text-slate-400 mb-3">Jump to any life chapter to play or test it anytime (all earlier Life Lessons automatically scale with your chosen chapter).</p>
+        <div id="chapterGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-72 overflow-y-auto custom-scroll pr-1"></div>
+        <div class="flex flex-wrap gap-2 mt-4 pt-3 border-t border-slate-800">
+          <button id="btnResumeGame" class="btn-primary flex-1 py-2.5 rounded-xl text-xs sm:text-sm">Resume</button>
+          <button id="btnRestartCur" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-bold text-white border border-slate-700">Restart Chapter</button>
+          <button id="btnBackTitle" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs sm:text-sm font-semibold text-rose-300 border border-slate-700">Title Screen</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- OVERLAY 6: LESSONS & CIRCLE OF TRUST                      -->
+    <!-- ========================================================= -->
+    <div id="screenLessons" class="hidden absolute inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto custom-scroll">
+      <div class="glass rounded-2xl w-full max-w-xl p-5 sm:p-6 shadow-2xl my-auto">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-xl font-black text-white">Life Lessons & Circle of Trust</h2>
+          <button id="btnCloseLessons" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">Close</button>
+        </div>
+        <div class="space-y-4 max-h-96 overflow-y-auto custom-scroll pr-1">
+          <div>
+            <div class="text-xs font-extrabold uppercase tracking-wider text-amber-300 mb-2">Circle of Trust (Allies Who Fight Beside You)</div>
+            <div id="trustList" class="flex flex-wrap gap-2"></div>
+          </div>
+          <div>
+            <div class="text-xs font-extrabold uppercase tracking-wider text-sky-300 mb-2">Earned Life Lessons</div>
+            <div id="lessonsList" class="space-y-2"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- OVERLAY 7: FINALE EPILOGUE (TAPESTRY OF A LIFE)           -->
+    <!-- ========================================================= -->
+    <div id="screenEpilogue" class="hidden absolute inset-0 z-50 flex items-center justify-center p-4 bg-gradient-to-b from-indigo-950/95 via-slate-950/95 to-amber-950/90 backdrop-blur-md overflow-y-auto custom-scroll">
+      <div class="glass rounded-2xl w-full max-w-2xl p-6 sm:p-8 text-center shadow-2xl my-auto border-amber-400/35">
+        <div class="text-5xl mb-2">🏮</div>
+        <div class="text-xs font-extrabold uppercase tracking-widest text-amber-300">The Lantern Horizon • Finale</div>
+        <h2 id="epiTitle" class="text-3xl font-black text-white mt-1">A Life Well Lived</h2>
+        <p id="epiSummary" class="text-sm text-slate-200 mt-3 leading-relaxed max-w-xl mx-auto"></p>
+
+        <div class="mt-5 p-4 rounded-xl bg-amber-500/10 border border-amber-400/30 text-sm text-amber-100 italic">
+          "Every clumsy step, missed bus, awkward hallway, and sleepless night felt small or pointless in the moment—yet every single one forged the strength you needed next. And the kindness you gave along the way never fades."
+        </div>
+
+        <div id="epiGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-5"></div>
+
+        <div class="mt-5 text-left">
+          <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300 mb-1.5">Your Circle of Trust</div>
+          <div id="epiCircle" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5 mt-6">
+          <button id="btnPlayAgain" class="btn-primary flex-1 py-3 rounded-xl text-sm font-bold">Start a New Life Journey</button>
+          <button id="btnEpiChapters" class="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-bold text-white border border-slate-700">Replay Any Chapter</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+<script is:inline src="/a-day-in-the-life/bundle.js"></script>
+<script is:inline type="module" src="https://prophetzopu.github.io/shared/feedback-widget.v1.js"></script>
+<feedback-widget
+  app="a-day-in-the-life"
+  version="1.0.0"
+  data-app-version="1.0.0"
+  data-build-sha="88cc0a4c258bc29e232d1ac39315fb305656b74a"
+  position="bottom-left"
+  allow-screenshots="true"
+></feedback-widget>
+</body>
+</html>

@@ -573,6 +573,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "047f1f70b820470ab9226b030f5396c6543e88ec",
       "last_synced_at": "2026-12-28T04:39:39.622Z"
+    },
+    {
+      "slug": "a-day-in-the-life",
+      "log_slug": "a-day-in-the-life",
+      "title": "A Day In The Life",
+      "repo": "prophet-zopu/a-day-in-the-life",
+      "site_path": "public/a-day-in-the-life",
+      "astro_page": "src/pages/a-day-in-the-life.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "88cc0a4c258bc29e232d1ac39315fb305656b74a",
+      "last_synced_at": "2026-12-28T04:41:14.495Z"
     }
   ]
 }

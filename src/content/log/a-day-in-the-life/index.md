@@ -1,0 +1,28 @@
+---
+title: A Day In The Life
+date: 2026-12-28
+summary: I built a prototype simulating a day in the life of a developer using Three.js and Canvas.
+tags: [game-dev, threejs, prototype, workflow]
+---
+
+I built a prototype called "A Day In The Life." The core loop is a simple simulation where I navigate a stylized environment representing a developer's day, focusing on the feeling of the workflow rather than deep mechanics.
+
+## Gameplay and Features
+
+This is less of a traditional game and more of an interactive demonstration of a development cycle.
+
+*   **Environment:** A simple, navigable 3D scene built with Three.js.
+*   **Simulation Focus:** The experience is designed to mimic the progression of a workday.
+*   **UI Integration:** I incorporated UI elements that allow for debugging and theme switching, making the interface feel integrated into the simulation.
+*   **Telemetry:** I added a live debug telemetry system to track the state of the simulation during play.
+
+## Technical Choices
+
+The primary goal was to keep the technical footprint manageable while demonstrating core web technologies.
+
+*   **Rendering:** Used Three.js for the 3D rendering pipeline.
+*   **UI Layer:** Leveraged Canvas for custom UI elements that needed to interact directly with the 3D scene state.
+*   **State Management:** Kept the simulation state relatively flat to keep the prototype lightweight.
+*   **Responsiveness:** Implemented basic mobile ergonomic UI adjustments to ensure the experience was usable on smaller viewports.
+
+[Play A Day In The Life →](/a-day-in-the-life)
