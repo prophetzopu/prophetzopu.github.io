@@ -12,6 +12,19 @@ const log = defineCollection({
     versionOf: z.string().optional(),
     cover: z.string().optional(),
     playUrl: z.string().optional(),
+    aiDraftPending: z.boolean().optional(),
+    pendingDraftMeta: z
+      .object({
+        slug: z.string(),
+        title: z.string().optional(),
+        tag: z.string(),
+        repo: z.string().optional(),
+        commits: z.array(z.string()).optional(),
+        readmeExcerpt: z.string().optional(),
+        isUpdate: z.boolean().optional(),
+        originalDate: z.string().optional(),
+      })
+      .optional(),
   }),
 });
 

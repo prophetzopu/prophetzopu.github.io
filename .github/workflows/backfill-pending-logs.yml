@@ -1,0 +1,75 @@
+name: Backfill Pending AI Log Drafts
+
+on:
+  schedule:
+    # 09:15 UTC = 01:15 PST / 02:15 PDT (safely after midnight Pacific Time year-round)
+    - cron: "15 9 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: backfill-pending-logs
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout site repo
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Fast-check for pending AI log drafts
+        id: check
+        run: |
+          set -euo pipefail
+          COUNT="$(node scripts/draft-log-entry.mjs --check-pending | node -e "const d = JSON.parse(require('fs').readFileSync(0,'utf8')); console.log(d.count);")"
+          echo "count=${COUNT}" >> "$GITHUB_OUTPUT"
+          if [ "$COUNT" = "0" ]; then
+            echo "No pending AI log drafts found; exiting early."
+          else
+            echo "Found ${COUNT} pending AI log draft(s)."
+          fi
+
+      - name: Regenerate pending AI log drafts
+        if: steps.check.outputs.count != '0'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: gemini-3.5-flash-lite
+        run: |
+          set -euo pipefail
+          node scripts/draft-log-entry.mjs --backfill
+
+      - name: Commit and push updated log entries
+        if: steps.check.outputs.count != '0'
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add src/content/log
+          if git diff --cached --quiet; then
+            echo "No log entries updated; nothing to commit."
+            exit 0
+          fi
+
+          git commit -m "chore(log): backfill pending AI draft entries"
+          for attempt in 1 2 3 4 5; do
+            if git pull --rebase origin main && git push origin main; then
+              echo "Pushed backfilled log entries (attempt ${attempt})."
+              exit 0
+            fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((2 + RANDOM % 5))
+          done
+          echo "::error::Failed to push backfilled log entries after 5 attempts."
+          exit 1
