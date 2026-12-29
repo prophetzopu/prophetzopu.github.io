@@ -207,8 +207,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "8d897ab7634beedebaad33fec8736ce38997f020",
-      "last_synced_at": "2026-12-29T13:32:19.193Z"
+      "last_release_sha": "448c7a1adf35dd5cbd2a3d78e9510223a1c085ad",
+      "last_synced_at": "2026-12-29T15:46:56.562Z"
     },
     {
       "slug": "procrasti",
