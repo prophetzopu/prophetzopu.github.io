@@ -337,8 +337,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "21bcd69c2e6896055aac881cab98452889c21609",
-      "last_synced_at": "2026-12-29T02:42:16.649Z"
+      "last_release_sha": "d453d734e6a6b6cbe3fafbc8532629f6246642c4",
+      "last_synced_at": "2026-12-29T13:47:33.460Z"
     },
     {
       "slug": "geminideas",
