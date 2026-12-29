@@ -30,6 +30,17 @@ I chose specific technologies to keep the scope tight and focus on the core inte
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@abc4b65 -->
+### site-latest (abc4b65, 2026-12-29)
+- abc4b65 feat(feedback): add App Check recaptcha-key to feedback-widget
+- 186b78f ci: harden dispatch-feedback-status workflow (F-07)
+- 86d4d1d chore: untrack dist build outputs and add pull_request CI
+- b30f43f ci: add dispatch-feedback-status workflow
+- 4f96661 chore: commit pending local build and workspace updates
+- d21cfb8 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- 4b0015e feat: wire cross-project feedback widget and live debug telemetry (brake-check)
+
+
 <!-- release-note:site-latest@186b78f -->
 ### site-latest (186b78f, 2026-12-29)
 - 186b78f ci: harden dispatch-feedback-status workflow (F-07)
