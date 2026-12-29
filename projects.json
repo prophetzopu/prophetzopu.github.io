@@ -64,8 +64,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "0ab12673b21b559fa95672a023b6c1086ca387b0",
-      "last_synced_at": "2026-12-29T22:31:40.111Z"
+      "last_release_sha": "e0309fdcae99a2db091dbc9ac01d1c9b0618ba51",
+      "last_synced_at": "2026-12-29T23:36:07.978Z"
     },
     {
       "slug": "shooty-shoot",

@@ -27,6 +27,18 @@ Under the hood, I leaned heavily into high-performance web rendering and physics
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@e0309fd -->
+### site-latest (e0309fd, 2026-12-29)
+- e0309fd feat(feedback): add App Check recaptcha-key to feedback-widget
+- 0ab1267 ci: harden dispatch-feedback-status workflow (F-07)
+- cb9061a chore: untrack generated dist-singlefile outputs
+- be0165b ci: add pull_request build check workflow
+- d335bd2 ci: add dispatch-feedback-status workflow
+- 2d03621 fix(mobile-ui): remediate mobile-ergonomic-ui audit violations
+- e736ecc feat: wire cross-project feedback widget and live debug telemetry (hearthcraft)
+- 2b546c8 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+
+
 <!-- release-note:site-latest@0ab1267 -->
 ### site-latest (0ab1267, 2026-12-29)
 - 0ab1267 ci: harden dispatch-feedback-status workflow (F-07)
