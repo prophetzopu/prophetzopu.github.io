@@ -20,6 +20,15 @@ I built a static npm build and bespoke icon for Prism Cascade to get the project
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@53dbc70 -->
+### site-latest (53dbc70, 2026-12-29)
+- 53dbc70 chore: untrack dist build outputs and add pull_request CI
+- 8024640 ci: add dispatch-feedback-status workflow
+- 6446b97 chore: commit pending local build and workspace updates
+- 2cbee3c fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- 15f4070 feat: wire cross-project feedback widget and live debug telemetry (prism-cascade)
+
+
 <!-- release-note:site-latest@8024640 -->
 ### site-latest (8024640, 2026-12-29)
 - 8024640 ci: add dispatch-feedback-status workflow
