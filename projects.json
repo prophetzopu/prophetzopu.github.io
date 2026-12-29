@@ -597,8 +597,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "1ea1b4f3c9f00e35ba84875aba9cdddfb21f93d2",
-      "last_synced_at": "2026-12-29T13:45:27.523Z"
+      "last_release_sha": "9efd987bf593245e78e2faece08f48fe580c0a31",
+      "last_synced_at": "2026-12-29T15:44:43.946Z"
     },
     {
       "slug": "flash-cards",
