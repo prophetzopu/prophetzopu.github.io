@@ -480,8 +480,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "a2bd1b0190712bbe101d7544d4eabd591a51edbf",
-      "last_synced_at": "2026-12-29T16:37:32.078Z"
+      "last_release_sha": "0828212e3c440fb49ef24548ef108c9c8f16ba45",
+      "last_synced_at": "2026-12-29T22:35:12.121Z"
     },
     {
       "slug": "dragon-ballsy",
