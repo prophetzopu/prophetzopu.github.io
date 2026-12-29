@@ -558,8 +558,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "a703c93fb948406c33c96a76d2fb772ba18be956",
-      "last_synced_at": "2026-12-29T22:50:20.445Z"
+      "last_release_sha": "166ef809f57fc545edb91ff7125fee41a3cbdde4",
+      "last_synced_at": "2026-12-29T23:26:42.968Z"
     },
     {
       "slug": "design-patterns",

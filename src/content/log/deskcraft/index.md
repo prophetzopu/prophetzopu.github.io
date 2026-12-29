@@ -30,6 +30,17 @@ I made several specific technical decisions during the build phase:
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@166ef80 -->
+### site-latest (166ef80, 2026-12-29)
+- 166ef80 feat(feedback): add App Check recaptcha-key to feedback-widget
+- a703c93 ci: harden dispatch-feedback-status workflow (F-07)
+- d31f0ca chore: untrack dist build outputs and add pull_request CI
+- 469e114 ci: add dispatch-feedback-status workflow
+- 7279a1f chore: commit pending local build and workspace updates
+- eef239f fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- 1d1fd29 feat: wire cross-project feedback widget and live debug telemetry (deskcraft)
+
+
 <!-- release-note:site-latest@a703c93 -->
 ### site-latest (a703c93, 2026-12-29)
 - a703c93 ci: harden dispatch-feedback-status workflow (F-07)
