@@ -1,7 +1,7 @@
 ---
 title: A Day In The Life
 date: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 summary: I built a prototype simulating a day in the life of a developer using Three.js and Canvas.
 tags: [game-dev, threejs, prototype, workflow]
 ---
@@ -30,6 +30,13 @@ The primary goal was to keep the technical footprint manageable while demonstrat
 
 <details class="changelog">
 <summary>Changelog</summary>
+
+<!-- release-note:site-latest@76ae449 -->
+### site-latest (76ae449, 2026-12-29)
+- 76ae449 chore: commit pending local build and workspace updates
+- 88cc0a4 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- 7b4816f feat: wire cross-project feedback widget and live debug telemetry (a-day-in-the-life)
+
 
 <!-- release-note:site-latest@88cc0a4 -->
 ### site-latest (88cc0a4, 2026-12-28)

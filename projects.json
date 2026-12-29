@@ -584,8 +584,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "88cc0a4c258bc29e232d1ac39315fb305656b74a",
-      "last_synced_at": "2026-12-28T05:08:08.901Z"
+      "last_release_sha": "76ae44911074665fb03d9bd622b7eb408fa2fe98",
+      "last_synced_at": "2026-12-29T02:27:30.820Z"
     },
     {
       "slug": "free-llm",
