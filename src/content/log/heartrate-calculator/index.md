@@ -21,6 +21,18 @@ Here is what went into the initial build:
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@d7e931c -->
+### site-latest (d7e931c, 2026-12-29)
+- d7e931c feat(feedback): add App Check recaptcha-key to feedback-widget
+- 16e564d ci: harden dispatch-feedback-status workflow (F-07)
+- 30e1d0c ci: add pull_request build check workflow
+- 81a7128 ci: add dispatch-feedback-status workflow
+- f609557 fix(mobile-ui): remediate mobile-ergonomic-ui audit violations
+- a3eb421 feat: wire cross-project feedback widget and live debug telemetry (heartrate-calculator)
+- 7719d78 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- 36e9582 feat(ios): add bespoke app icon (public/icon.svg)
+
+
 <!-- release-note:site-latest@16e564d -->
 ### site-latest (16e564d, 2026-12-29)
 - 16e564d ci: harden dispatch-feedback-status workflow (F-07)
