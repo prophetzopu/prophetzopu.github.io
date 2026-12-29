@@ -51,8 +51,8 @@
       "build_command": "npm run build",
       "dist_dir": "client/dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "4a615b80e5238650eaf5569843b472baae039b74",
-      "last_synced_at": "2026-12-29T13:34:59.224Z"
+      "last_release_sha": "951b7a167b85f52301b0850e6884e836ab439474",
+      "last_synced_at": "2026-12-29T15:56:45.143Z"
     },
     {
       "slug": "hearthcraft",
