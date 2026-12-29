@@ -26,6 +26,18 @@ Ink Sled is a single-page HTML game built around a simple core loop: draw your p
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@9e8960b -->
+### site-latest (9e8960b, 2026-12-29)
+- 9e8960b ci: harden dispatch-feedback-status workflow (F-07)
+- 704ea9a chore: untrack dist build outputs and add pull_request CI
+- f92ef33 ci: add dispatch-feedback-status workflow
+- 26fff66 chore: commit pending local build and workspace updates
+- 3269cab fix(mobile-ui): remediate mobile-ergonomic-ui audit violations
+- f056a85 feat: wire cross-project feedback widget and live debug telemetry (ink-sled)
+- 8c1417a Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- 59790d5 feat(ios): add bespoke app icon (public/icon.svg)
+
+
 <!-- release-note:site-latest@704ea9a -->
 ### site-latest (704ea9a, 2026-12-29)
 - 704ea9a chore: untrack dist build outputs and add pull_request CI
