@@ -29,6 +29,18 @@ Here is what I put together for this release:
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@f1389ef -->
+### site-latest (f1389ef, 2026-12-29)
+- f1389ef ci: add pull_request build check workflow
+- e57d7c5 ci: add dispatch-feedback-status workflow
+- 8da1a9a fix(mobile-ui): remediate mobile-ergonomic-ui audit violations
+- cda95da feat: wire cross-project feedback widget and live debug telemetry (bizcorp)
+- d8cdf75 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- 38612bb feat(ios): add bespoke app icon (public/icon.svg)
+- 92c2c9f chore: add .antigravityignore
+- 693862e build: bundle and minify JS with esbuild for CI obfuscation
+
+
 <!-- release-note:site-latest@e57d7c5 -->
 ### site-latest (e57d7c5, 2026-12-29)
 - e57d7c5 ci: add dispatch-feedback-status workflow
