@@ -1,7 +1,7 @@
 ---
 title: Geminideas — A Minimalist Narrative Prototype
 date: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 summary: I built Geminideas as a minimalist narrative prototype focused on atmosphere and choice.
 tags: [prototype, story, stealth, typescript, canvas]
 ---
@@ -29,6 +29,13 @@ The technical foundation needed to keep the scope tight while maintaining a cohe
 
 <details class="changelog">
 <summary>Changelog</summary>
+
+<!-- release-note:site-latest@ffe9963 -->
+### site-latest (ffe9963, 2026-12-29)
+- ffe9963 chore: commit pending local build and workspace updates
+- f1e264a fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- e344d56 feat: wire cross-project feedback widget and live debug telemetry (geminideas)
+
 
 <!-- release-note:site-latest@f1e264a -->
 ### site-latest (f1e264a, 2026-12-28)

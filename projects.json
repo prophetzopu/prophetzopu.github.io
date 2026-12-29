@@ -350,8 +350,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "f1e264a9fa92d17ca08c3d8e48240a0ceb3ccb99",
-      "last_synced_at": "2026-12-28T04:49:41.765Z"
+      "last_release_sha": "ffe996388f34545e479c709dc66b637fb68649a3",
+      "last_synced_at": "2026-12-29T02:36:47.493Z"
     },
     {
       "slug": "wowscape",
