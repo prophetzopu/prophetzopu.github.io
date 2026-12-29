@@ -34,6 +34,17 @@ I chose this stack for its balance of rapid prototyping and manageable complexit
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@8797f26 -->
+### site-latest (8797f26, 2026-12-29)
+- 8797f26 Merge pull request #4 from prophet-zopu/agent/issue-1
+- edca0a5 fix: [1000-mazes] User suggests changing the trail behind the ball from bl... (#1)
+- ab822a7 ci: add dispatch-feedback-status workflow
+- dc1e656 chore: commit pending local build and workspace updates
+- d40f919 fix(mobile-ui): remediate mobile-ergonomic-ui audit violations
+- 847acdb feat: apply mobile thumb-ergonomic UI and add direct ball dragging
+- 132d726 feat: wire cross-project feedback widget and live debug telemetry (1000-mazes)
+
+
 <!-- release-note:site-latest@ab822a7 -->
 ### site-latest (ab822a7, 2026-12-29)
 - ab822a7 ci: add dispatch-feedback-status workflow
