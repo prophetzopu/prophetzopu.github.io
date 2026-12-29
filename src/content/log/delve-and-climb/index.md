@@ -1,7 +1,7 @@
 ---
 title: Delve And Climb — Prototype Implementation
 date: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 summary: I built a prototype for Delve And Climb focusing on core movement and environment interaction.
 tags:
   - game-dev
@@ -33,6 +33,13 @@ I made several deliberate choices regarding the stack to ensure rapid iteration 
 
 <details class="changelog">
 <summary>Changelog</summary>
+
+<!-- release-note:site-latest@9f1072e -->
+### site-latest (9f1072e, 2026-12-29)
+- 9f1072e chore: commit pending local build and workspace updates
+- a78f8f6 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- 86fc2c9 feat: wire cross-project feedback widget and live debug telemetry (delve-and-climb)
+
 
 <!-- release-note:site-latest@a78f8f6 -->
 ### site-latest (a78f8f6, 2026-12-28)
