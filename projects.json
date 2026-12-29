@@ -389,8 +389,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "22fc7be2da8d382572a5b06f89bf5a232261e5c7",
-      "last_synced_at": "2026-12-29T15:49:33.225Z"
+      "last_release_sha": "50c67eec1a4acc24d1af4896f35102a559bac32f",
+      "last_synced_at": "2026-12-29T16:36:20.723Z"
     },
     {
       "slug": "popstack",
