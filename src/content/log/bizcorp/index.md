@@ -1,7 +1,7 @@
 ---
 title: Bizcorp
 date: 2026-12-16
-updated: 2026-12-28
+updated: 2026-12-29
 summary: I built Bizcorp, a corporate survival RPG where you navigate the brutal landscape of layoffs and office politics.
 tags:
   - game
@@ -28,6 +28,18 @@ Here is what I put together for this release:
 
 <details class="changelog">
 <summary>Changelog</summary>
+
+<!-- release-note:site-latest@e57d7c5 -->
+### site-latest (e57d7c5, 2026-12-29)
+- e57d7c5 ci: add dispatch-feedback-status workflow
+- 8da1a9a fix(mobile-ui): remediate mobile-ergonomic-ui audit violations
+- cda95da feat: wire cross-project feedback widget and live debug telemetry (bizcorp)
+- d8cdf75 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- 38612bb feat(ios): add bespoke app icon (public/icon.svg)
+- 92c2c9f chore: add .antigravityignore
+- 693862e build: bundle and minify JS with esbuild for CI obfuscation
+- 1afed29 fix(ui,world): preserve intro modal scroll on perk/tie change and stop tables/props from occluding NPCs
+
 
 <!-- release-note:site-latest@8da1a9a -->
 ### site-latest (8da1a9a, 2026-12-28)
