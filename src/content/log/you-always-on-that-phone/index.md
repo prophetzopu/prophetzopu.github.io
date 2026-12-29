@@ -34,6 +34,15 @@ I chose certain technologies to facilitate rapid prototyping of a highly interac
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@22fc7be -->
+### site-latest (22fc7be, 2026-12-29)
+- 22fc7be chore: untrack dist build outputs and add pull_request CI
+- 2374c11 ci: add dispatch-feedback-status workflow
+- 6f65f87 chore: commit pending local build and workspace updates
+- bd0bb66 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- ed76b00 feat: wire cross-project feedback widget and live debug telemetry (you-always-on-that-phone)
+
+
 <!-- release-note:site-latest@2374c11 -->
 ### site-latest (2374c11, 2026-12-29)
 - 2374c11 ci: add dispatch-feedback-status workflow
