@@ -610,8 +610,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "7831d22672e1a0a9c19e513f8ea9524eb0541b7d",
-      "last_synced_at": "2026-12-29T16:39:17.942Z"
+      "last_release_sha": "6fa7e7d3aae3c7bbc547d8353912e8237640551e",
+      "last_synced_at": "2026-12-29T22:39:51.467Z"
     },
     {
       "slug": "gdpr-compliant-analytics",
