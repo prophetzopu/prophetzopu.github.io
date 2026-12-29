@@ -142,8 +142,8 @@
       "build_command": "node scripts/build-vn.js",
       "dist_dir": "dist-vn",
       "last_release_tag": "site-latest",
-      "last_release_sha": "61f60b1f56e64db9af97e583ca92452d6abda623",
-      "last_synced_at": "2026-12-29T16:38:42.343Z"
+      "last_release_sha": "ccc90d7658732d5062c1dfb094aa75cd77014ab4",
+      "last_synced_at": "2026-12-29T22:55:30.487Z"
     },
     {
       "slug": "clutter-deals",

@@ -20,6 +20,18 @@ Instead of the 3D single-file deli escape prototype, *Afterhours* leans into bra
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@ccc90d7 -->
+### site-latest (ccc90d7, 2026-12-29)
+- ccc90d7 ci: harden dispatch-feedback-status workflow (F-07)
+- 61f60b1 fix(ci): install root esbuild before building visual-novel in release workflow
+- 8c5ece2 chore: untrack dist build outputs and add pull_request CI
+- 5a8dd87 ci: add dispatch-feedback-status workflow
+- e06f892 refactor(mobile-ui): replace black-translucent status bar style with default
+- cd2e79d fix(mobile-ui): remove black-translucent meta tag
+- 5db484d feat: wire feedback-widget for robot-butcher and robot-butcher-afterhours
+- d785afe ci: switch wait-for-original-sync to self-hosted runner [skip ci]
+
+
 <!-- release-note:site-latest@61f60b1 -->
 ### site-latest (61f60b1, 2026-12-29)
 - 61f60b1 fix(ci): install root esbuild before building visual-novel in release workflow
