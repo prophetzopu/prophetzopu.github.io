@@ -220,8 +220,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "f26c6849d7ffebbca865f270d3e56e8dabd5b9d5",
-      "last_synced_at": "2026-12-29T22:54:56.956Z"
+      "last_release_sha": "fb3bd3a8b4062a5120c269c8afda2dc42a3f5cb3",
+      "last_synced_at": "2026-12-29T23:45:38.807Z"
     },
     {
       "slug": "minimum-viable-potato",
