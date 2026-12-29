@@ -22,6 +22,18 @@ I built Shooty Shoot, a lightweight interactive prototype designed around rapid-
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@3ce17f5 -->
+### site-latest (3ce17f5, 2026-12-29)
+- 3ce17f5 feat(feedback): add App Check recaptcha-key to feedback-widget
+- c841a32 ci: harden dispatch-feedback-status workflow (F-07)
+- 1de560d ci: add pull_request build check workflow
+- 9862060 ci: add dispatch-feedback-status workflow
+- 120fe69 fix(mobile-ui): remove black-translucent meta tag
+- 07f4e1e feat: wire cross-project feedback widget and live debug telemetry (shooty-shoot)
+- e4a3615 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- a432666 feat(ios): add bespoke app icon (public/icon.svg)
+
+
 <!-- release-note:site-latest@c841a32 -->
 ### site-latest (c841a32, 2026-12-29)
 - c841a32 ci: harden dispatch-feedback-status workflow (F-07)
