@@ -19,6 +19,16 @@ Sneak through corn mazes, hide in tall stalks, toss pop-kernel distractions, sli
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@36f7823 -->
+### site-latest (36f7823, 2026-12-29)
+- 36f7823 ci: add pull_request build check workflow
+- 4f97dca ci: add dispatch-feedback-status workflow
+- de27568 fix(mobile-ui): remove black-translucent and replace 100vh with 100dvh
+- 0b918b9 feat: wire feedback-widget and ASCII-safe build output
+- dd3e60f Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- 32b81dd feat(ios): add bespoke app icon (public/icon.svg)
+
+
 <!-- release-note:site-latest@4f97dca -->
 ### site-latest (4f97dca, 2026-12-29)
 - 4f97dca ci: add dispatch-feedback-status workflow
