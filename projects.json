@@ -454,8 +454,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "8a184ec11f578bdc3e835854ce5965e7912f7b39",
-      "last_synced_at": "2026-12-28T05:05:37.617Z"
+      "last_release_sha": "0fbe71827f1f79ee35803a9ca97c988a83dd7e32",
+      "last_synced_at": "2026-12-29T03:01:07.175Z"
     },
     {
       "slug": "rowing-game",
