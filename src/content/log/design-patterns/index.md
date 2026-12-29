@@ -1,7 +1,7 @@
 ---
 title: Design Patterns
 date: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 summary: I built a prototype to visualize common software design patterns through interactive gameplay.
 tags: [game, prototype, tutorial, meta]
 ---
@@ -29,6 +29,13 @@ I made several specific technical decisions to keep the prototype lightweight an
 
 <details class="changelog">
 <summary>Changelog</summary>
+
+<!-- release-note:site-latest@d38785a -->
+### site-latest (d38785a, 2026-12-29)
+- d38785a chore: commit pending local build and workspace updates
+- 047f1f7 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- 9fa3096 feat: wire cross-project feedback widget and live debug telemetry (design-patterns)
+
 
 <!-- release-note:site-latest@047f1f7 -->
 ### site-latest (047f1f7, 2026-12-28)
