@@ -599,6 +599,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "d0f46ed974402a5e2bb04c08c4ad881953080683",
       "last_synced_at": "2026-12-29T02:53:19.720Z"
+    },
+    {
+      "slug": "flash-cards",
+      "log_slug": "flash-cards",
+      "title": "Flash Cards",
+      "repo": "prophet-zopu/flash-cards",
+      "site_path": "public/flash-cards",
+      "astro_page": "src/pages/flash-cards.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "3539b07b275e8672dcba2cc0435aca41abf93195",
+      "last_synced_at": "2026-12-29T13:31:14.380Z"
     }
   ]
 }
