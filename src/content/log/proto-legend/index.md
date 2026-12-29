@@ -23,6 +23,18 @@ This release focuses entirely on cleaning up the player experience and reducing 
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@5e78a06 -->
+### site-latest (5e78a06, 2026-12-29)
+- 5e78a06 feat(feedback): add App Check recaptcha-key to feedback-widget
+- e403083 ci: harden dispatch-feedback-status workflow (F-07)
+- ceda9cd chore: untrack generated dist-singlefile outputs
+- f0ee3f5 ci: add pull_request build check workflow
+- 2921b27 ci: add dispatch-feedback-status workflow
+- a466c3b fix(mobile-ui): remediate mobile-ergonomic-ui audit violations
+- 22a74ad feat: wire cross-project feedback widget and live debug telemetry (proto-legend)
+- 0f38e25 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+
+
 <!-- release-note:site-latest@e403083 -->
 ### site-latest (e403083, 2026-12-29)
 - e403083 ci: harden dispatch-feedback-status workflow (F-07)
