@@ -1,7 +1,7 @@
 ---
 title: Ironbrute — Prototype
 date: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 summary: I built Ironbrute, a top-down stealth action game prototype focusing on resource management and environmental interaction.
 tags: [prototype, action, stealth, typescript]
 ---
@@ -25,6 +25,13 @@ I built Ironbrute, a top-down stealth action game prototype. The core loop invol
 
 <details class="changelog">
 <summary>Changelog</summary>
+
+<!-- release-note:site-latest@1810d84 -->
+### site-latest (1810d84, 2026-12-29)
+- 1810d84 chore: commit pending local build and workspace updates
+- 1eca5ea fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- 31a8976 feat: wire cross-project feedback widget and live debug telemetry (ironbrute)
+
 
 <!-- release-note:site-latest@1eca5ea -->
 ### site-latest (1eca5ea, 2026-12-28)
