@@ -24,6 +24,18 @@ Here are the key features and technical choices that went into the build:
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@31e41b2 -->
+### site-latest (31e41b2, 2026-12-29)
+- 31e41b2 feat(feedback): add App Check recaptcha-key to feedback-widget
+- 6259114 ci: harden dispatch-feedback-status workflow (F-07)
+- 1c9345a ci(security): pin reusable-pr-drafter SHA, set permissions, pass explicit secrets
+- 7618c7a ci: add pull_request build check workflow
+- 10988a8 ci: update dispatch-feedback-status workflow for repo-level secret
+- 625a078 feat(title): add hero art, multi-stage 3D preview, and persisted high scores (fixes #23)
+- 54b42d5 feat(editor): show spendable DNA budget and deduct/refund part costs (fixes #26)
+- 521bd7d fix(stage1): clarify Tier 3 Fossil Relic requirement and add First Breath waypoint (fixes #7)
+
+
 <!-- release-note:site-latest@6259114 -->
 ### site-latest (6259114, 2026-12-29)
 - 6259114 ci: harden dispatch-feedback-status workflow (F-07)
