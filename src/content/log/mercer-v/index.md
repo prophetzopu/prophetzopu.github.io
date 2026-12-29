@@ -24,6 +24,18 @@ The application is bundled using npm and esbuild, outputting a single-page HTML 
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@296ce21 -->
+### site-latest (296ce21, 2026-12-29)
+- 296ce21 chore: untrack dist build outputs and add pull_request CI
+- 20ce6ba ci: add dispatch-feedback-status workflow
+- f7b41b2 chore: commit pending local build and workspace updates
+- 9b8c0d2 fix(mobile-ui): add uiTheme and remediate mobile-ergonomic-ui violations
+- 1f716c9 feat: wire cross-project feedback widget and live debug telemetry (mercer-v)
+- 890fa47 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- 0f2fef5 feat(ios): add bespoke app icon (public/icon.svg)
+- ac79d95 chore: add .antigravityignore
+
+
 <!-- release-note:site-latest@20ce6ba -->
 ### site-latest (20ce6ba, 2026-12-29)
 - 20ce6ba ci: add dispatch-feedback-status workflow
