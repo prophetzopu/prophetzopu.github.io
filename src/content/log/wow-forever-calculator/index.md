@@ -26,6 +26,16 @@ I built the Wow Forever Calculator. It's a simple web tool designed to help play
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@6e80399 -->
+### site-latest (6e80399, 2026-12-29)
+- 6e80399 chore: untrack dist build outputs and add pull_request CI
+- a91e85d ci: add dispatch-feedback-status workflow
+- 0fbe718 chore: commit pending local build and workspace updates
+- 8a184ec fix(mobile-ui): add uiTheme and remediate mobile-ergonomic-ui violations
+- 27ea388 chore: add data-app-version and dynamic build-time version/SHA injection for feedback widget
+- ebe8cdc feat: add cross-project feedback widget with debug state
+
+
 <!-- release-note:site-latest@a91e85d -->
 ### site-latest (a91e85d, 2026-12-29)
 - a91e85d ci: add dispatch-feedback-status workflow
