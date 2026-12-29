@@ -34,6 +34,17 @@ The decision to use Three.js over a dedicated 2D framework was driven by the nee
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@b2b96a3 -->
+### site-latest (b2b96a3, 2026-12-29)
+- b2b96a3 feat(feedback): add App Check recaptcha-key to feedback-widget
+- 9b29cb5 ci: harden dispatch-feedback-status workflow (F-07)
+- 9e1c69f chore: untrack dist build outputs and add pull_request CI
+- 8c70d4d ci: add dispatch-feedback-status workflow
+- ec10922 chore: commit pending local build and workspace updates
+- 7b53b33 fix(mobile-ui): add uiTheme and remediate mobile-ergonomic-ui violations
+- db65d38 feat: wire cross-project feedback widget and live debug telemetry (rowing-game)
+
+
 <!-- release-note:site-latest@9b29cb5 -->
 ### site-latest (9b29cb5, 2026-12-29)
 - 9b29cb5 ci: harden dispatch-feedback-status workflow (F-07)
