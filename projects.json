@@ -402,8 +402,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "11630c219c1108e6cec40224cdf5686830b402bb",
-      "last_synced_at": "2026-12-29T02:57:04.356Z"
+      "last_release_sha": "a5755b67bbf9a96bca9c26ff96f9e980af05ff85",
+      "last_synced_at": "2026-12-29T13:39:10.605Z"
     },
     {
       "slug": "latent-crawl",
