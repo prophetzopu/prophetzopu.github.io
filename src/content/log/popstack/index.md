@@ -1,7 +1,7 @@
 ---
 title: Popstack — A Minimalist Stealth Prototype
 date: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 summary: I built a minimalist stealth prototype where the core loop involves navigating a grid environment while managing visibility.
 tags:
   - stealth
@@ -32,6 +32,13 @@ I chose specific technologies to keep the scope tight and focus on the core game
 
 <details class="changelog">
 <summary>Changelog</summary>
+
+<!-- release-note:site-latest@11630c2 -->
+### site-latest (11630c2, 2026-12-29)
+- 11630c2 chore: commit pending local build and workspace updates
+- 97e4485 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- d05049d feat: wire cross-project feedback widget and live debug telemetry (popstack)
+
 
 <!-- release-note:site-latest@97e4485 -->
 ### site-latest (97e4485, 2026-12-28)
