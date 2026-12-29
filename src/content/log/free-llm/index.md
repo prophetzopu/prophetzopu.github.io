@@ -25,6 +25,14 @@ I built Free Llm, a very basic web interface designed to showcase a simple inter
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@1ea1b4f -->
+### site-latest (1ea1b4f, 2026-12-29)
+- 1ea1b4f ci: add dispatch-feedback-status workflow
+- d0f46ed chore: commit pending local build and workspace updates
+- 5eb3ec4 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- 623d1fb feat: wire cross-project feedback widget and live debug telemetry (free-llm)
+
+
 <!-- release-note:site-latest@d0f46ed -->
 ### site-latest (d0f46ed, 2026-12-29)
 - d0f46ed chore: commit pending local build and workspace updates
