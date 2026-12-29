@@ -25,6 +25,16 @@ I built Free Stack Ideas, a simple site designed to catalog and explore various 
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@f4aac88 -->
+### site-latest (f4aac88, 2026-12-29)
+- f4aac88 ci: harden dispatch-feedback-status workflow (F-07)
+- 6e5a656 chore: untrack dist build outputs and add pull_request CI
+- 4c51cf8 ci: add dispatch-feedback-status workflow
+- 7f528fb chore: commit pending local build and workspace updates
+- 5b578b1 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- 9023f63 feat: wire cross-project feedback widget and live debug telemetry (free-stack-ideas)
+
+
 <!-- release-note:site-latest@6e5a656 -->
 ### site-latest (6e5a656, 2026-12-29)
 - 6e5a656 chore: untrack dist build outputs and add pull_request CI
