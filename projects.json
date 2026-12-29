@@ -467,8 +467,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "ec10922551d6c5d47a753fee0f872e59255aa8f6",
-      "last_synced_at": "2026-12-29T02:56:00.306Z"
+      "last_release_sha": "8c70d4dcab253f06fe411ab3223564b537216b86",
+      "last_synced_at": "2026-12-29T13:43:52.967Z"
     },
     {
       "slug": "ironbrute",
