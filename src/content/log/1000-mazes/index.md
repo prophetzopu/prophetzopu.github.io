@@ -34,6 +34,18 @@ I chose this stack for its balance of rapid prototyping and manageable complexit
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@8fb4439 -->
+### site-latest (8fb4439, 2026-12-29)
+- 8fb4439 ci: harden dispatch-feedback-status workflow (F-07)
+- 8b54c1c refactor: split src/main.js into 8 focused modules
+- 0c0a23b Merge pull request #3 from prophet-zopu/agent/issue-2
+- eacd921 fix: [1000-mazes] Touch drag movement feels too fast and teleports through... (#2)
+- 1aff1c3 chore: untrack dist build outputs and add pull_request CI
+- 8797f26 Merge pull request #4 from prophet-zopu/agent/issue-1
+- edca0a5 fix: [1000-mazes] User suggests changing the trail behind the ball from bl... (#1)
+- ab822a7 ci: add dispatch-feedback-status workflow
+
+
 <!-- release-note:site-latest@8b54c1c -->
 ### site-latest (8b54c1c, 2026-12-29)
 - 8b54c1c refactor: split src/main.js into 8 focused modules
