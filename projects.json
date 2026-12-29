@@ -324,8 +324,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "7f528fb78557ce132ee750488e1cbd5c66a76d45",
-      "last_synced_at": "2026-12-29T03:03:03.996Z"
+      "last_release_sha": "4c51cf8c38d0097ea288844dfc5c6436c68fc4aa",
+      "last_synced_at": "2026-12-29T13:40:44.004Z"
     },
     {
       "slug": "neon-claw-3d",
