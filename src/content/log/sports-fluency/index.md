@@ -22,6 +22,18 @@ I built Sports Fluency (originally imported as Sideline IQ) as a self-contained 
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@93a7cf8 -->
+### site-latest (93a7cf8, 2026-12-29)
+- 93a7cf8 feat(feedback): add App Check recaptcha-key to feedback-widget
+- 12c1bb0 ci: harden dispatch-feedback-status workflow (F-07)
+- 0c74bf5 chore: untrack dist build outputs and add pull_request CI
+- 53564d8 ci: add dispatch-feedback-status workflow
+- fe2efb4 chore: commit pending local build and workspace updates
+- 2c7db94 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- 9a48936 feat: wire cross-project feedback widget and live debug telemetry (sports-fluency)
+- fd0877f Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+
+
 <!-- release-note:site-latest@12c1bb0 -->
 ### site-latest (12c1bb0, 2026-12-29)
 - 12c1bb0 ci: harden dispatch-feedback-status workflow (F-07)
