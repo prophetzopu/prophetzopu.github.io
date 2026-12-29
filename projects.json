@@ -259,8 +259,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "296ce211c2e9c8cb6c9244bc6d17a21fe2abc90a",
-      "last_synced_at": "2026-12-29T15:58:26.113Z"
+      "last_release_sha": "a041d7a47638ed9bd9f336d4ec07d2deec90f407",
+      "last_synced_at": "2026-12-29T22:47:28.590Z"
     },
     {
       "slug": "ink-sled",
