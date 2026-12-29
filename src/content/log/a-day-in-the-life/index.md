@@ -31,6 +31,14 @@ The primary goal was to keep the technical footprint manageable while demonstrat
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@bd35a94 -->
+### site-latest (bd35a94, 2026-12-29)
+- bd35a94 ci: add dispatch-feedback-status workflow
+- 76ae449 chore: commit pending local build and workspace updates
+- 88cc0a4 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- 7b4816f feat: wire cross-project feedback widget and live debug telemetry (a-day-in-the-life)
+
+
 <!-- release-note:site-latest@76ae449 -->
 ### site-latest (76ae449, 2026-12-29)
 - 76ae449 chore: commit pending local build and workspace updates
