@@ -1,32 +1,27 @@
 {
   "schemaVersion": 1,
   "appSlug": "morphoria",
-  "generatedAt": "2026-12-29T03:13:36Z",
+  "generatedAt": "2026-12-29T22:26:16Z",
   "items": {
     "1BGDHHB7ZYE5VA3QUPNt": {
       "status": "resolved",
-      "issueNumber": 4,
-      "issueUrl": "https://github.com/prophet-zopu/morphoria/issues/4"
+      "issueNumber": 4
     },
     "38NjwhKIdnIOuT8G959J": {
       "status": "resolved",
-      "issueNumber": 5,
-      "issueUrl": "https://github.com/prophet-zopu/morphoria/issues/5"
+      "issueNumber": 5
     },
     "4xJHBZqDywhAgm0CLJFL": {
       "status": "resolved",
-      "issueNumber": 6,
-      "issueUrl": "https://github.com/prophet-zopu/morphoria/issues/6"
+      "issueNumber": 6
     },
     "68heAYQ0D7HWJSk7Bfn4": {
       "status": "resolved",
-      "issueNumber": 16,
-      "issueUrl": "https://github.com/prophet-zopu/morphoria/issues/16"
+      "issueNumber": 16
     },
     "6hufNtqI44UZoUYq2Tfa": {
       "status": "resolved",
-      "issueNumber": 7,
-      "issueUrl": "https://github.com/prophet-zopu/morphoria/issues/7"
+      "issueNumber": 7
     },
     "7B2xDb7RqsknEi90Yn16": {
       "status": "flagged"
@@ -34,46 +29,38 @@
     "7W14ncf3vg2Y9reOEBoi": {
       "status": "resolved",
       "issueNumber": 19,
-      "issueUrl": "https://github.com/prophet-zopu/morphoria/issues/19",
       "duplicateOf": 4
     },
     "Ge8I4O4BZbIwZ9tGu2hV": {
       "status": "resolved",
       "issueNumber": 17,
-      "issueUrl": "https://github.com/prophet-zopu/morphoria/issues/17",
       "duplicateOf": 8
     },
     "GnbE0m8wyR15UOOlGzgf": {
       "status": "resolved",
       "issueNumber": 18,
-      "issueUrl": "https://github.com/prophet-zopu/morphoria/issues/18",
       "duplicateOf": 1
     },
     "JqOhKrFdLx4ErO0B9H1B": {
       "status": "resolved",
-      "issueNumber": 23,
-      "issueUrl": "https://github.com/prophet-zopu/morphoria/issues/23"
+      "issueNumber": 23
     },
     "JriMUIoQlzPCjfNGwG0W": {
       "status": "resolved",
       "issueNumber": 20,
-      "issueUrl": "https://github.com/prophet-zopu/morphoria/issues/20",
       "duplicateOf": 5
     },
     "OUhkTtGVaFTRXZdcMrXZ": {
       "status": "resolved",
-      "issueNumber": 8,
-      "issueUrl": "https://github.com/prophet-zopu/morphoria/issues/8"
+      "issueNumber": 8
     },
     "RsIpxvuP4zVI0J0LfroP": {
       "status": "resolved",
-      "issueNumber": 1,
-      "issueUrl": "https://github.com/prophet-zopu/morphoria/issues/1"
+      "issueNumber": 1
     },
     "b7D4apEiBxKmnt0I0nLf": {
       "status": "resolved",
       "issueNumber": 22,
-      "issueUrl": "https://github.com/prophet-zopu/morphoria/issues/22",
       "duplicateOf": 7
     },
     "c1k6DBc5HmOF6C6rf35k": {
@@ -82,45 +69,37 @@
     "cc16GOJNBrZ2zlDNUnYU": {
       "status": "resolved",
       "issueNumber": 9,
-      "issueUrl": "https://github.com/prophet-zopu/morphoria/issues/9",
       "duplicateOf": 1
     },
     "dQ7B4ExSlX2t9zej4Qst": {
       "status": "resolved",
       "issueNumber": 21,
-      "issueUrl": "https://github.com/prophet-zopu/morphoria/issues/21",
       "duplicateOf": 1
     },
     "fUJoC3oo0xbAruWmSYG7": {
       "status": "resolved",
-      "issueNumber": 27,
-      "issueUrl": "https://github.com/prophet-zopu/morphoria/issues/27"
+      "issueNumber": 27
     },
     "i8iWHqdQh2e5ZlLzcEFV": {
       "status": "resolved",
-      "issueNumber": 26,
-      "issueUrl": "https://github.com/prophet-zopu/morphoria/issues/26"
+      "issueNumber": 26
     },
     "k1ivLeKes9SaDEMANMat": {
       "status": "resolved",
-      "issueNumber": 12,
-      "issueUrl": "https://github.com/prophet-zopu/morphoria/issues/12"
+      "issueNumber": 12
     },
     "rsFT3FYdcRnCSCaPZL4B": {
       "status": "resolved",
-      "issueNumber": 13,
-      "issueUrl": "https://github.com/prophet-zopu/morphoria/issues/13"
+      "issueNumber": 13
     },
     "sgLkmaX4fR3pEn2nF8oY": {
       "status": "resolved",
       "issueNumber": 10,
-      "issueUrl": "https://github.com/prophet-zopu/morphoria/issues/10",
       "duplicateOf": 1
     },
     "v8n2xdGy0MALlWM6ABbT": {
       "status": "resolved",
-      "issueNumber": 11,
-      "issueUrl": "https://github.com/prophet-zopu/morphoria/issues/11"
+      "issueNumber": 11
     }
   }
 }
