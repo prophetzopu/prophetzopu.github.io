@@ -20,6 +20,15 @@ Built with Vite, React 19, and TypeScript 6.
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@a70cb3e -->
+### site-latest (a70cb3e, 2026-12-29)
+- a70cb3e ci: harden dispatch-feedback-status workflow (F-07)
+- 03efcd2 chore: untrack dist build outputs and add pull_request CI
+- 5f2e843 ci: add dispatch-feedback-status workflow
+- 3839766 chore: commit pending local build and workspace updates
+- c0345dc fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+
+
 <!-- release-note:site-latest@03efcd2 -->
 ### site-latest (03efcd2, 2026-12-29)
 - 03efcd2 chore: untrack dist build outputs and add pull_request CI
