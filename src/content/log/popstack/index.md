@@ -33,6 +33,15 @@ I chose specific technologies to keep the scope tight and focus on the core game
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@81d8a06 -->
+### site-latest (81d8a06, 2026-12-29)
+- 81d8a06 chore: untrack dist build outputs and add pull_request CI
+- a5755b6 ci: add dispatch-feedback-status workflow
+- 11630c2 chore: commit pending local build and workspace updates
+- 97e4485 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- d05049d feat: wire cross-project feedback widget and live debug telemetry (popstack)
+
+
 <!-- release-note:site-latest@a5755b6 -->
 ### site-latest (a5755b6, 2026-12-29)
 - a5755b6 ci: add dispatch-feedback-status workflow
