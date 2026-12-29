@@ -25,6 +25,18 @@ The fun bit is the elemental combo system: rain sets up chain lightning, fire pl
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@639d8ea -->
+### site-latest (639d8ea, 2026-12-29)
+- 639d8ea ci: harden dispatch-feedback-status workflow (F-07)
+- 7d023e8 ci: add pull_request build check workflow
+- 8419d4b ci: add dispatch-feedback-status workflow
+- 0aa9159 fix(mobile-ui): remediate mobile-ergonomic-ui audit violations
+- a5550d0 feat: wire cross-project feedback widget and live debug telemetry (bad-weather)
+- 8248308 ci: target tier-small self-hosted runner [skip ci]
+- c721988 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- d940e28 feat(ios): add bespoke app icon (public/icon.svg)
+
+
 <!-- release-note:site-latest@7d023e8 -->
 ### site-latest (7d023e8, 2026-12-29)
 - 7d023e8 ci: add pull_request build check workflow
