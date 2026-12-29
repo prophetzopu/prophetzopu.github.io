@@ -1,7 +1,7 @@
 ---
 title: 1000 Mazes — Build & Deploy
 date: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 summary: I built 1000 Mazes, a simple top-down maze exploration game using Phaser and TypeScript.
 tags:
   - game
@@ -33,6 +33,14 @@ I chose this stack for its balance of rapid prototyping and manageable complexit
 
 <details class="changelog">
 <summary>Changelog</summary>
+
+<!-- release-note:site-latest@dc1e656 -->
+### site-latest (dc1e656, 2026-12-29)
+- dc1e656 chore: commit pending local build and workspace updates
+- d40f919 fix(mobile-ui): remediate mobile-ergonomic-ui audit violations
+- 847acdb feat: apply mobile thumb-ergonomic UI and add direct ball dragging
+- 132d726 feat: wire cross-project feedback widget and live debug telemetry (1000-mazes)
+
 
 <!-- release-note:site-latest@d40f919 -->
 ### site-latest (d40f919, 2026-12-28)
