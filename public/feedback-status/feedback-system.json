@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "appSlug": "feedback-system",
+  "generatedAt": "2026-12-29T03:13:31Z",
+  "items": {
+    "68heAYQ0D7HWJSk7Bfn4": {
+      "status": "resolved",
+      "issueNumber": 1,
+      "issueUrl": "https://github.com/prophet-zopu/feedback-system/issues/1"
+    },
+    "Cwi6bn6T0VKrMhyId5Of": {
+      "status": "resolved",
+      "issueNumber": 5,
+      "issueUrl": "https://github.com/prophet-zopu/feedback-system/issues/5"
+    },
+    "G3MiD5dg9d5vlno0wWi1": {
+      "status": "resolved",
+      "issueNumber": 7,
+      "issueUrl": "https://github.com/prophet-zopu/feedback-system/issues/7"
+    },
+    "KezBjHEORxMKlT87Tnux": {
+      "status": "resolved",
+      "issueNumber": 6,
+      "issueUrl": "https://github.com/prophet-zopu/feedback-system/issues/6"
+    },
+    "g8836pFbBQnoCVOe8efW": {
+      "parts": [
+        {
+          "partIndex": 1,
+          "partTotal": 2,
+          "status": "resolved",
+          "issueNumber": 3,
+          "issueUrl": "https://github.com/prophet-zopu/feedback-system/issues/3"
+        },
+        {
+          "partIndex": 2,
+          "partTotal": 2,
+          "status": "resolved",
+          "issueNumber": 4,
+          "issueUrl": "https://github.com/prophet-zopu/feedback-system/issues/4"
+        }
+      ]
+    }
+  }
+}
