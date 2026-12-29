@@ -5,6 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 
 import {
+  DEFAULT_MODEL_CHAIN,
   DailyQuotaExhaustedError,
   backfillPendingLogs,
   buildPlaceholderLogEntry,
@@ -98,6 +99,7 @@ test('PerMinute 429 retries with bounded backoff respecting RetryInfo floor', as
   const sleeps = [];
   const provider = createGeminiProvider({
     apiKey: 'test-key',
+    model: 'gemini-3.5-flash-lite',
     maxRetries: 3,
     retryBudgetMs: 45000,
     baseDelayMs: 2000,
@@ -142,6 +144,7 @@ test('PerMinute retry stops immediately when retryDelay exceeds CI budget', asyn
   const sleeps = [];
   const provider = createGeminiProvider({
     apiKey: 'test-key',
+    model: 'gemini-3.5-flash-lite',
     maxRetries: 3,
     retryBudgetMs: 45000,
     fetchImpl: async () => {
@@ -286,4 +289,70 @@ test('stripPendingFrontmatterFields leaves normal frontmatter intact', () => {
   assert.match(cleaned, /title: Test/);
   assert.match(cleaned, /summary: Hi/);
   assert.match(cleaned, /Body/);
+});
+
+test('DEFAULT_MODEL_CHAIN cascades on PerDay 429 before raising DailyQuotaExhaustedError and strips sampling params', async () => {
+  const seenUrls = [];
+  const seenBodies = [];
+  const perDayBody = {
+    error: {
+      code: 429,
+      message: 'Quota exceeded.',
+      details: [
+        {
+          '@type': 'type.googleapis.com/google.rpc.QuotaFailure',
+          violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }],
+        },
+        { '@type': 'type.googleapis.com/google.rpc.RetryInfo', retryDelay: '34s' },
+      ],
+    },
+  };
+  const provider = createGeminiProvider({
+    apiKey: 'test-key',
+    fetchImpl: async (url, init) => {
+      seenUrls.push(String(url));
+      seenBodies.push(JSON.parse(init.body));
+      if (seenUrls.length < 3) return jsonResponse(429, perDayBody);
+      return jsonResponse(200, {
+        candidates: [{ content: { parts: [{ text: '---\ntitle: Cascaded\n---\nOK' }] } }],
+      });
+    },
+    sleep: async () => {},
+  });
+
+  const out = await provider.generate('sys', 'short user prompt');
+  assert.match(out, /Cascaded/);
+  assert.deepEqual(
+    seenUrls.map((u) => decodeURIComponent(u.split('/models/')[1].split(':')[0])),
+    ['gemma-4-26b-a4b-it', 'gemma-4-31b-it', 'gemini-3.1-flash-lite']
+  );
+  for (const b of seenBodies) {
+    assert.equal(b.generationConfig?.temperature, undefined);
+    assert.equal(b.generationConfig?.topP, undefined);
+    assert.equal(b.generationConfig?.topK, undefined);
+  }
+  assert.deepEqual([...DEFAULT_MODEL_CHAIN], [
+    'gemma-4-26b-a4b-it',
+    'gemma-4-31b-it',
+    'gemini-3.1-flash-lite',
+    'gemini-3.5-flash-lite',
+    'gemini-2.5-flash-lite',
+  ]);
+});
+
+test('Gemma 4 12K token gate bypasses straight to gemini-3.1-flash-lite on large prompts', async () => {
+  const seenModels = [];
+  const provider = createGeminiProvider({
+    apiKey: 'test-key',
+    fetchImpl: async (url) => {
+      seenModels.push(decodeURIComponent(String(url).split('/models/')[1].split(':')[0]));
+      return jsonResponse(200, {
+        candidates: [{ content: { parts: [{ text: '---\ntitle: Large\n---\nOK' }] } }],
+      });
+    },
+  });
+  const bigPrompt = 'x'.repeat(12500 * 4);
+  const out = await provider.generate('sys', bigPrompt);
+  assert.match(out, /Large/);
+  assert.deepEqual(seenModels, ['gemini-3.1-flash-lite']);
 });

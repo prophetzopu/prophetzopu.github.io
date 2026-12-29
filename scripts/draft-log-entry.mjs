@@ -18,7 +18,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+export const DEFAULT_GEMINI_MODEL = 'gemma-4-26b-a4b-it';
+export const DEFAULT_MODEL_CHAIN = Object.freeze([
+  'gemma-4-26b-a4b-it',
+  'gemma-4-31b-it',
+  'gemini-3.1-flash-lite',
+  'gemini-3.5-flash-lite',
+  'gemini-2.5-flash-lite',
+]);
+export const GEMMA_MAX_INPUT_TOKENS = 12000;
 export const DEFAULT_MAX_RETRIES = 3;
 export const DEFAULT_RETRY_BUDGET_MS = 45000;
 export const DEFAULT_BASE_DELAY_MS = 2000;
@@ -52,8 +60,29 @@ export class TransientProviderError extends Error {
   }
 }
 
-function getGeminiModel() {
-  return (process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL).trim() || DEFAULT_GEMINI_MODEL;
+function getGeminiModelChain(explicitModel) {
+  if (explicitModel && String(explicitModel).trim()) {
+    return [String(explicitModel).trim()];
+  }
+  const envChain = String(process.env.GEMINI_MODEL_CHAIN || '').trim();
+  if (envChain) {
+    const parsed = envChain.split(',').map((m) => m.trim()).filter(Boolean);
+    if (parsed.length > 0) return parsed;
+  }
+  const envModel = String(process.env.GEMINI_MODEL || '').trim();
+  if (envModel) {
+    return [envModel, ...DEFAULT_MODEL_CHAIN.filter((m) => m !== envModel)];
+  }
+  return [...DEFAULT_MODEL_CHAIN];
+}
+
+export function estimateInputTokens(systemPrompt, userPrompt) {
+  const totalChars = String(systemPrompt || '').length + String(userPrompt || '').length;
+  return Math.max(1, Math.floor(totalChars / 4));
+}
+
+function isModelNotFoundError(status, message) {
+  return (status === 404 || status === 400) && /(?:not\s+found|not\s+supported|unknown\s+model|invalid\s+model)/i.test(String(message || ''));
 }
 
 function getRetryBudgetMs() {
@@ -63,6 +92,8 @@ function getRetryBudgetMs() {
 
 function stripMarkdownFences(text) {
   return String(text || '')
+    .replace(/<(?:thought|think)>[\s\S]*?<\/(?:thought|think)>/gi, '')
+    .trim()
     .replace(/^```(?:markdown|md)?\r?\n/i, '')
     .replace(/\r?\n```$/, '')
     .trim();
@@ -241,20 +272,26 @@ function defaultSleep(ms) {
  */
 export function createGeminiProvider({
   apiKey = process.env.GEMINI_API_KEY,
-  model = getGeminiModel(),
+  model = null,
+  models = null,
   maxRetries = DEFAULT_MAX_RETRIES,
   retryBudgetMs = getRetryBudgetMs(),
   baseDelayMs = DEFAULT_BASE_DELAY_MS,
   maxDelayMs = DEFAULT_MAX_DELAY_MS,
   requestTimeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
+  gemmaMaxInputTokens = GEMMA_MAX_INPUT_TOKENS,
   fetchImpl = globalThis.fetch,
   sleep = defaultSleep,
   now = () => Date.now(),
   rng = Math.random,
 } = {}) {
+  const baseChain = Array.isArray(models) && models.length > 0
+    ? models.map((m) => String(m).trim()).filter(Boolean)
+    : getGeminiModelChain(model);
   return {
     name: 'gemini',
-    model,
+    model: baseChain[0] || DEFAULT_GEMINI_MODEL,
+    models: baseChain,
     isConfigured() {
       return Boolean(apiKey && String(apiKey).trim());
     },
@@ -262,90 +299,145 @@ export function createGeminiProvider({
       if (!this.isConfigured()) {
         throw new Error('GEMINI_API_KEY not set');
       }
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
       const startMs = now();
+      const estInputTokens = estimateInputTokens(systemPrompt, userPrompt);
+      const bypassGemma = estInputTokens > gemmaMaxInputTokens;
+      const eligibleModels = bypassGemma
+        ? baseChain.filter((m) => !m.startsWith('gemma-'))
+        : [...baseChain];
+      const candidates = eligibleModels.length > 0 ? eligibleModels : [...baseChain];
+
       let lastError = null;
+      let lastDailyError = null;
+      let fallbackHops = 0;
+      let quotaReason = bypassGemma ? 'gemma_token_gate' : null;
+      let dailyCount = 0;
+      let skippedCount = 0;
 
-      for (let attempt = 0; attempt <= maxRetries; attempt++) {
-        let res;
-        try {
-          res = await fetchImpl(url, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-goog-api-key': String(apiKey).trim(),
-            },
-            signal: AbortSignal.timeout(requestTimeoutMs),
-            body: JSON.stringify({
-              ...(systemPrompt
-                ? { systemInstruction: { parts: [{ text: systemPrompt }] } }
-                : {}),
-              contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-              generationConfig: { temperature: 0.4 },
-            }),
-          });
-        } catch (err) {
-          const safeMsg = formatSafeError(err, apiKey);
-          lastError = new TransientProviderError(`Gemini network error: ${safeMsg}`);
-          const delayMs = computeBackoffMs(attempt, { baseDelayMs, maxDelayMs, rng });
-          const elapsedMs = now() - startMs;
-          if (attempt < maxRetries && elapsedMs + delayMs <= retryBudgetMs) {
-            await sleep(delayMs);
-            continue;
-          }
-          throw lastError;
-        }
+      for (const activeModel of candidates) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(activeModel)}:generateContent`;
+        let cascadedToNext = false;
 
-        if (res.ok) {
-          const data = await res.json();
-          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
-          if (!text) {
-            throw new Error('Gemini API returned empty completion text');
-          }
-          console.log(`[draft-log-entry] provider=gemini model=${model}`);
-          return stripMarkdownFences(text);
-        }
-
-        const errBody = await res.text().catch(() => '');
-        const classified = classifyGeminiError(res.status, errBody, res.headers);
-        const safeMsg = redactSecrets(classified.message, apiKey);
-
-        if (classified.kind === 'daily_quota') {
-          throw new DailyQuotaExhaustedError(
-            `Gemini daily quota exhausted (${classified.quotaId || 'PerDay'}): ${safeMsg}`,
-            {
-              quotaId: classified.quotaId,
-              quotaMetric: classified.quotaMetric,
-              retryDelayMs: classified.retryDelayMs,
+        for (let attempt = 0; attempt <= maxRetries; attempt++) {
+          let res;
+          try {
+            res = await fetchImpl(url, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'x-goog-api-key': String(apiKey).trim(),
+              },
+              signal: AbortSignal.timeout(requestTimeoutMs),
+              body: JSON.stringify({
+                ...(systemPrompt
+                  ? { systemInstruction: { parts: [{ text: systemPrompt }] } }
+                  : {}),
+                contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+              }),
+            });
+          } catch (err) {
+            const safeMsg = formatSafeError(err, apiKey);
+            lastError = new TransientProviderError(`Gemini network error (${activeModel}): ${safeMsg}`);
+            const delayMs = computeBackoffMs(attempt, { baseDelayMs, maxDelayMs, rng });
+            const elapsedMs = now() - startMs;
+            if (candidates.length === 1 && attempt < maxRetries && elapsedMs + delayMs <= retryBudgetMs) {
+              await sleep(delayMs);
+              continue;
             }
-          );
-        }
-
-        if (classified.kind === 'rate_limit' || classified.kind === 'transient') {
-          lastError = new TransientProviderError(
-            `Gemini HTTP ${res.status} (${classified.kind}): ${safeMsg}`,
-            { status: res.status, retryDelayMs: classified.retryDelayMs }
-          );
-          const delayMs = computeBackoffMs(attempt, {
-            baseDelayMs,
-            maxDelayMs,
-            retryDelayFloorMs: classified.retryDelayMs,
-            rng,
-          });
-          const elapsedMs = now() - startMs;
-          if (attempt < maxRetries && elapsedMs + delayMs <= retryBudgetMs) {
-            console.warn(
-              `[draft-log-entry] HTTP ${res.status} (${classified.kind}); retrying in ${Math.round(delayMs)}ms (attempt ${attempt + 1}/${maxRetries})`
-            );
-            await sleep(delayMs);
-            continue;
+            quotaReason = 'network_error';
+            fallbackHops += 1;
+            cascadedToNext = true;
+            break;
           }
-          throw lastError;
+
+          if (res.ok) {
+            const data = await res.json();
+            const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+            if (!text) {
+              throw new Error(`Gemini API (${activeModel}) returned empty completion text`);
+            }
+            console.log(
+              JSON.stringify({
+                event: 'gemini_router_call',
+                script: 'draft-log-entry',
+                model_selected: activeModel,
+                est_input_tokens: estInputTokens,
+                fallback_hops: fallbackHops,
+                quota_reason: quotaReason,
+                latency_ms: Math.max(0, Math.round(now() - startMs)),
+              })
+            );
+            return stripMarkdownFences(text);
+          }
+
+          const errBody = await res.text().catch(() => '');
+          const classified = classifyGeminiError(res.status, errBody, res.headers);
+          const safeMsg = redactSecrets(classified.message, apiKey);
+
+          if (classified.kind === 'daily_quota') {
+            dailyCount += 1;
+            quotaReason = `per_day:${classified.quotaId || 'PerDay'}`;
+            lastDailyError = new DailyQuotaExhaustedError(
+              `Gemini daily quota exhausted on ${activeModel} (${classified.quotaId || 'PerDay'}): ${safeMsg}`,
+              {
+                quotaId: classified.quotaId,
+                quotaMetric: classified.quotaMetric,
+                retryDelayMs: classified.retryDelayMs,
+              }
+            );
+            lastError = lastDailyError;
+            fallbackHops += 1;
+            cascadedToNext = true;
+            break; // 0 retries on this model; cascade immediately to next model in chain.
+          }
+
+          if (isModelNotFoundError(res.status, classified.message)) {
+            skippedCount += 1;
+            quotaReason = `model_unsupported:${res.status}`;
+            lastError = new Error(`Gemini model ${activeModel} unsupported (HTTP ${res.status}): ${safeMsg}`);
+            fallbackHops += 1;
+            cascadedToNext = true;
+            break;
+          }
+
+          if (classified.kind === 'rate_limit' || classified.kind === 'transient') {
+            lastError = new TransientProviderError(
+              `Gemini HTTP ${res.status} on ${activeModel} (${classified.kind}): ${safeMsg}`,
+              { status: res.status, retryDelayMs: classified.retryDelayMs }
+            );
+            const hasMoreModels = candidates.indexOf(activeModel) < candidates.length - 1;
+            if (hasMoreModels) {
+              quotaReason = `http_${res.status}:${classified.kind}`;
+              fallbackHops += 1;
+              cascadedToNext = true;
+              break;
+            }
+            const delayMs = computeBackoffMs(attempt, {
+              baseDelayMs,
+              maxDelayMs,
+              retryDelayFloorMs: classified.retryDelayMs,
+              rng,
+            });
+            const elapsedMs = now() - startMs;
+            if (attempt < maxRetries && elapsedMs + delayMs <= retryBudgetMs) {
+              console.warn(
+                `[draft-log-entry] HTTP ${res.status} on ${activeModel} (${classified.kind}); retrying in ${Math.round(delayMs)}ms (attempt ${attempt + 1}/${maxRetries})`
+              );
+              await sleep(delayMs);
+              continue;
+            }
+            throw lastError;
+          }
+
+          throw new Error(`Gemini API request failed on ${activeModel} (HTTP ${res.status}): ${safeMsg}`);
         }
 
-        throw new Error(`Gemini API request failed (HTTP ${res.status}): ${safeMsg}`);
+        if (!cascadedToNext) break;
       }
 
+      if (lastDailyError && dailyCount + skippedCount >= candidates.length) {
+        throw lastDailyError;
+      }
       throw lastError || new Error('Gemini API request failed without a response');
     },
   };
