@@ -376,8 +376,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "dc1e6569f2469896a4b514d6f59b7cb29bea2383",
-      "last_synced_at": "2026-12-29T02:26:58.372Z"
+      "last_release_sha": "ab822a7df77855cd4745eb688ebad185a4078538",
+      "last_synced_at": "2026-12-29T13:24:17.738Z"
     },
     {
       "slug": "you-always-on-that-phone",
