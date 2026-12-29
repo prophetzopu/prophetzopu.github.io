@@ -43,6 +43,18 @@ Built with Vite + TypeScript. Version 0.1.0.
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@ce7f0c1 -->
+### site-latest (ce7f0c1, 2026-12-29)
+- ce7f0c1 feat(feedback): add App Check recaptcha-key to feedback-widget
+- c314d5b ci: harden dispatch-feedback-status workflow (F-07)
+- 01b5de0 ci: add pull_request build check workflow
+- df48d2b ci: update dispatch-feedback-status workflow for repo-level secret
+- 87d5e4a fix(mobile-ui): remediate mobile-ergonomic-ui audit violations
+- 5d0ab25 feat: wire cross-project feedback widget and live debug telemetry (flyborg)
+- 071b51e Fix dispatch target repo slug to prophet-zopu/feedback-system
+- 871eafb ci: add dispatch-feedback-status workflow
+
+
 <!-- release-note:site-latest@c314d5b -->
 ### site-latest (c314d5b, 2026-12-29)
 - c314d5b ci: harden dispatch-feedback-status workflow (F-07)
