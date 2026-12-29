@@ -34,6 +34,15 @@ I chose specific technologies to handle the 3D rendering and game logic for this
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@6915608 -->
+### site-latest (6915608, 2026-12-29)
+- 6915608 chore: untrack dist build outputs and add pull_request CI
+- 26e41ad ci: add dispatch-feedback-status workflow
+- 9cbdd34 chore: commit pending local build and workspace updates
+- 7b48ea8 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- 5a67c2d feat: wire cross-project feedback widget and live debug telemetry (dragon-ballsy)
+
+
 <!-- release-note:site-latest@26e41ad -->
 ### site-latest (26e41ad, 2026-12-29)
 - 26e41ad ci: add dispatch-feedback-status workflow
