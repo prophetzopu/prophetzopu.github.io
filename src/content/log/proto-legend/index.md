@@ -23,6 +23,18 @@ This release focuses entirely on cleaning up the player experience and reducing 
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@f0ee3f5 -->
+### site-latest (f0ee3f5, 2026-12-29)
+- f0ee3f5 ci: add pull_request build check workflow
+- 2921b27 ci: add dispatch-feedback-status workflow
+- a466c3b fix(mobile-ui): remediate mobile-ergonomic-ui audit violations
+- 22a74ad feat: wire cross-project feedback widget and live debug telemetry (proto-legend)
+- 0f38e25 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- 58327a9 feat(ios): add bespoke app icon (public/icon.svg)
+- 134c026 chore: add .antigravityignore
+- ed8591f ci: target tier-large self-hosted runner [skip ci]
+
+
 <!-- release-note:site-latest@2921b27 -->
 ### site-latest (2921b27, 2026-12-29)
 - 2921b27 ci: add dispatch-feedback-status workflow
