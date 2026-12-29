@@ -24,6 +24,18 @@ Here are the key features and technical choices that went into the build:
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@10988a8 -->
+### site-latest (10988a8, 2026-12-29)
+- 10988a8 ci: update dispatch-feedback-status workflow for repo-level secret
+- 625a078 feat(title): add hero art, multi-stage 3D preview, and persisted high scores (fixes #23)
+- 54b42d5 feat(editor): show spendable DNA budget and deduct/refund part costs (fixes #26)
+- 521bd7d fix(stage1): clarify Tier 3 Fossil Relic requirement and add First Breath waypoint (fixes #7)
+- c397494 fix(stage1): reset per-tier evolution progress on tier-up while preserving spendable DNA (fixes #27)
+- 2703934 fix(stage1): add enemy-player collision separation and attack recoil (fixes #8)
+- 4c0f070 fix(stage1): add visible Reef Rim boundary and smooth rock/rim collision (fixes #5)
+- d3af2f9 feat(stage1): add pinch, wheel, and keyboard camera zoom in Tide Pool (fixes #4)
+
+
 <!-- release-note:site-latest@625a078 -->
 ### site-latest (625a078, 2026-12-29)
 - 625a078 feat(title): add hero art, multi-stage 3D preview, and persisted high scores (fixes #23)
