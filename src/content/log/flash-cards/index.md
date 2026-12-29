@@ -1,6 +1,7 @@
 ---
 title: Flash Cards
 date: 2026-12-29
+updated: 2026-12-29
 summary: I built Flash Cards as a Design Pattern Master web app featuring an interactive pattern library and dedicated study games.
 tags:
   - react
@@ -23,3 +24,12 @@ I built Flash Cards to serve as a Design Pattern Master web app, combining a bro
 - **Client-Side Navigation:** Fast, responsive filtering and state updates running entirely in the browser.
 
 [Play Flash Cards →](/flash-cards)
+
+<details class="changelog">
+<summary>Changelog</summary>
+
+<!-- release-note:site-latest@41d0d20 -->
+### site-latest (41d0d20, 2026-12-29)
+- 41d0d20 chore: add pull_request CI workflow
+
+</details>
