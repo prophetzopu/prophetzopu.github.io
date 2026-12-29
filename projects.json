@@ -428,8 +428,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "2cbee3c4bcc2e0ecc5da07e7c69eca263e08ebe2",
-      "last_synced_at": "2026-12-28T05:10:29.066Z"
+      "last_release_sha": "6446b97be4248f016cee6f4458b72be60463f1ed",
+      "last_synced_at": "2026-12-29T02:36:12.931Z"
     },
     {
       "slug": "brake-check",
