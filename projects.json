@@ -298,8 +298,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "1c9345ab3e3735c619126a69e56b6c50adab425b",
-      "last_synced_at": "2026-12-29T22:09:35.061Z"
+      "last_release_sha": "62591143aeec1691ff3a63d83c351260ff8b26f7",
+      "last_synced_at": "2026-12-29T22:36:54.698Z"
     },
     {
       "slug": "daily-mood",
