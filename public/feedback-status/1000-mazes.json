@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "appSlug": "1000-mazes",
-  "generatedAt": "2026-12-29T15:07:55Z",
+  "generatedAt": "2026-12-29T15:09:10Z",
   "items": {
     "XJMrn8JPfrkkX107UO0s": {
       "status": "triaged",
@@ -9,7 +9,7 @@
       "issueUrl": "https://github.com/prophet-zopu/1000-mazes/issues/2"
     },
     "zq8lVoiRA9LpbtJoYZor": {
-      "status": "in_progress",
+      "status": "triaged",
       "issueNumber": 1,
       "issueUrl": "https://github.com/prophet-zopu/1000-mazes/issues/1"
     }
