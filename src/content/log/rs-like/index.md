@@ -1,7 +1,7 @@
 ---
 title: A RuneScape-Like Experience — Build & Deploy
 date: 2026-12-10
-updated: 2026-12-28
+updated: 2026-12-29
 summary: A tiny browser RPG prototype inspired by classic RuneScape, with point-and-click movement, skills, combat, and a small quest.
 tags:
   - game
@@ -21,6 +21,18 @@ This one was a fun stress test for how quickly an AI-assisted workflow can stand
 
 <details class="changelog">
 <summary>Changelog</summary>
+
+<!-- release-note:site-latest@4345372 -->
+### site-latest (4345372, 2026-12-29)
+- 4345372 ci: add dispatch-feedback-status workflow
+- 5ee7749 fix(mobile-ui): remediate mobile-ergonomic-ui audit violations
+- 8cf1e22 feat: wire cross-project feedback widget and live debug telemetry (rs-like)
+- a4b34c2 ci: target tier-small self-hosted runner [skip ci]
+- e71e8f8 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- f0d3f5d feat(ios): add bespoke app icon (public/icon.svg)
+- ca03727 chore: add .antigravityignore
+- 2a19256 ci: target tier-large self-hosted runner [skip ci]
+
 
 <!-- release-note:site-latest@5ee7749 -->
 ### site-latest (5ee7749, 2026-12-28)
