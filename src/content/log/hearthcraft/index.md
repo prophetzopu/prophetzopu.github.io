@@ -27,6 +27,18 @@ Under the hood, I leaned heavily into high-performance web rendering and physics
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@be0165b -->
+### site-latest (be0165b, 2026-12-29)
+- be0165b ci: add pull_request build check workflow
+- d335bd2 ci: add dispatch-feedback-status workflow
+- 2d03621 fix(mobile-ui): remediate mobile-ergonomic-ui audit violations
+- e736ecc feat: wire cross-project feedback widget and live debug telemetry (hearthcraft)
+- 2b546c8 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- cca0629 feat(ios): add bespoke app icon (public/icon.svg)
+- 29eb12a chore: add .antigravityignore
+- 8a28d79 ci: target tier-large self-hosted runner [skip ci]
+
+
 <!-- release-note:site-latest@d335bd2 -->
 ### site-latest (d335bd2, 2026-12-29)
 - d335bd2 ci: add dispatch-feedback-status workflow
