@@ -33,6 +33,14 @@ I chose a specific stack to rapidly prototype the core gameplay loop.
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@0d07bfd -->
+### site-latest (0d07bfd, 2026-12-29)
+- 0d07bfd ci: add dispatch-feedback-status workflow
+- 5b42277 chore: commit pending local build and workspace updates
+- 6e65db4 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- c206392 feat: wire cross-project feedback widget and live debug telemetry (crooks-hollow)
+
+
 <!-- release-note:site-latest@5b42277 -->
 ### site-latest (5b42277, 2026-12-29)
 - 5b42277 chore: commit pending local build and workspace updates
