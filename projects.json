@@ -532,8 +532,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "fb4ee7f79b12891022f30d415ae0ac06acc1c601",
-      "last_synced_at": "2026-12-29T13:42:49.672Z"
+      "last_release_sha": "f24aa4bfeacef8fadb756668ac12a04829723144",
+      "last_synced_at": "2026-12-29T15:44:12.711Z"
     },
     {
       "slug": "improv",
