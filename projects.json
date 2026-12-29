@@ -506,8 +506,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "a70cb3ed95a484bcf0055ac63ce76b9363a71d4b",
-      "last_synced_at": "2026-12-29T22:49:46.521Z"
+      "last_release_sha": "c67536d359cc057d8d1ba632ce09299eb6c178c2",
+      "last_synced_at": "2026-12-29T23:26:08.072Z"
     },
     {
       "slug": "crooks-hollow",
