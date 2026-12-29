@@ -19,6 +19,18 @@ Play through the escape arc: start as a "Happy Cleaver" unit doing grim deli wor
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@8c5ece2 -->
+### site-latest (8c5ece2, 2026-12-29)
+- 8c5ece2 chore: untrack dist build outputs and add pull_request CI
+- 5a8dd87 ci: add dispatch-feedback-status workflow
+- e06f892 refactor(mobile-ui): replace black-translucent status bar style with default
+- cd2e79d fix(mobile-ui): remove black-translucent meta tag
+- 5db484d feat: wire feedback-widget for robot-butcher and robot-butcher-afterhours
+- d785afe ci: switch wait-for-original-sync to self-hosted runner [skip ci]
+- 7286dd2 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- 0aab482 feat(ios): add bespoke per-app icons for robot-butcher and afterhours
+
+
 <!-- release-note:site-latest@5a8dd87 -->
 ### site-latest (5a8dd87, 2026-12-29)
 - 5a8dd87 ci: add dispatch-feedback-status workflow
