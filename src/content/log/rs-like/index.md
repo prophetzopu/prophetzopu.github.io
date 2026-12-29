@@ -22,6 +22,18 @@ This one was a fun stress test for how quickly an AI-assisted workflow can stand
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@8e2fe88 -->
+### site-latest (8e2fe88, 2026-12-29)
+- 8e2fe88 ci: add pull_request build check workflow
+- 4345372 ci: add dispatch-feedback-status workflow
+- 5ee7749 fix(mobile-ui): remediate mobile-ergonomic-ui audit violations
+- 8cf1e22 feat: wire cross-project feedback widget and live debug telemetry (rs-like)
+- a4b34c2 ci: target tier-small self-hosted runner [skip ci]
+- e71e8f8 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- f0d3f5d feat(ios): add bespoke app icon (public/icon.svg)
+- ca03727 chore: add .antigravityignore
+
+
 <!-- release-note:site-latest@4345372 -->
 ### site-latest (4345372, 2026-12-29)
 - 4345372 ci: add dispatch-feedback-status workflow
