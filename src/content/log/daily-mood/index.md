@@ -1,7 +1,7 @@
 ---
 title: Daily Mood
 date: 2026-12-21
-updated: 2026-12-28
+updated: 2026-12-29
 summary: A straightforward daily mood tracker for logging and reviewing emotional states over time.
 tags:
   - site
@@ -21,6 +21,13 @@ When building the tracker, I focused on a few key priorities:
 
 <details class="changelog">
 <summary>Changelog</summary>
+
+<!-- release-note:site-latest@666a0cf -->
+### site-latest (666a0cf, 2026-12-29)
+- 666a0cf chore: commit pending local build and workspace updates
+- 3b5dba5 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- 725ea64 feat: wire cross-project feedback widget and live debug telemetry (daily-mood)
+
 
 <!-- release-note:site-latest@3b5dba5 -->
 ### site-latest (3b5dba5, 2026-12-28)
