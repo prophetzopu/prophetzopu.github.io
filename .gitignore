@@ -22,3 +22,7 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+# Python artifacts
+__pycache__/
+*.py[cod]
