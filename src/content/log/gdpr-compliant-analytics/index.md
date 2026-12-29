@@ -1,6 +1,7 @@
 ---
 title: Gdpr Compliant Analytics
 date: 2026-12-29
+updated: 2026-12-29
 summary: I added a cross-project feedback widget and live debug telemetry to Gdpr Compliant Analytics for better user insight.
 tags:
   - site
@@ -19,3 +20,18 @@ Here is what went into this release:
 - **Mobile UI Refinements:** Adopted consistent UI themes, debug controls, and mobile-ergonomic layouts for better usability on smaller screens.
 
 [Play Gdpr Compliant Analytics →](/gdpr-compliant-analytics)
+
+<details class="changelog">
+<summary>Changelog</summary>
+
+<!-- release-note:site-latest@3612a9c -->
+### site-latest (3612a9c, 2026-12-29)
+- 3612a9c ci: harden dispatch-feedback-status workflow (F-07)
+- d2c78a2 fix: escape braces in HTML code blocks for Astro release sync
+- 65623a3 chore: untrack dist build outputs and add pull_request CI
+- 3bb1433 ci: add dispatch-feedback-status workflow
+- f78de78 chore: commit pending local build and workspace updates
+- 9fb8347 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- 3eba534 feat: wire cross-project feedback widget and live debug telemetry (gdpr-compliant-analytics)
+
+</details>
