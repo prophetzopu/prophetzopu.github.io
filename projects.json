@@ -77,8 +77,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "1de560d66dba4fa5759d0b969b9132a6792ed3cc",
-      "last_synced_at": "2026-12-29T15:55:39.673Z"
+      "last_release_sha": "c841a321ca7e02ee6a12dd6b1ead8cb284bb4bf6",
+      "last_synced_at": "2026-12-29T22:34:01.565Z"
     },
     {
       "slug": "robot-butcher",
