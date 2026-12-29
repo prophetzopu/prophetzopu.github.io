@@ -30,6 +30,15 @@ The technical foundation needed to keep the scope tight while maintaining a cohe
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@a120aa1 -->
+### site-latest (a120aa1, 2026-12-29)
+- a120aa1 chore: untrack dist build outputs and add pull_request CI
+- 5ec8504 ci: add dispatch-feedback-status workflow
+- ffe9963 chore: commit pending local build and workspace updates
+- f1e264a fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- e344d56 feat: wire cross-project feedback widget and live debug telemetry (geminideas)
+
+
 <!-- release-note:site-latest@5ec8504 -->
 ### site-latest (5ec8504, 2026-12-29)
 - 5ec8504 ci: add dispatch-feedback-status workflow
