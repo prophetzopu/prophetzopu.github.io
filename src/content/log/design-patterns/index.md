@@ -30,6 +30,14 @@ I made several specific technical decisions to keep the prototype lightweight an
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@ecde289 -->
+### site-latest (ecde289, 2026-12-29)
+- ecde289 ci: add dispatch-feedback-status workflow
+- d38785a chore: commit pending local build and workspace updates
+- 047f1f7 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- 9fa3096 feat: wire cross-project feedback widget and live debug telemetry (design-patterns)
+
+
 <!-- release-note:site-latest@d38785a -->
 ### site-latest (d38785a, 2026-12-29)
 - d38785a chore: commit pending local build and workspace updates
