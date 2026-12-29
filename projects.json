@@ -311,8 +311,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "41e89e5f124aeeb6cf6606a94b7ae170c2e0d993",
-      "last_synced_at": "2026-12-29T22:28:31.832Z"
+      "last_release_sha": "560f3359f1c86816bfd9bbddc8d4fad1b4de4e41",
+      "last_synced_at": "2026-12-29T23:23:47.591Z"
     },
     {
       "slug": "free-stack-ideas",

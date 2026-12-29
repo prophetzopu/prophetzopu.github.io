@@ -22,6 +22,17 @@ When building the tracker, I focused on a few key priorities:
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@560f335 -->
+### site-latest (560f335, 2026-12-29)
+- 560f335 feat(feedback): add App Check recaptcha-key to feedback-widget
+- 41e89e5 ci: harden dispatch-feedback-status workflow (F-07)
+- 9fab2cd chore: untrack dist build outputs and add pull_request CI
+- a8d670e ci: add dispatch-feedback-status workflow
+- 666a0cf chore: commit pending local build and workspace updates
+- 3b5dba5 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- 725ea64 feat: wire cross-project feedback widget and live debug telemetry (daily-mood)
+
+
 <!-- release-note:site-latest@41e89e5 -->
 ### site-latest (41e89e5, 2026-12-29)
 - 41e89e5 ci: harden dispatch-feedback-status workflow (F-07)
