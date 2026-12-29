@@ -23,6 +23,18 @@ It’s ambitious for a one-hour prototype — there’s a whole campaign/nexus s
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@bb958af -->
+### site-latest (bb958af, 2026-12-29)
+- bb958af ci: harden dispatch-feedback-status workflow (F-07)
+- 1e484a8 refactor: split src/game/GameEngine.js into 6 focused modules
+- a717e3a ci: add pull_request build check workflow
+- 0a10c3e ci: add dispatch-feedback-status workflow
+- 7f667d7 fix(mobile-ui): remediate mobile-ergonomic-ui audit violations
+- c27c901 feat: wire cross-project feedback widget and live debug telemetry (flyborg-3d)
+- 932f960 ci: target tier-small self-hosted runner [skip ci]
+- ea0e3de Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+
+
 <!-- release-note:site-latest@1e484a8 -->
 ### site-latest (1e484a8, 2026-12-29)
 - 1e484a8 refactor: split src/game/GameEngine.js into 6 focused modules
