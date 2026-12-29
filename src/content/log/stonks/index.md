@@ -1,7 +1,7 @@
 ---
 title: Stonks Allocation Calculator — Build & Deploy
 date: 2026-06-20
-updated: 2026-12-28
+updated: 2026-12-29
 summary: A portfolio allocation calculator built with React — manage multiple portfolios and calculate buy/sell amounts to hit target allocations.
 tags:
   - react
@@ -19,6 +19,12 @@ Built with Vite, React 19, and TypeScript 6.
 
 <details class="changelog">
 <summary>Changelog</summary>
+
+<!-- release-note:site-latest@3839766 -->
+### site-latest (3839766, 2026-12-29)
+- 3839766 chore: commit pending local build and workspace updates
+- c0345dc fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+
 
 <!-- release-note:site-latest@c0345dc -->
 ### site-latest (c0345dc, 2026-12-28)
