@@ -1,7 +1,7 @@
 ---
 title: Free Stack Ideas
 date: 2026-12-27
-updated: 2026-12-28
+updated: 2026-12-29
 summary: I built a simple site to explore free hosting options and stack ideas.
 tags: [site, tool, workflow]
 ---
@@ -24,6 +24,13 @@ I built Free Stack Ideas, a simple site designed to catalog and explore various 
 
 <details class="changelog">
 <summary>Changelog</summary>
+
+<!-- release-note:site-latest@7f528fb -->
+### site-latest (7f528fb, 2026-12-29)
+- 7f528fb chore: commit pending local build and workspace updates
+- 5b578b1 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- 9023f63 feat: wire cross-project feedback widget and live debug telemetry (free-stack-ideas)
+
 
 <!-- release-note:site-latest@5b578b1 -->
 ### site-latest (5b578b1, 2026-12-28)
