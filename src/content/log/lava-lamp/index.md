@@ -22,6 +22,18 @@ I built Magma Lumina, a fullscreen 2D and 3D lava lamp designed to run as a sing
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@eb00a0b -->
+### site-latest (eb00a0b, 2026-12-29)
+- eb00a0b chore: untrack dist build outputs and add pull_request CI
+- 2a4cc17 ci: add dispatch-feedback-status workflow
+- 6822ad7 chore: commit pending local build and workspace updates
+- 944980f fix(mobile-ui): remediate mobile-ergonomic-ui audit violations
+- 965b22f feat: wire cross-project feedback widget and live debug telemetry (lava-lamp)
+- 2b7c531 feat: wire cross-project feedback widget (lava-lamp)
+- 1796842 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- d2e30e9 feat(ios): add bespoke app icon (public/icon.svg)
+
+
 <!-- release-note:site-latest@2a4cc17 -->
 ### site-latest (2a4cc17, 2026-12-29)
 - 2a4cc17 ci: add dispatch-feedback-status workflow
