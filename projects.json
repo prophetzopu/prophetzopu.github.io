@@ -233,8 +233,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "8c543c3a7bad89d076aabb7375d388f521d74ece",
-      "last_synced_at": "2026-12-29T22:45:44.462Z"
+      "last_release_sha": "a0cf8fea451d74104d4287481cb7620bc76a0b25",
+      "last_synced_at": "2026-12-29T23:44:20.702Z"
     },
     {
       "slug": "lava-lamp",
