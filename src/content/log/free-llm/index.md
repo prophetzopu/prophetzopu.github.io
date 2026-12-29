@@ -1,7 +1,7 @@
 ---
 title: Free Llm
 date: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 summary: I built a minimal web application to demonstrate a basic LLM interaction loop.
 tags: [tool, meta, site, prototype]
 ---
@@ -24,6 +24,13 @@ I built Free Llm, a very basic web interface designed to showcase a simple inter
 
 <details class="changelog">
 <summary>Changelog</summary>
+
+<!-- release-note:site-latest@d0f46ed -->
+### site-latest (d0f46ed, 2026-12-29)
+- d0f46ed chore: commit pending local build and workspace updates
+- 5eb3ec4 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- 623d1fb feat: wire cross-project feedback widget and live debug telemetry (free-llm)
+
 
 <!-- release-note:site-latest@5eb3ec4 -->
 ### site-latest (5eb3ec4, 2026-12-28)
