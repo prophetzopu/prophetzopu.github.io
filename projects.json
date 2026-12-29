@@ -363,8 +363,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "681d7a659f8b746119a1426a7ccf0c975f332a78",
-      "last_synced_at": "2026-12-29T22:44:35.736Z"
+      "last_release_sha": "da1d74a71d91e4bbe047e5ae79918aaf31474003",
+      "last_synced_at": "2026-12-29T23:46:12.700Z"
     },
     {
       "slug": "1000-mazes",
