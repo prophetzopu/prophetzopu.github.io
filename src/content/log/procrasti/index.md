@@ -29,6 +29,18 @@ The project integrates directly with my static site deployment pipeline, publish
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@f26c684 -->
+### site-latest (f26c684, 2026-12-29)
+- f26c684 ci: harden dispatch-feedback-status workflow (F-07)
+- 50fcce7 chore: untrack dist build outputs and add pull_request CI
+- 165fd99 ci: add dispatch-feedback-status workflow
+- 6398c3f chore: commit pending local build and workspace updates
+- 6364e15 fix(mobile-ui): add uiTheme and remediate mobile-ergonomic-ui violations
+- b8fc7bd feat: wire cross-project feedback widget and live debug telemetry (procrasti)
+- c60a493 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- f377c3a feat(ios): add bespoke app icon (public/icon.svg)
+
+
 <!-- release-note:site-latest@50fcce7 -->
 ### site-latest (50fcce7, 2026-12-29)
 - 50fcce7 chore: untrack dist build outputs and add pull_request CI
