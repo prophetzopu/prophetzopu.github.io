@@ -519,8 +519,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "8852148fae2c58f2f492e177b71e8c60b1bff19a",
-      "last_synced_at": "2026-12-29T22:41:34.343Z"
+      "last_release_sha": "aeafbdab7a6ba72c378046a79350655825511da0",
+      "last_synced_at": "2026-12-29T23:25:32.980Z"
     },
     {
       "slug": "delve-and-climb",
