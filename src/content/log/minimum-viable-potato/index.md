@@ -1,7 +1,7 @@
 ---
 title: Minimum Viable Potato
 date: 2026-12-19
-updated: 2026-12-28
+updated: 2026-12-29
 summary: I built a self-contained single-page HTML game where a potato attempts to escape the fry-er.
 tags:
   - game
@@ -21,6 +21,17 @@ I built Minimum Viable Potato, a single-page HTML game centered around a straigh
 
 <details class="changelog">
 <summary>Changelog</summary>
+
+<!-- release-note:site-latest@c9e513b -->
+### site-latest (c9e513b, 2026-12-29)
+- c9e513b chore: commit pending local build and workspace updates
+- 808a87a fix(mobile-ui): add uiTheme and remediate mobile-ergonomic-ui violations
+- 87da4ce feat: wire cross-project feedback widget and live debug telemetry (minimum-viable-potato)
+- 1ac01d9 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- 72b8886 feat(ios): add bespoke app icon (public/icon.svg)
+- b9ee107 chore: add .antigravityignore
+- e24dc04 chore: strip UTF-8 BOM and normalize LF in .gitignore and README
+
 
 <!-- release-note:site-latest@808a87a -->
 ### site-latest (808a87a, 2026-12-28)
