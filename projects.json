@@ -441,8 +441,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "86d4d1d6a4c72a052c890f13b9ccffcc2fff430d",
-      "last_synced_at": "2026-12-29T15:42:36.359Z"
+      "last_release_sha": "186b78ffcb5f6d1875b30a6c458d8cf160f2ec6a",
+      "last_synced_at": "2026-12-29T22:36:20.152Z"
     },
     {
       "slug": "wow-forever-calculator",
