@@ -32,6 +32,17 @@ The gameplay loop is built around risk management. Making noise alerts nearby pa
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@8aa90c9 -->
+### site-latest (8aa90c9, 2026-12-29)
+- 8aa90c9 feat(feedback): add App Check recaptcha-key to feedback-widget
+- ff2619f ci: harden dispatch-feedback-status workflow (F-07)
+- 951b7a1 ci: add pull_request build check workflow
+- 4a615b8 ci: add dispatch-feedback-status workflow
+- d54a7a8 fix(mobile-ui): remediate mobile-ergonomic-ui audit violations
+- 32d511f feat: wire cross-project feedback widget and live debug telemetry (corpo)
+- 8de9420 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+
+
 <!-- release-note:site-latest@ff2619f -->
 ### site-latest (ff2619f, 2026-12-29)
 - ff2619f ci: harden dispatch-feedback-status workflow (F-07)
