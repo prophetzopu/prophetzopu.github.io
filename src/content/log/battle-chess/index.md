@@ -1,7 +1,7 @@
 ---
 title: Battle Chess
 date: 2026-12-19
-updated: 2026-12-28
+updated: 2026-12-29
 summary: I built a digital adaptation of Battle Chess featuring classic piece movements and automated tactical combat encounters.
 tags:
   - game
@@ -21,6 +21,16 @@ Here is what went into the implementation:
 
 <details class="changelog">
 <summary>Changelog</summary>
+
+<!-- release-note:site-latest@5a9701c -->
+### site-latest (5a9701c, 2026-12-29)
+- 5a9701c ci: add dispatch-feedback-status workflow
+- 5853113 fix(mobile-ui): remediate mobile-ergonomic-ui audit violations
+- 93d49d0 feat: wire cross-project feedback widget and live debug telemetry (battle-chess)
+- 4166186 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- 1a64701 feat(ios): add bespoke app icon (public/icon.svg)
+- 2167a09 chore: add .antigravityignore
+
 
 <!-- release-note:site-latest@5853113 -->
 ### site-latest (5853113, 2026-12-28)
