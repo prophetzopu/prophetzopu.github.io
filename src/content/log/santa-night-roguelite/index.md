@@ -22,6 +22,18 @@ Notable technical choices and features include:
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@1942870 -->
+### site-latest (1942870, 2026-12-29)
+- 1942870 feat(feedback): add App Check recaptcha-key to feedback-widget
+- be6a526 ci: harden dispatch-feedback-status workflow (F-07)
+- 448c7a1 chore: untrack dist build outputs and add pull_request CI
+- 8d897ab ci: add dispatch-feedback-status workflow
+- 921db0b chore: commit pending local build and workspace updates
+- e5f24b9 fix(mobile-ui): add uiTheme and remediate mobile-ergonomic-ui violations
+- d493021 feat: wire cross-project feedback widget and live debug telemetry (santa-night-roguelite)
+- 2425578 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+
+
 <!-- release-note:site-latest@be6a526 -->
 ### site-latest (be6a526, 2026-12-29)
 - be6a526 ci: harden dispatch-feedback-status workflow (F-07)
