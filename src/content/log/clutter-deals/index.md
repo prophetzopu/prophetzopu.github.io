@@ -31,6 +31,18 @@ The application relies on a strict separation between UI rendering and game stat
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@ac00040 -->
+### site-latest (ac00040, 2026-12-29)
+- ac00040 ci: harden dispatch-feedback-status workflow (F-07)
+- 0a4f648 ci: add pull_request build check workflow
+- eb14451 ci: add dispatch-feedback-status workflow
+- 7d55588 fix(mobile-ui): remediate mobile-ergonomic-ui audit violations
+- 44c7dd2 feat: wire cross-project feedback widget and live debug telemetry (clutter-deals)
+- 8246770 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- 80d09b8 feat(ios): add bespoke app icon (public/icon.svg)
+- 8b4ce2d chore: add .antigravityignore
+
+
 <!-- release-note:site-latest@0a4f648 -->
 ### site-latest (0a4f648, 2026-12-29)
 - 0a4f648 ci: add pull_request build check workflow
