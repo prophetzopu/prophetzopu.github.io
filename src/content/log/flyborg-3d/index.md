@@ -1,7 +1,7 @@
 ---
 title: Flyborg 3D — Resonant Edition Build & Deploy
 date: 2026-12-10
-updated: 2026-12-28
+updated: 2026-12-29
 summary: A 3D reimagining of Flyborg — a neon fly-mech action prototype with sector-based progression, upgrades, and boss fights.
 tags:
   - game
@@ -22,6 +22,18 @@ It’s ambitious for a one-hour prototype — there’s a whole campaign/nexus s
 
 <details class="changelog">
 <summary>Changelog</summary>
+
+<!-- release-note:site-latest@0a10c3e -->
+### site-latest (0a10c3e, 2026-12-29)
+- 0a10c3e ci: add dispatch-feedback-status workflow
+- 7f667d7 fix(mobile-ui): remediate mobile-ergonomic-ui audit violations
+- c27c901 feat: wire cross-project feedback widget and live debug telemetry (flyborg-3d)
+- 932f960 ci: target tier-small self-hosted runner [skip ci]
+- ea0e3de Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- e109c15 feat(ios): add bespoke app icon (public/icon.svg)
+- 78802aa chore: add .antigravityignore
+- 838421f ci: target tier-large self-hosted runner [skip ci]
+
 
 <!-- release-note:site-latest@7f667d7 -->
 ### site-latest (7f667d7, 2026-12-28)
