@@ -34,6 +34,15 @@ I chose a specific stack to handle the 3D rendering and game logic efficiently.
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@4ebecfe -->
+### site-latest (4ebecfe, 2026-12-29)
+- 4ebecfe chore: untrack dist build outputs and add pull_request CI
+- 57ccb00 ci: add dispatch-feedback-status workflow
+- c0faa0f chore: commit pending local build and workspace updates
+- a4084a9 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- 7e91355 feat: wire cross-project feedback widget and live debug telemetry (latent-crawl)
+
+
 <!-- release-note:site-latest@57ccb00 -->
 ### site-latest (57ccb00, 2026-12-29)
 - 57ccb00 ci: add dispatch-feedback-status workflow
