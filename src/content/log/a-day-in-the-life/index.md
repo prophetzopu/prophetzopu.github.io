@@ -31,6 +31,17 @@ The primary goal was to keep the technical footprint manageable while demonstrat
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@8df3775 -->
+### site-latest (8df3775, 2026-12-29)
+- 8df3775 feat(feedback): add App Check recaptcha-key to feedback-widget
+- 5e7724f ci: harden dispatch-feedback-status workflow (F-07)
+- e0a8cf4 chore: untrack dist build outputs and add pull_request CI
+- bd35a94 ci: add dispatch-feedback-status workflow
+- 76ae449 chore: commit pending local build and workspace updates
+- 88cc0a4 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- 7b4816f feat: wire cross-project feedback widget and live debug telemetry (a-day-in-the-life)
+
+
 <!-- release-note:site-latest@5e7724f -->
 ### site-latest (5e7724f, 2026-12-29)
 - 5e7724f ci: harden dispatch-feedback-status workflow (F-07)
