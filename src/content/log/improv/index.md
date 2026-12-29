@@ -25,6 +25,17 @@ I built Improv, a prototype designed to handle cross-project feedback and provid
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@a0e3666 -->
+### site-latest (a0e3666, 2026-12-29)
+- a0e3666 feat(feedback): add App Check recaptcha-key to feedback-widget
+- 4c4c999 ci: harden dispatch-feedback-status workflow (F-07)
+- 5877839 chore: untrack dist build outputs and add pull_request CI
+- 40175e7 ci: add dispatch-feedback-status workflow
+- be720ac chore: commit pending local build and workspace updates
+- a50ebd0 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- ca1745d feat: wire cross-project feedback widget and live debug telemetry (improv)
+
+
 <!-- release-note:site-latest@4c4c999 -->
 ### site-latest (4c4c999, 2026-12-29)
 - 4c4c999 ci: harden dispatch-feedback-status workflow (F-07)

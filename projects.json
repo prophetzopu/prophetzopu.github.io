@@ -545,8 +545,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "4c4c9993dc70f7d4f7518569aeb3ebf5984ae579",
-      "last_synced_at": "2026-12-29T22:38:09.117Z"
+      "last_release_sha": "a0e366652ca20959f033887048e84e96b09aac9a",
+      "last_synced_at": "2026-12-29T23:46:46.337Z"
     },
     {
       "slug": "deskcraft",
