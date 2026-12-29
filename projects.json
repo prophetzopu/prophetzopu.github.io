@@ -12,8 +12,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "8419d4b4b4dda4feb0c1b4a558ec76c486e3407d",
-      "last_synced_at": "2026-12-29T13:41:47.509Z"
+      "last_release_sha": "7d023e8900f9d18aefe30a8f2c3d67616fe0aaa1",
+      "last_synced_at": "2026-12-29T15:46:24.215Z"
     },
     {
       "slug": "flyborg",
