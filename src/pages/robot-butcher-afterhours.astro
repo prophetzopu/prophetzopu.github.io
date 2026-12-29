@@ -9,7 +9,6 @@
   <meta name="theme-color" content="#121620" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="release-pipeline-check" content="2026-12-19" />
   <title>CLEAVER TO CLOVER: AFTERHOURS — Visual Novel</title>
   <link rel="stylesheet" href="/robot-butcher-afterhours/styles/vn.css" />
@@ -24,10 +23,20 @@
   </script>
   <link rel="apple-touch-icon" sizes="180x180" href="/robot-butcher-afterhours/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Afterhours" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="/robot-butcher-afterhours/manifest.webmanifest" />
 </head>
 <body>
   <div id="root"></div>
   <script is:inline type="module" src="/robot-butcher-afterhours/app/boot.js"></script>
+  <script is:inline type="module" src="https://prophetzopu.github.io/shared/feedback-widget.v1.js"></script>
+  <feedback-widget
+    app="robot-butcher-afterhours"
+    version="1.0.0"
+    data-app-version="1.0.0"
+    data-build-sha="61f60b1f56e64db9af97e583ca92452d6abda623"
+    position="bottom-right"
+    allow-screenshots="true"
+  ></feedback-widget>
 </body>
 </html>
