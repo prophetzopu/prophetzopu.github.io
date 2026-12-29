@@ -29,6 +29,15 @@ I chose Three.js for the rendering pipeline to handle the 3D space efficiently.
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@9a76950 -->
+### site-latest (9a76950, 2026-12-29)
+- 9a76950 chore: untrack dist build outputs and add pull_request CI
+- d453d73 ci: add dispatch-feedback-status workflow
+- 21bcd69 chore: commit pending local build and workspace updates
+- 4c145da fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- 2ffa624 feat: wire cross-project feedback widget and live debug telemetry (neon-claw-3d)
+
+
 <!-- release-note:site-latest@d453d73 -->
 ### site-latest (d453d73, 2026-12-29)
 - d453d73 ci: add dispatch-feedback-status workflow
