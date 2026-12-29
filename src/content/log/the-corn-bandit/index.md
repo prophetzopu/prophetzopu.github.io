@@ -1,7 +1,7 @@
 ---
 title: The Corn Bandit
 date: 2026-12-10
-updated: 2026-12-28
+updated: 2026-12-29
 summary: A cartoony 2D stealth-heist game about stealing buttered corn, dodging scarecrow guards, and feeding the Root Village.
 tags:
   - game
@@ -18,6 +18,15 @@ Sneak through corn mazes, hide in tall stalks, toss pop-kernel distractions, sli
 
 <details class="changelog">
 <summary>Changelog</summary>
+
+<!-- release-note:site-latest@4f97dca -->
+### site-latest (4f97dca, 2026-12-29)
+- 4f97dca ci: add dispatch-feedback-status workflow
+- de27568 fix(mobile-ui): remove black-translucent and replace 100vh with 100dvh
+- 0b918b9 feat: wire feedback-widget and ASCII-safe build output
+- dd3e60f Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- 32b81dd feat(ios): add bespoke app icon (public/icon.svg)
+
 
 <!-- release-note:site-latest@de27568 -->
 ### site-latest (de27568, 2026-12-28)
