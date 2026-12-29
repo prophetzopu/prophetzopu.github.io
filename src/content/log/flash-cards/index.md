@@ -28,6 +28,12 @@ I built Flash Cards to serve as a Design Pattern Master web app, combining a bro
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@7831d22 -->
+### site-latest (7831d22, 2026-12-29)
+- 7831d22 chore: rename package from design-patterns to flash-cards
+- 41d0d20 chore: add pull_request CI workflow
+
+
 <!-- release-note:site-latest@41d0d20 -->
 ### site-latest (41d0d20, 2026-12-29)
 - 41d0d20 chore: add pull_request CI workflow
