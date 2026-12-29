@@ -1,7 +1,7 @@
 ---
 title: Shooty Shoot — Build & Deploy
 date: 2026-12-16
-updated: 2026-12-28
+updated: 2026-12-29
 summary: I built and shipped Shooty Shoot, a new interactive prototype focused on fast-paced action mechanics.
 tags:
   - game
@@ -21,6 +21,17 @@ I built Shooty Shoot, a lightweight interactive prototype designed around rapid-
 
 <details class="changelog">
 <summary>Changelog</summary>
+
+<!-- release-note:site-latest@9862060 -->
+### site-latest (9862060, 2026-12-29)
+- 9862060 ci: add dispatch-feedback-status workflow
+- 120fe69 fix(mobile-ui): remove black-translucent meta tag
+- 07f4e1e feat: wire cross-project feedback widget and live debug telemetry (shooty-shoot)
+- e4a3615 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- a432666 feat(ios): add bespoke app icon (public/icon.svg)
+- 595f501 chore: add .antigravityignore
+- 2370e76 ci: target tier-large self-hosted runner [skip ci]
+
 
 <!-- release-note:site-latest@120fe69 -->
 ### site-latest (120fe69, 2026-12-28)
