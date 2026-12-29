@@ -1,7 +1,7 @@
 ---
 title: Dragon Ballsy — A Prototype
 date: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 summary: I built Dragon Ballsy, a stealth-action prototype where the core loop involves navigating a level while managing a limited energy resource.
 tags:
   - stealth
@@ -33,6 +33,13 @@ I chose specific technologies to handle the 3D rendering and game logic for this
 
 <details class="changelog">
 <summary>Changelog</summary>
+
+<!-- release-note:site-latest@9cbdd34 -->
+### site-latest (9cbdd34, 2026-12-29)
+- 9cbdd34 chore: commit pending local build and workspace updates
+- 7b48ea8 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- 5a67c2d feat: wire cross-project feedback widget and live debug telemetry (dragon-ballsy)
+
 
 <!-- release-note:site-latest@7b48ea8 -->
 ### site-latest (7b48ea8, 2026-12-28)
