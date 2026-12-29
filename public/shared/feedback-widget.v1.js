@@ -50,6 +50,8 @@ const SNAPSHOT_QUALITIES = [0.7, 0.5, 0.35];
 const DRAG_THRESHOLD_PX = 5;
 const VIEWPORT_MARGIN_PX = 8;
 const STORAGE_KEY_PREFIX = "feedback-widget:";
+const REMEMBER_NAME_KEY = "feedback-widget:remember-name";
+const SAVED_NAME_KEY = "feedback-widget:author-name";
 const HISTORY_KEY_PREFIX = "feedback_widget_history_v1:";
 const STATUS_POLL_KEY_PREFIX = "feedback_widget_status_poll_v1:";
 const DEFAULT_STATUS_URL_BASE = "https://prophetzopu.github.io/feedback-status/";
@@ -275,6 +277,61 @@ function escapeHtml(value) {
     .replace(/'/g, "&#39;");
 }
 
+function normalizeCropRect(x0, y0, x1, y1, width, height, minSize = 16) {
+  const maxW = Math.max(0, Math.round(Number(width) || 0));
+  const maxH = Math.max(0, Math.round(Number(height) || 0));
+  if (maxW < minSize || maxH < minSize) return null;
+  const clampX = (v) => Math.max(0, Math.min(maxW, Math.round(Number(v) || 0)));
+  const clampY = (v) => Math.max(0, Math.min(maxH, Math.round(Number(v) || 0)));
+  const ax = clampX(x0);
+  const bx = clampX(x1);
+  const ay = clampY(y0);
+  const by = clampY(y1);
+  const x = Math.min(ax, bx);
+  const y = Math.min(ay, by);
+  const w = Math.abs(bx - ax);
+  const h = Math.abs(by - ay);
+  if (w < minSize || h < minSize) return null;
+  return { x, y, width: w, height: h };
+}
+
+function formatDictatedSegment(raw, { capitalizeStart = false, ensureTerminalPeriod = false } = {}) {
+  let text = String(raw ?? "");
+  if (!text.trim()) return "";
+
+  text = text
+    .replace(/\bnew paragraph\b/gi, "\n\n")
+    .replace(/\bnew line\b/gi, "\n")
+    .replace(/\bquestion mark\b/gi, "?")
+    .replace(/\bexclamation (?:mark|point)\b/gi, "!")
+    .replace(/\bsemicolon\b/gi, ";")
+    .replace(/\bcolon\b/gi, ":")
+    .replace(/\bcomma\b/gi, ",")
+    .replace(/\b(?:period|full stop)\b/gi, ".");
+
+  // Remove stray spaces before punctuation and normalize spacing around punctuation.
+  text = text
+    .replace(/[ \t]+([.,!?;:])/g, "$1")
+    .replace(/([.,!?;:])(?=[A-Za-z0-9])/g, "$1 ")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n[ \t]+/g, "\n")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
+
+  if (!text) return "";
+
+  // Capitalize first letter after sentence-ending punctuation or newline.
+  text = text.replace(/([.!?]\s+|\n)([a-z])/g, (_m, prefix, ch) => `${prefix}${ch.toUpperCase()}`);
+  if (capitalizeStart) {
+    text = text.replace(/^([a-z])/, (ch) => ch.toUpperCase());
+  }
+
+  if (ensureTerminalPeriod && !/[.!?;:\n…'")\]]$/.test(text)) {
+    text += ".";
+  }
+  return text;
+}
+
 class FeedbackWidget extends HTMLElement {
   constructor() {
     super();
@@ -282,6 +339,7 @@ class FeedbackWidget extends HTMLElement {
     this._consoleErrors = [];
     this._webglContextLost = false;
     this._isOpen = false;
+    this._isExpanded = false;
     this._isHidden = false;
     this._isSubmitting = false;
     this._lastRefId = "";
@@ -289,12 +347,22 @@ class FeedbackWidget extends HTMLElement {
     this._getDebugState = null;
     this._allowScreenshots = null;
     this._screenshot = null;
+    this._screenshotCanvas = null;
     this._screenshotPreviewUrl = null;
+    this._annotatorOpen = false;
+    this._annotatorTool = "highlight";
+    this._annotatorOriginalCanvas = null;
+    this._annotatorWorkCanvas = null;
+    this._annotatorUndoStack = [];
+    this._annotatorCropRect = null;
+    this._annotatorDrag = null;
     this._db = null;
     this._firestoreMod = null;
     this._dragState = null;
     this._suppressNextFabClick = false;
     this._customPos = null;
+    this._rememberName = false;
+    this._savedAuthorName = "";
     this._activeTab = "new";
     this._expandedDisputeId = null;
     this._history = [];
@@ -303,6 +371,7 @@ class FeedbackWidget extends HTMLElement {
     this._isListening = false;
     this._voiceBaseText = "";
     this._voiceFinalText = "";
+    this._voiceInterimText = "";
     this._onResize = () => this._clampToViewport();
     this._initConsoleCapture();
     this._initWebGLContextListener();
@@ -341,6 +410,7 @@ class FeedbackWidget extends HTMLElement {
     this._loadPreferences();
     this._loadHistory();
     this._render();
+    this._applyRememberedName();
     this._applyHiddenState();
     this._applyCustomPosition();
     this._bindEvents();
@@ -614,8 +684,41 @@ class FeedbackWidget extends HTMLElement {
           this._customPos = { left: parsed.left, top: parsed.top };
         }
       }
+      this._rememberName = localStorage.getItem(REMEMBER_NAME_KEY) === "1";
+      this._savedAuthorName = this._rememberName
+        ? String(localStorage.getItem(SAVED_NAME_KEY) || "").slice(0, 32)
+        : "";
     } catch {
       // Ignore storage errors in restricted environments.
+    }
+  }
+
+  _saveRememberedName(remember, nameValue) {
+    this._rememberName = Boolean(remember);
+    const cleaned = String(nameValue ?? "").trim().slice(0, 32);
+    this._savedAuthorName = this._rememberName ? cleaned : "";
+    try {
+      if (this._rememberName) {
+        localStorage.setItem(REMEMBER_NAME_KEY, "1");
+        if (cleaned) localStorage.setItem(SAVED_NAME_KEY, cleaned);
+        else localStorage.removeItem(SAVED_NAME_KEY);
+      } else {
+        localStorage.removeItem(REMEMBER_NAME_KEY);
+        localStorage.removeItem(SAVED_NAME_KEY);
+      }
+    } catch {
+      // Ignore storage errors.
+    }
+  }
+
+  _applyRememberedName() {
+    const rememberEl = this.shadowRoot && this.shadowRoot.querySelector("#rememberName");
+    const authorEl = this.shadowRoot && this.shadowRoot.querySelector("#authorHint");
+    if (rememberEl) {
+      rememberEl.checked = Boolean(this._rememberName);
+    }
+    if (authorEl && this._rememberName && this._savedAuthorName) {
+      authorEl.value = this._savedAuthorName;
     }
   }
 
@@ -684,7 +787,7 @@ class FeedbackWidget extends HTMLElement {
   _positionPanel() {
     const panel = this.shadowRoot && this.shadowRoot.querySelector(".panel");
     if (!panel) return;
-    if (!this._customPos || !Number.isFinite(this._customPos.left) || !Number.isFinite(this._customPos.top)) {
+    if (this._isExpanded || !this._customPos || !Number.isFinite(this._customPos.left) || !Number.isFinite(this._customPos.top)) {
       panel.style.left = "";
       panel.style.top = "";
       panel.style.right = "";
@@ -953,6 +1056,37 @@ class FeedbackWidget extends HTMLElement {
         .panel.open {
           display: block;
         }
+        .panel.expanded {
+          left: max(12px, env(safe-area-inset-left)) !important;
+          right: max(12px, env(safe-area-inset-right)) !important;
+          top: max(12px, env(safe-area-inset-top)) !important;
+          bottom: max(12px, env(safe-area-inset-bottom)) !important;
+          width: auto;
+          max-width: none;
+          height: auto;
+          max-height: none;
+        }
+        .panel.expanded.open {
+          display: flex;
+          flex-direction: column;
+        }
+        .panel.expanded .tab-panel.active,
+        .panel.expanded form {
+          display: flex;
+          flex-direction: column;
+          flex: 1;
+          min-height: 0;
+        }
+        .panel.expanded form.hidden {
+          display: none;
+        }
+        .panel.expanded textarea#rawText {
+          flex: 1;
+          min-height: 220px;
+        }
+        .panel.expanded .header {
+          cursor: default;
+        }
         .header {
           display: flex;
           justify-content: space-between;
@@ -993,6 +1127,7 @@ class FeedbackWidget extends HTMLElement {
           align-items: center;
           gap: 4px;
         }
+        .expand-btn,
         .hide-btn {
           min-height: 32px;
           padding: 0 8px;
@@ -1004,6 +1139,7 @@ class FeedbackWidget extends HTMLElement {
           cursor: pointer;
           touch-action: manipulation;
         }
+        .expand-btn:hover,
         .hide-btn:hover {
           color: #e2e8f0;
           border-color: rgba(255, 255, 255, 0.28);
@@ -1040,10 +1176,45 @@ class FeedbackWidget extends HTMLElement {
         }
         .meta {
           display: flex;
+          align-items: center;
           justify-content: space-between;
+          gap: 8px;
+          flex-wrap: wrap;
           font-size: 11px;
           color: #94a3b8;
-          margin-top: 4px;
+          margin-top: 6px;
+        }
+        .meta-right {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          margin-left: auto;
+        }
+        .name-label-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          margin: 10px 0 4px;
+        }
+        .name-label-row label {
+          margin: 0;
+        }
+        .remember-name-label {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          font-size: 11px;
+          color: #94a3b8;
+          cursor: pointer;
+          user-select: none;
+          -webkit-user-select: none;
+        }
+        .remember-name-label input[type="checkbox"] {
+          width: auto;
+          padding: 0;
+          margin: 0;
+          accent-color: #38bdf8;
         }
         .snapshot-section {
           margin-top: 10px;
@@ -1103,6 +1274,27 @@ class FeedbackWidget extends HTMLElement {
           flex: 1;
           min-width: 0;
         }
+        .snapshot-actions {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          flex-shrink: 0;
+        }
+        .snapshot-edit {
+          min-height: 32px;
+          padding: 0 10px;
+          border-radius: 8px;
+          border: 1px solid rgba(56, 189, 248, 0.45);
+          background: rgba(15, 23, 42, 0.85);
+          color: #7dd3fc;
+          font-size: 12px;
+          font-weight: 600;
+          cursor: pointer;
+          touch-action: manipulation;
+        }
+        .snapshot-edit:hover {
+          background: rgba(51, 65, 85, 0.9);
+        }
         .snapshot-remove {
           min-height: 32px;
           padding: 0 10px;
@@ -1113,6 +1305,112 @@ class FeedbackWidget extends HTMLElement {
           font-size: 12px;
           cursor: pointer;
           touch-action: manipulation;
+        }
+        .annotator-backdrop {
+          position: fixed;
+          inset: 0;
+          z-index: 10001;
+          background: rgba(2, 6, 23, 0.86);
+          -webkit-backdrop-filter: blur(8px);
+          backdrop-filter: blur(8px);
+          display: none;
+          align-items: center;
+          justify-content: center;
+          padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+          box-sizing: border-box;
+        }
+        .annotator-backdrop.open {
+          display: flex;
+        }
+        .annotator-dialog {
+          width: min(720px, 100%);
+          max-height: 100%;
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+          padding: 14px;
+          border-radius: 16px;
+          border: 1px solid rgba(255, 255, 255, 0.18);
+          background: rgba(15, 23, 42, 0.96);
+          color: #f1f5f9;
+          box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+          box-sizing: border-box;
+        }
+        .annotator-head {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+        }
+        .annotator-title {
+          font-size: 14px;
+          font-weight: 700;
+        }
+        .annotator-toolbar {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 6px;
+        }
+        .annotator-btn {
+          min-height: 32px;
+          padding: 0 10px;
+          border-radius: 8px;
+          border: 1px solid rgba(255, 255, 255, 0.16);
+          background: rgba(30, 41, 59, 0.85);
+          color: #e2e8f0;
+          font-size: 12px;
+          font-weight: 600;
+          cursor: pointer;
+          touch-action: manipulation;
+        }
+        .annotator-btn.active {
+          border-color: rgba(56, 189, 248, 0.7);
+          background: rgba(56, 189, 248, 0.22);
+          color: #f8fafc;
+        }
+        .annotator-btn.primary {
+          border-color: transparent;
+          background: #38bdf8;
+          color: #0f172a;
+        }
+        .annotator-btn:disabled {
+          opacity: 0.45;
+          cursor: not-allowed;
+        }
+        .annotator-stage {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          min-height: 180px;
+          max-height: 55vh;
+          overflow: hidden;
+          border-radius: 10px;
+          background: #020617;
+          border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+        .annotator-canvas {
+          display: block;
+          max-width: 100%;
+          max-height: 55vh;
+          touch-action: none;
+          cursor: crosshair;
+        }
+        .annotator-hint {
+          font-size: 11px;
+          color: #94a3b8;
+        }
+        .annotator-foot {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          flex-wrap: wrap;
+        }
+        .annotator-foot-actions {
+          display: inline-flex;
+          gap: 8px;
+          margin-left: auto;
         }
         .submit {
           margin-top: 12px;
@@ -1428,16 +1726,6 @@ class FeedbackWidget extends HTMLElement {
           gap: 6px;
           justify-content: flex-end;
         }
-        .details-label-row {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 8px;
-          margin-bottom: 4px;
-        }
-        .details-label-row label {
-          margin-bottom: 0;
-        }
         .voice-btn {
           display: none;
           align-items: center;
@@ -1515,6 +1803,7 @@ class FeedbackWidget extends HTMLElement {
         <div class="header">
           <span class="title">Send Feedback</span>
           <div class="header-actions">
+            <button class="expand-btn" id="expandBtn" type="button" aria-label="Expand feedback form" aria-pressed="false" title="Expand feedback form">Expand</button>
             <button class="hide-btn" type="button" aria-label="Hide feedback button">Hide</button>
             <button class="close" type="button" aria-label="Close">&times;</button>
           </div>
@@ -1533,21 +1822,27 @@ class FeedbackWidget extends HTMLElement {
             <option value="form-feedback">Feedback on this form</option>
           </select>
 
-          <div class="details-label-row">
-            <label for="rawText">Details</label>
-            <button class="voice-btn" id="voiceBtn" type="button" aria-label="Dictate feedback" aria-pressed="false" title="Dictate feedback">
-              <span class="voice-dot" aria-hidden="true"></span>
-              <span id="voiceBtnLabel">Dictate</span>
-            </button>
-          </div>
+          <label for="rawText">Details</label>
           <textarea id="rawText" name="rawText" maxlength="${MAX_RAW_TEXT}" required placeholder="Describe what happened or what could be better..."></textarea>
           <div class="voice-status" id="voiceStatus" role="status" aria-live="polite"></div>
           <div class="meta">
             <span id="appLabel">${escapeHtml(this.getAttribute("app") || "unknown")}</span>
-            <span id="charCount">0 / ${MAX_RAW_TEXT}</span>
+            <div class="meta-right">
+              <button class="voice-btn" id="voiceBtn" type="button" aria-label="Dictate feedback" aria-pressed="false" title="Dictate feedback">
+                <span class="voice-dot" aria-hidden="true"></span>
+                <span id="voiceBtnLabel">Dictate</span>
+              </button>
+              <span id="charCount">0 / ${MAX_RAW_TEXT}</span>
+            </div>
           </div>
 
-          <label for="authorHint">Name (optional)</label>
+          <div class="name-label-row">
+            <label for="authorHint">Name (optional)</label>
+            <label class="remember-name-label" for="rememberName">
+              <input id="rememberName" type="checkbox" />
+              <span>Remember my name</span>
+            </label>
+          </div>
           <input id="authorHint" name="authorHint" maxlength="32" placeholder="Optional" />
 
           <div class="snapshot-section" id="snapshotSection">
@@ -1556,7 +1851,10 @@ class FeedbackWidget extends HTMLElement {
             <div class="snapshot-preview" id="snapshotPreview">
               <img class="snapshot-thumb" id="snapshotThumb" alt="Canvas snapshot preview" />
               <span class="snapshot-meta" id="snapshotMeta"></span>
-              <button class="snapshot-remove" id="snapshotRemove" type="button">Remove</button>
+              <div class="snapshot-actions">
+                <button class="snapshot-edit" id="snapshotEdit" type="button">Edit</button>
+                <button class="snapshot-remove" id="snapshotRemove" type="button">Remove</button>
+              </div>
             </div>
           </div>
 
@@ -1584,6 +1882,32 @@ class FeedbackWidget extends HTMLElement {
         </div>
       </div>
       <div class="toast" role="status" aria-live="polite"></div>
+      <div class="annotator-backdrop" id="annotatorModal" role="dialog" aria-modal="true" aria-label="Annotate snapshot">
+        <div class="annotator-dialog">
+          <div class="annotator-head">
+            <span class="annotator-title">Annotate Snapshot</span>
+            <button class="close" id="annotatorClose" type="button" aria-label="Close annotator">&times;</button>
+          </div>
+          <div class="annotator-toolbar">
+            <button class="annotator-btn active" type="button" data-tool="highlight">Highlight</button>
+            <button class="annotator-btn" type="button" data-tool="box">Box</button>
+            <button class="annotator-btn" type="button" data-tool="crop">Crop</button>
+            <button class="annotator-btn" id="annotatorApplyCrop" type="button" disabled>Apply Crop</button>
+            <button class="annotator-btn" id="annotatorUndo" type="button" disabled>Undo</button>
+            <button class="annotator-btn" id="annotatorReset" type="button">Reset</button>
+          </div>
+          <div class="annotator-stage">
+            <canvas class="annotator-canvas" id="annotatorCanvas"></canvas>
+          </div>
+          <div class="annotator-foot">
+            <span class="annotator-hint" id="annotatorHint">Drag to highlight the problem area.</span>
+            <div class="annotator-foot-actions">
+              <button class="annotator-btn" id="annotatorCancel" type="button">Cancel</button>
+              <button class="annotator-btn primary" id="annotatorDone" type="button">Done</button>
+            </div>
+          </div>
+        </div>
+      </div>
     `;
   }
 
@@ -1592,9 +1916,13 @@ class FeedbackWidget extends HTMLElement {
     const restoreTab = this.shadowRoot.querySelector(".restore-tab");
     const panel = this.shadowRoot.querySelector(".panel");
     const hideBtn = this.shadowRoot.querySelector(".hide-btn");
+    const expandBtn = this.shadowRoot.querySelector("#expandBtn");
     const closeBtn = this.shadowRoot.querySelector(".close");
     const form = this.shadowRoot.querySelector("form");
     const textarea = this.shadowRoot.querySelector("#rawText");
+    const categorySelect = this.shadowRoot.querySelector("#category");
+    const authorInput = this.shadowRoot.querySelector("#authorHint");
+    const rememberName = this.shadowRoot.querySelector("#rememberName");
     const charCount = this.shadowRoot.querySelector("#charCount");
 
     // Capture all user inputs inside the panel so they never leak to the host app/game.
@@ -1747,6 +2075,7 @@ class FeedbackWidget extends HTMLElement {
     const header = this.shadowRoot.querySelector(".header");
     if (header) {
       header.addEventListener("pointerdown", (e) => {
+        if (this._isExpanded) return;
         if (e.target && e.target.closest && e.target.closest("button")) return;
         if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
         const rect = panel.getBoundingClientRect();
@@ -1789,6 +2118,9 @@ class FeedbackWidget extends HTMLElement {
       header.addEventListener("pointerup", endPanelDrag);
       header.addEventListener("pointercancel", endPanelDrag);
     }
+    if (expandBtn) {
+      expandBtn.addEventListener("click", () => this._setExpanded(!this._isExpanded));
+    }
     if (hideBtn) {
       hideBtn.addEventListener("click", () => this.hide());
     }
@@ -1796,18 +2128,71 @@ class FeedbackWidget extends HTMLElement {
     textarea.addEventListener("input", () => {
       charCount.textContent = `${textarea.value.length} / ${MAX_RAW_TEXT}`;
     });
+    if (categorySelect) {
+      categorySelect.addEventListener("change", () => this._updateSnapshotVisibility());
+    }
+    if (rememberName) {
+      rememberName.addEventListener("change", () => {
+        this._saveRememberedName(rememberName.checked, authorInput ? authorInput.value : "");
+      });
+    }
+    if (authorInput) {
+      authorInput.addEventListener("input", () => {
+        if (rememberName ? rememberName.checked : this._rememberName) {
+          this._saveRememberedName(true, authorInput.value);
+        }
+      });
+    }
     const snapshotBtn = this.shadowRoot.querySelector("#snapshotBtn");
     const voiceBtn = this.shadowRoot.querySelector("#voiceBtn");
     if (voiceBtn) {
       voiceBtn.addEventListener("click", () => this._toggleVoiceInput());
     }
     this._updateVoiceVisibility();
+    const snapshotEdit = this.shadowRoot.querySelector("#snapshotEdit");
     const snapshotRemove = this.shadowRoot.querySelector("#snapshotRemove");
     if (snapshotBtn) {
       snapshotBtn.addEventListener("click", () => this._captureCanvasSnapshot());
     }
+    if (snapshotEdit) {
+      snapshotEdit.addEventListener("click", () => this._openAnnotator());
+    }
     if (snapshotRemove) {
       snapshotRemove.addEventListener("click", () => this._clearScreenshot());
+    }
+    const annotatorModal = this.shadowRoot.querySelector("#annotatorModal");
+    if (annotatorModal) {
+      for (const evt of panelEvents) {
+        annotatorModal.addEventListener(evt, stopEvent);
+      }
+    }
+    const annotatorClose = this.shadowRoot.querySelector("#annotatorClose");
+    const annotatorCancel = this.shadowRoot.querySelector("#annotatorCancel");
+    const annotatorDone = this.shadowRoot.querySelector("#annotatorDone");
+    const annotatorUndo = this.shadowRoot.querySelector("#annotatorUndo");
+    const annotatorReset = this.shadowRoot.querySelector("#annotatorReset");
+    const annotatorApplyCrop = this.shadowRoot.querySelector("#annotatorApplyCrop");
+    const annotatorCanvas = this.shadowRoot.querySelector("#annotatorCanvas");
+    if (annotatorClose) annotatorClose.addEventListener("click", () => this._closeAnnotator());
+    if (annotatorCancel) annotatorCancel.addEventListener("click", () => this._closeAnnotator());
+    if (annotatorDone) annotatorDone.addEventListener("click", () => this._applyAnnotation());
+    if (annotatorUndo) annotatorUndo.addEventListener("click", () => this._undoAnnotation());
+    if (annotatorReset) annotatorReset.addEventListener("click", () => this._resetAnnotation());
+    if (annotatorApplyCrop) annotatorApplyCrop.addEventListener("click", () => this._commitCropSelection());
+    const toolBtns = this.shadowRoot.querySelectorAll
+      ? this.shadowRoot.querySelectorAll("[data-tool]")
+      : [];
+    for (const btn of toolBtns) {
+      btn.addEventListener("click", () => {
+        this._setAnnotatorTool(btn.getAttribute("data-tool") || "highlight");
+      });
+    }
+    if (annotatorCanvas) {
+      annotatorCanvas.addEventListener("pointerdown", (e) => this._onAnnotatorPointerDown(e));
+      annotatorCanvas.addEventListener("pointermove", (e) => this._onAnnotatorPointerMove(e));
+      const endStroke = (e) => this._onAnnotatorPointerUp(e);
+      annotatorCanvas.addEventListener("pointerup", endStroke);
+      annotatorCanvas.addEventListener("pointercancel", endStroke);
     }
     const copyRefBtn = this.shadowRoot.querySelector("#copyRefBtn");
     const confirmDoneBtn = this.shadowRoot.querySelector("#confirmDoneBtn");
@@ -2215,6 +2600,28 @@ class FeedbackWidget extends HTMLElement {
     }
   }
 
+  _setExpanded(expanded) {
+    this._isExpanded = Boolean(expanded);
+    const panel = this.shadowRoot && this.shadowRoot.querySelector(".panel");
+    const expandBtn = this.shadowRoot && this.shadowRoot.querySelector("#expandBtn");
+    if (panel) {
+      panel.classList.toggle("expanded", this._isExpanded);
+    }
+    if (expandBtn) {
+      expandBtn.textContent = this._isExpanded ? "Shrink" : "Expand";
+      expandBtn.setAttribute("aria-pressed", this._isExpanded ? "true" : "false");
+      expandBtn.setAttribute(
+        "aria-label",
+        this._isExpanded ? "Collapse feedback form" : "Expand feedback form"
+      );
+      expandBtn.setAttribute(
+        "title",
+        this._isExpanded ? "Collapse feedback form" : "Expand feedback form"
+      );
+    }
+    this._positionPanel();
+  }
+
   _toggle(open) {
     this._isOpen = open;
     const panel = this.shadowRoot.querySelector(".panel");
@@ -2229,6 +2636,8 @@ class FeedbackWidget extends HTMLElement {
         this._renderHistory();
       }
     } else {
+      this._closeAnnotator();
+      this._setExpanded(false);
       this._stopVoiceInput();
       this._resetConfirmation();
     }
@@ -2307,34 +2716,64 @@ class FeedbackWidget extends HTMLElement {
     this._setVoiceStatus("");
     this._voiceBaseText = textarea.value;
     this._voiceFinalText = "";
+    this._voiceInterimText = "";
 
-    const recognition = new Ctor();
-    recognition.continuous = true;
-    recognition.interimResults = true;
-    recognition.lang = (typeof navigator !== "undefined" && navigator.language) || "en-US";
-
-    recognition.onresult = (event) => {
-      let interim = "";
-      let finals = this._voiceFinalText;
-      const startIdx = typeof event.resultIndex === "number" ? event.resultIndex : 0;
-      for (let i = startIdx; i < event.results.length; i += 1) {
-        const res = event.results[i];
-        const transcript = (res && res[0] && res[0].transcript) || "";
-        if (res.isFinal) {
-          finals += transcript;
-        } else {
-          interim += transcript;
+    const updateDictatedValue = (finalText, interimText) => {
+      const base = this._voiceBaseText;
+      const capStart = !base || /[.!?\n]\s*$/.test(base);
+      let spoken = finalText;
+      if (interimText) {
+        const interimCap = !finalText ? capStart : /[.!?\n]\s*$/.test(finalText);
+        const formattedInterim = formatDictatedSegment(interimText, {
+          capitalizeStart: interimCap,
+          ensureTerminalPeriod: false,
+        });
+        if (formattedInterim) {
+          spoken = spoken ? `${spoken}${/\n$/.test(spoken) ? "" : " "}${formattedInterim}` : formattedInterim;
         }
       }
-      this._voiceFinalText = finals;
-      const spoken = (finals + interim).trim();
-      const base = this._voiceBaseText;
       const sep = base && spoken && !/\s$/.test(base) ? " " : "";
       const next = `${base}${sep}${spoken}`.slice(0, MAX_RAW_TEXT);
       textarea.value = next;
       if (charCount) {
         charCount.textContent = `${next.length} / ${MAX_RAW_TEXT}`;
       }
+    };
+
+    const recognition = new Ctor();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+    recognition.lang = (typeof navigator !== "undefined" && navigator.language) || "en-US";
+
+    recognition.onresult = (event) => {
+      const results = event && event.results ? event.results : [];
+      const base = this._voiceBaseText;
+      const finals = [];
+      let interimRaw = "";
+      // Always iterate from 0 to avoid duplicated text on mobile browsers that reset resultIndex.
+      for (let i = 0; i < results.length; i += 1) {
+        const res = results[i];
+        const transcript = (res && res[0] && res[0].transcript) || "";
+        if (!transcript) continue;
+        if (res.isFinal) {
+          const prev = finals.length ? finals[finals.length - 1] : base;
+          const capStart = !prev || /[.!?\n]\s*$/.test(prev);
+          const formatted = formatDictatedSegment(transcript, {
+            capitalizeStart: capStart,
+            ensureTerminalPeriod: true,
+          });
+          if (formatted) finals.push(formatted);
+        } else {
+          interimRaw += interimRaw ? ` ${transcript.trim()}` : transcript;
+        }
+      }
+      this._voiceFinalText = finals.reduce((acc, part) => {
+        if (!acc) return part;
+        return /\n$/.test(acc) ? `${acc}${part}` : `${acc} ${part}`;
+      }, "");
+      this._voiceInterimText = interimRaw.trim();
+      updateDictatedValue(this._voiceFinalText, this._voiceInterimText);
     };
 
     recognition.onerror = (event) => {
@@ -2350,6 +2789,21 @@ class FeedbackWidget extends HTMLElement {
     };
 
     recognition.onend = () => {
+      if (this._voiceInterimText) {
+        const prev = this._voiceFinalText || this._voiceBaseText;
+        const capStart = !prev || /[.!?\n]\s*$/.test(prev);
+        const committed = formatDictatedSegment(this._voiceInterimText, {
+          capitalizeStart: capStart,
+          ensureTerminalPeriod: true,
+        });
+        if (committed) {
+          this._voiceFinalText = this._voiceFinalText
+            ? `${this._voiceFinalText}${/\n$/.test(this._voiceFinalText) ? "" : " "}${committed}`
+            : committed;
+        }
+        this._voiceInterimText = "";
+        updateDictatedValue(this._voiceFinalText, "");
+      }
       this._setListeningState(false);
       this._recognition = null;
     };
@@ -2365,10 +2819,20 @@ class FeedbackWidget extends HTMLElement {
     }
   }
 
+  _isWidgetFeedbackSelected() {
+    const categoryEl = this.shadowRoot && this.shadowRoot.querySelector("#category");
+    return Boolean(categoryEl && categoryEl.value === "form-feedback");
+  }
+
   _updateSnapshotVisibility() {
     const section = this.shadowRoot && this.shadowRoot.querySelector("#snapshotSection");
+    const btn = this.shadowRoot && this.shadowRoot.querySelector("#snapshotBtn");
+    const isForm = this._isWidgetFeedbackSelected();
+    if (btn) {
+      btn.textContent = isForm ? "Attach form snapshot" : "Attach canvas snapshot";
+    }
     if (!section) return;
-    const show = this._allowsScreenshots() && Boolean(this._findPrimaryCanvas());
+    const show = this._allowsScreenshots() && (Boolean(this._findPrimaryCanvas()) || isForm);
     section.classList.toggle("visible", show);
   }
 
@@ -2380,6 +2844,7 @@ class FeedbackWidget extends HTMLElement {
   }
 
   _clearScreenshot() {
+    this._closeAnnotator();
     if (this._screenshotPreviewUrl) {
       try {
         URL.revokeObjectURL(this._screenshotPreviewUrl);
@@ -2389,6 +2854,7 @@ class FeedbackWidget extends HTMLElement {
       this._screenshotPreviewUrl = null;
     }
     this._screenshot = null;
+    this._screenshotCanvas = null;
     const preview = this.shadowRoot && this.shadowRoot.querySelector("#snapshotPreview");
     const thumb = this.shadowRoot && this.shadowRoot.querySelector("#snapshotThumb");
     const meta = this.shadowRoot && this.shadowRoot.querySelector("#snapshotMeta");
@@ -2444,15 +2910,316 @@ class FeedbackWidget extends HTMLElement {
     });
   }
 
+  async _encodeCanvasToSnapshot(sourceCanvas) {
+    const srcW = Math.max(1, Math.round(sourceCanvas.width || 1));
+    const srcH = Math.max(1, Math.round(sourceCanvas.height || 1));
+    const scale = Math.min(1, MAX_SNAPSHOT_EDGE / Math.max(srcW, srcH));
+    const targetW = Math.max(1, Math.round(srcW * scale));
+    const targetH = Math.max(1, Math.round(srcH * scale));
+    let workCanvas = sourceCanvas;
+    if (targetW !== srcW || targetH !== srcH) {
+      workCanvas = document.createElement("canvas");
+      workCanvas.width = targetW;
+      workCanvas.height = targetH;
+      const wctx = workCanvas.getContext("2d");
+      if (!wctx) {
+        this._setSnapshotStatus("Could not initialize snapshot canvas.");
+        return false;
+      }
+      wctx.drawImage(sourceCanvas, 0, 0, targetW, targetH);
+    }
+
+    let blob = null;
+    let mimeType = "image/webp";
+    for (const quality of SNAPSHOT_QUALITIES) {
+      blob = await this._canvasToBlob(workCanvas, "image/webp", quality);
+      if (!blob || blob.type !== "image/webp") {
+        mimeType = "image/jpeg";
+        blob = await this._canvasToBlob(workCanvas, "image/jpeg", quality);
+      } else {
+        mimeType = "image/webp";
+      }
+      if (blob && blob.size <= MAX_SNAPSHOT_BYTES) break;
+    }
+
+    if (!blob || blob.size === 0) {
+      this._setSnapshotStatus("Could not capture canvas snapshot.");
+      return false;
+    }
+    if (blob.size > MAX_SNAPSHOT_BYTES) {
+      this._setSnapshotStatus("Snapshot exceeds the 500 KB limit and was not attached.");
+      return false;
+    }
+
+    const dataBase64 = await this._blobToBase64(blob);
+    this._clearScreenshot();
+    this._screenshot = {
+      mimeType,
+      sizeBytes: blob.size,
+      dataBase64,
+    };
+    this._screenshotCanvas = workCanvas;
+    this._screenshotPreviewUrl =
+      typeof URL !== "undefined" && typeof URL.createObjectURL === "function"
+        ? URL.createObjectURL(blob)
+        : `data:${mimeType};base64,${dataBase64}`;
+
+    const preview = this.shadowRoot.querySelector("#snapshotPreview");
+    const thumb = this.shadowRoot.querySelector("#snapshotThumb");
+    const meta = this.shadowRoot.querySelector("#snapshotMeta");
+    if (thumb) thumb.src = this._screenshotPreviewUrl;
+    if (meta) {
+      const kb = Math.max(1, Math.round(blob.size / 1024));
+      meta.textContent = `${targetW}x${targetH} · ${kb} KB`;
+    }
+    if (preview) preview.classList.add("visible");
+    return true;
+  }
+
+  _drawRoundedRect(ctx, x, y, w, h, r) {
+    const rad = Math.min(r, w / 2, h / 2);
+    if (typeof ctx.beginPath !== "function") return;
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.lineTo(x + w - rad, y);
+    if (typeof ctx.quadraticCurveTo === "function") {
+      ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+      ctx.lineTo(x + w, y + h - rad);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+      ctx.lineTo(x + rad, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+      ctx.lineTo(x, y + rad);
+      ctx.quadraticCurveTo(x, y, x + rad, y);
+    } else {
+      ctx.rect(x, y, w, h);
+    }
+    ctx.closePath();
+  }
+
+  _drawPanelFallbackToCanvas(ctx, panel, scale, offsetX, offsetY) {
+    const pRect = panel && typeof panel.getBoundingClientRect === "function"
+      ? panel.getBoundingClientRect()
+      : { left: 16, top: 16, width: 340, height: 420 };
+    const px = (pRect.left - offsetX) * scale;
+    const py = (pRect.top - offsetY) * scale;
+    const pw = Math.max(120, (pRect.width || 340) * scale);
+    const ph = Math.max(160, (pRect.height || 420) * scale);
+
+    ctx.save && ctx.save();
+    this._drawRoundedRect(ctx, px, py, pw, ph, 14 * scale);
+    ctx.fillStyle = "rgba(15, 23, 42, 0.96)";
+    ctx.fill && ctx.fill();
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+    ctx.lineWidth = Math.max(1, scale);
+    ctx.stroke && ctx.stroke();
+
+    const pad = 14 * scale;
+    let cursorY = py + pad + 16 * scale;
+    const fontPx = (n) => `${Math.max(9, Math.round(n * scale))}px system-ui, sans-serif`;
+
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = `700 ${fontPx(15)}`;
+    ctx.fillText && ctx.fillText("Send Feedback", px + pad, cursorY);
+    cursorY += 24 * scale;
+
+    const categoryEl = this.shadowRoot && this.shadowRoot.querySelector("#category");
+    const catValue = categoryEl ? String(categoryEl.value || "") : "form-feedback";
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = `600 ${fontPx(12)}`;
+    ctx.fillText && ctx.fillText(`Category: ${catValue}`, px + pad, cursorY);
+    cursorY += 22 * scale;
+
+    const textareaEl = this.shadowRoot && this.shadowRoot.querySelector("#rawText");
+    const detailsText = textareaEl ? String(textareaEl.value || "").slice(0, 140) : "";
+    const boxH = Math.max(54 * scale, ph - 190 * scale);
+    this._drawRoundedRect(ctx, px + pad, cursorY, pw - pad * 2, boxH, 8 * scale);
+    ctx.fillStyle = "rgba(30, 41, 59, 0.95)";
+    ctx.fill && ctx.fill();
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
+    ctx.stroke && ctx.stroke();
+
+    ctx.fillStyle = detailsText ? "#f8fafc" : "#64748b";
+    ctx.font = fontPx(12);
+    const previewLine = detailsText || "Describe what happened or what could be better...";
+    const chunkSize = Math.max(20, Math.floor((pw - pad * 3) / Math.max(6, 6.8 * scale)));
+    let lineY = cursorY + 18 * scale;
+    for (let i = 0; i < previewLine.length && lineY < cursorY + boxH - 8 * scale; i += chunkSize) {
+      ctx.fillText && ctx.fillText(previewLine.slice(i, i + chunkSize), px + pad + 8 * scale, lineY);
+      lineY += 16 * scale;
+    }
+    cursorY += boxH + 14 * scale;
+
+    const authorEl = this.shadowRoot && this.shadowRoot.querySelector("#authorHint");
+    const authorVal = authorEl && authorEl.value ? String(authorEl.value) : "(optional)";
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = fontPx(11);
+    ctx.fillText && ctx.fillText(`Name: ${authorVal}`, px + pad, cursorY);
+    cursorY += 18 * scale;
+
+    const btnY = Math.min(py + ph - 48 * scale, cursorY + 8 * scale);
+    this._drawRoundedRect(ctx, px + pad, btnY, pw - pad * 2, 34 * scale, 8 * scale);
+    ctx.fillStyle = "#38bdf8";
+    ctx.fill && ctx.fill();
+    ctx.fillStyle = "#0f172a";
+    ctx.font = `700 ${fontPx(13)}`;
+    ctx.fillText && ctx.fillText("Submit Feedback", px + pad + 12 * scale, btnY + 21 * scale);
+    ctx.restore && ctx.restore();
+  }
+
+  async _renderPanelSvgToCanvas(ctx, panel, scale, offsetX, offsetY) {
+    if (!panel || typeof panel.cloneNode !== "function" || typeof Image !== "function") {
+      return false;
+    }
+    const pRect = panel.getBoundingClientRect();
+    const w = Math.max(1, Math.round(pRect.width || 340));
+    const h = Math.max(1, Math.round(pRect.height || 420));
+    const styleEl = this.shadowRoot && this.shadowRoot.querySelector("style");
+    const clone = panel.cloneNode(true);
+
+    // Sync live form control values into cloned DOM attributes/text.
+    const liveInputs = panel.querySelectorAll ? panel.querySelectorAll("input, textarea, select") : [];
+    const cloneInputs = clone.querySelectorAll ? clone.querySelectorAll("input, textarea, select") : [];
+    for (let i = 0; i < Math.min(liveInputs.length, cloneInputs.length); i += 1) {
+      const live = liveInputs[i];
+      const dup = cloneInputs[i];
+      if (live.tagName === "TEXTAREA") {
+        dup.textContent = live.value || "";
+      } else if (live.tagName === "SELECT") {
+        const opts = dup.querySelectorAll("option");
+        for (const opt of opts) {
+          if (opt.value === live.value) opt.setAttribute("selected", "selected");
+          else opt.removeAttribute("selected");
+        }
+      } else if (live.type === "checkbox") {
+        if (live.checked) dup.setAttribute("checked", "checked");
+        else dup.removeAttribute("checked");
+      } else {
+        dup.setAttribute("value", live.value || "");
+      }
+    }
+    const cloneImgs = clone.querySelectorAll ? clone.querySelectorAll("img") : [];
+    for (const img of cloneImgs) {
+      const src = img.getAttribute("src") || "";
+      if (src.startsWith("blob:")) img.removeAttribute("src");
+    }
+
+    const cssText = styleEl ? styleEl.textContent || "" : "";
+    const wrappedHtml = `<div xmlns="http://www.w3.org/1999/xhtml" style="width:${w}px;height:${h}px;position:relative;margin:0;padding:0;"><style>${cssText}</style>${clone.outerHTML}</div>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${`<foreignObject width="100%" height="100%">${wrappedHtml}</foreignObject>`}</svg>`;
+    const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+
+    const loaded = await new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = dataUrl;
+    });
+    if (!loaded) return false;
+    ctx.drawImage(
+      loaded,
+      (pRect.left - offsetX) * scale,
+      (pRect.top - offsetY) * scale,
+      w * scale,
+      h * scale
+    );
+    // Probe whether canvas became tainted by SVG foreignObject.
+    ctx.getImageData(0, 0, 1, 1);
+    return true;
+  }
+
+  async _captureFormSnapshot() {
+    const panel = this.shadowRoot && this.shadowRoot.querySelector(".panel");
+    const hostCanvas = this._findPrimaryCanvas();
+    const vw = Math.max(320, Math.round(Number(window.innerWidth) || 390));
+    const vh = Math.max(320, Math.round(Number(window.innerHeight) || 844));
+    const pRect = panel && typeof panel.getBoundingClientRect === "function"
+      ? panel.getBoundingClientRect()
+      : { left: 16, top: 16, width: 340, height: 420 };
+
+    let offsetX = 0;
+    let offsetY = 0;
+    let sceneW = vw;
+    let sceneH = vh;
+    if (!hostCanvas) {
+      offsetX = Math.max(0, Math.round(pRect.left - 16));
+      offsetY = Math.max(0, Math.round(pRect.top - 16));
+      sceneW = Math.max(120, Math.round((pRect.width || 340) + 32));
+      sceneH = Math.max(160, Math.round((pRect.height || 420) + 32));
+    }
+    const scale = Math.min(1, MAX_SNAPSHOT_EDGE / Math.max(sceneW, sceneH));
+    const targetW = Math.max(1, Math.round(sceneW * scale));
+    const targetH = Math.max(1, Math.round(sceneH * scale));
+
+    const drawBackground = (canvasCtx) => {
+      canvasCtx.fillStyle = "#0b1120";
+      canvasCtx.fillRect(0, 0, targetW, targetH);
+      if (hostCanvas && hostCanvas.width > 0 && hostCanvas.height > 0) {
+        const cRect = typeof hostCanvas.getBoundingClientRect === "function"
+          ? hostCanvas.getBoundingClientRect()
+          : { left: 0, top: 0, width: vw, height: vh };
+        const dx = ((cRect.left || 0) - offsetX) * scale;
+        const dy = ((cRect.top || 0) - offsetY) * scale;
+        const dw = Math.max(1, (cRect.width || vw) * scale);
+        const dh = Math.max(1, (cRect.height || vh) * scale);
+        canvasCtx.drawImage(hostCanvas, dx, dy, dw, dh);
+      }
+    };
+
+    const makeCanvas = () => {
+      const c = document.createElement("canvas");
+      c.width = targetW;
+      c.height = targetH;
+      return c;
+    };
+
+    let offscreen = makeCanvas();
+    let ctx = offscreen.getContext("2d");
+    if (!ctx) {
+      this._setSnapshotStatus("Could not initialize snapshot canvas.");
+      return;
+    }
+
+    let panelDrawn = false;
+    try {
+      drawBackground(ctx);
+      panelDrawn = await this._renderPanelSvgToCanvas(ctx, panel, scale, offsetX, offsetY);
+    } catch {
+      panelDrawn = false;
+    }
+
+    if (!panelDrawn) {
+      offscreen = makeCanvas();
+      ctx = offscreen.getContext("2d");
+      if (!ctx) {
+        this._setSnapshotStatus("Could not initialize snapshot canvas.");
+        return;
+      }
+      drawBackground(ctx);
+      this._drawPanelFallbackToCanvas(ctx, panel, scale, offsetX, offsetY);
+    }
+
+    await this._encodeCanvasToSnapshot(offscreen);
+  }
+
   async _captureCanvasSnapshot() {
     if (!this._allowsScreenshots()) return;
+    this._setSnapshotStatus("");
+    if (this._isWidgetFeedbackSelected()) {
+      try {
+        await this._captureFormSnapshot();
+      } catch {
+        this._clearScreenshot();
+        this._setSnapshotStatus("Unable to capture form UI snapshot.");
+      }
+      return;
+    }
+
     const source = this._findPrimaryCanvas();
     if (!source || !source.width || !source.height) {
       this._setSnapshotStatus("No active canvas found to capture.");
       return;
     }
 
-    this._setSnapshotStatus("");
     try {
       const scale = Math.min(1, MAX_SNAPSHOT_EDGE / Math.max(source.width, source.height));
       const targetW = Math.max(1, Math.round(source.width * scale));
@@ -2475,52 +3242,361 @@ class FeedbackWidget extends HTMLElement {
         return;
       }
 
-      let blob = null;
-      let mimeType = "image/webp";
-      for (const quality of SNAPSHOT_QUALITIES) {
-        blob = await this._canvasToBlob(offscreen, "image/webp", quality);
-        if (!blob || blob.type !== "image/webp") {
-          mimeType = "image/jpeg";
-          blob = await this._canvasToBlob(offscreen, "image/jpeg", quality);
-        } else {
-          mimeType = "image/webp";
-        }
-        if (blob && blob.size <= MAX_SNAPSHOT_BYTES) break;
-      }
-
-      if (!blob || blob.size === 0) {
-        this._setSnapshotStatus("Could not capture canvas snapshot.");
-        return;
-      }
-      if (blob.size > MAX_SNAPSHOT_BYTES) {
-        this._setSnapshotStatus("Snapshot exceeds the 500 KB limit and was not attached.");
-        return;
-      }
-
-      const dataBase64 = await this._blobToBase64(blob);
-      this._clearScreenshot();
-      this._screenshot = {
-        mimeType,
-        sizeBytes: blob.size,
-        dataBase64,
-      };
-      this._screenshotPreviewUrl = URL.createObjectURL(blob);
-
-      const preview = this.shadowRoot.querySelector("#snapshotPreview");
-      const thumb = this.shadowRoot.querySelector("#snapshotThumb");
-      const meta = this.shadowRoot.querySelector("#snapshotMeta");
-      if (thumb) thumb.src = this._screenshotPreviewUrl;
-      if (meta) {
-        const kb = Math.max(1, Math.round(blob.size / 1024));
-        meta.textContent = `${targetW}x${targetH} · ${kb} KB`;
-      }
-      if (preview) preview.classList.add("visible");
+      await this._encodeCanvasToSnapshot(offscreen);
     } catch {
       this._clearScreenshot();
       this._setSnapshotStatus(
         "Unable to capture canvas snapshot (it may contain cross-origin content)."
       );
     }
+  }
+
+  _cloneCanvas(source) {
+    const copy = document.createElement("canvas");
+    copy.width = Math.max(1, Math.round(source.width || 1));
+    copy.height = Math.max(1, Math.round(source.height || 1));
+    const ctx = copy.getContext("2d");
+    if (ctx && typeof ctx.drawImage === "function") {
+      ctx.drawImage(source, 0, 0, copy.width, copy.height);
+    }
+    return copy;
+  }
+
+  _setAnnotatorTool(tool) {
+    const next = tool === "box" || tool === "crop" ? tool : "highlight";
+    this._annotatorTool = next;
+    this._annotatorCropRect = null;
+    this._annotatorDrag = null;
+    const toolBtns = this.shadowRoot && this.shadowRoot.querySelectorAll
+      ? this.shadowRoot.querySelectorAll("[data-tool]")
+      : [];
+    for (const btn of toolBtns) {
+      btn.classList.toggle("active", btn.getAttribute("data-tool") === next);
+    }
+    const hint = this.shadowRoot && this.shadowRoot.querySelector("#annotatorHint");
+    if (hint) {
+      hint.textContent =
+        next === "crop"
+          ? "Drag to select crop area, then tap Apply Crop or Done."
+          : next === "box"
+            ? "Drag to draw a callout box around the issue."
+            : "Drag to highlight the problem area.";
+    }
+    this._updateAnnotatorControls();
+    this._redrawAnnotatorCanvas();
+  }
+
+  _updateAnnotatorControls() {
+    const undoBtn = this.shadowRoot && this.shadowRoot.querySelector("#annotatorUndo");
+    const cropBtn = this.shadowRoot && this.shadowRoot.querySelector("#annotatorApplyCrop");
+    if (undoBtn) {
+      undoBtn.disabled = this._annotatorUndoStack.length === 0;
+    }
+    if (cropBtn) {
+      cropBtn.disabled = !this._annotatorCropRect;
+    }
+  }
+
+  _pushAnnotatorUndo() {
+    if (!this._annotatorWorkCanvas) return;
+    this._annotatorUndoStack.push(this._cloneCanvas(this._annotatorWorkCanvas));
+    if (this._annotatorUndoStack.length > 15) {
+      this._annotatorUndoStack.shift();
+    }
+    this._updateAnnotatorControls();
+  }
+
+  _undoAnnotation() {
+    const prev = this._annotatorUndoStack.pop();
+    if (!prev) return;
+    this._annotatorWorkCanvas = prev;
+    this._annotatorCropRect = null;
+    this._updateAnnotatorControls();
+    this._redrawAnnotatorCanvas();
+  }
+
+  _resetAnnotation() {
+    if (!this._annotatorOriginalCanvas) return;
+    this._annotatorWorkCanvas = this._cloneCanvas(this._annotatorOriginalCanvas);
+    this._annotatorUndoStack = [];
+    this._annotatorCropRect = null;
+    this._annotatorDrag = null;
+    this._updateAnnotatorControls();
+    this._redrawAnnotatorCanvas();
+  }
+
+  _commitCropSelection() {
+    if (!this._annotatorWorkCanvas || !this._annotatorCropRect) return false;
+    const rect = this._annotatorCropRect;
+    this._pushAnnotatorUndo();
+    const cropped = document.createElement("canvas");
+    cropped.width = rect.width;
+    cropped.height = rect.height;
+    const ctx = cropped.getContext("2d");
+    if (ctx && typeof ctx.drawImage === "function") {
+      ctx.drawImage(
+        this._annotatorWorkCanvas,
+        rect.x,
+        rect.y,
+        rect.width,
+        rect.height,
+        0,
+        0,
+        rect.width,
+        rect.height
+      );
+    }
+    this._annotatorWorkCanvas = cropped;
+    this._annotatorCropRect = null;
+    this._updateAnnotatorControls();
+    this._redrawAnnotatorCanvas();
+    return true;
+  }
+
+  async _openAnnotator() {
+    let source = this._screenshotCanvas;
+    if (!source && this._screenshotPreviewUrl && typeof Image === "function") {
+      const img = await new Promise((resolve) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => resolve(null);
+        el.src = this._screenshotPreviewUrl;
+      });
+      if (img) {
+        source = document.createElement("canvas");
+        source.width = Math.max(1, img.naturalWidth || img.width || 320);
+        source.height = Math.max(1, img.naturalHeight || img.height || 240);
+        const sctx = source.getContext("2d");
+        if (sctx) sctx.drawImage(img, 0, 0, source.width, source.height);
+      }
+    }
+    if (!source) {
+      this._setSnapshotStatus("Capture a snapshot first to annotate it.");
+      return;
+    }
+    this._annotatorOriginalCanvas = this._cloneCanvas(source);
+    this._annotatorWorkCanvas = this._cloneCanvas(source);
+    this._annotatorUndoStack = [];
+    this._annotatorCropRect = null;
+    this._annotatorDrag = null;
+    this._annotatorOpen = true;
+    this._setAnnotatorTool("highlight");
+    const modal = this.shadowRoot && this.shadowRoot.querySelector("#annotatorModal");
+    if (modal) modal.classList.add("open");
+    this._updateAnnotatorControls();
+    this._redrawAnnotatorCanvas();
+  }
+
+  _closeAnnotator() {
+    this._annotatorOpen = false;
+    this._annotatorOriginalCanvas = null;
+    this._annotatorWorkCanvas = null;
+    this._annotatorUndoStack = [];
+    this._annotatorCropRect = null;
+    this._annotatorDrag = null;
+    const modal = this.shadowRoot && this.shadowRoot.querySelector("#annotatorModal");
+    if (modal) modal.classList.remove("open");
+  }
+
+  _getAnnotatorPoint(event) {
+    const canvas = this.shadowRoot && this.shadowRoot.querySelector("#annotatorCanvas");
+    if (!canvas || !this._annotatorWorkCanvas) return { x: 0, y: 0 };
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = rect.width > 0 ? this._annotatorWorkCanvas.width / rect.width : 1;
+    const scaleY = rect.height > 0 ? this._annotatorWorkCanvas.height / rect.height : 1;
+    return {
+      x: Math.max(0, Math.min(this._annotatorWorkCanvas.width, (event.clientX - rect.left) * scaleX)),
+      y: Math.max(0, Math.min(this._annotatorWorkCanvas.height, (event.clientY - rect.top) * scaleY)),
+    };
+  }
+
+  _redrawAnnotatorCanvas(previewBox = null) {
+    const canvas = this.shadowRoot && this.shadowRoot.querySelector("#annotatorCanvas");
+    const work = this._annotatorWorkCanvas;
+    if (!canvas || !work) return;
+    canvas.width = work.width;
+    canvas.height = work.height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.clearRect && ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage && ctx.drawImage(work, 0, 0);
+
+    if (previewBox) {
+      ctx.save && ctx.save();
+      ctx.fillStyle = "rgba(244, 63, 94, 0.14)";
+      ctx.strokeStyle = "#f43f5e";
+      ctx.lineWidth = Math.max(3, Math.round(Math.max(work.width, work.height) * 0.006));
+      ctx.fillRect && ctx.fillRect(previewBox.x, previewBox.y, previewBox.width, previewBox.height);
+      ctx.strokeRect && ctx.strokeRect(previewBox.x, previewBox.y, previewBox.width, previewBox.height);
+      ctx.restore && ctx.restore();
+    }
+
+    if (this._annotatorCropRect) {
+      const r = this._annotatorCropRect;
+      ctx.save && ctx.save();
+      ctx.fillStyle = "rgba(2, 6, 23, 0.52)";
+      ctx.fillRect && ctx.fillRect(0, 0, work.width, r.y);
+      ctx.fillRect && ctx.fillRect(0, r.y + r.height, work.width, work.height - (r.y + r.height));
+      ctx.fillRect && ctx.fillRect(0, r.y, r.x, r.height);
+      ctx.fillRect && ctx.fillRect(r.x + r.width, r.y, work.width - (r.x + r.width), r.height);
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = Math.max(2, Math.round(Math.max(work.width, work.height) * 0.004));
+      ctx.setLineDash && ctx.setLineDash([8, 6]);
+      ctx.strokeRect && ctx.strokeRect(r.x, r.y, r.width, r.height);
+      ctx.restore && ctx.restore();
+    }
+  }
+
+  _onAnnotatorPointerDown(event) {
+    if (!this._annotatorOpen || !this._annotatorWorkCanvas) return;
+    if (event.button !== undefined && event.button !== 0 && event.pointerType === "mouse") return;
+    const pt = this._getAnnotatorPoint(event);
+    const canvas = this.shadowRoot && this.shadowRoot.querySelector("#annotatorCanvas");
+    try {
+      canvas && canvas.setPointerCapture && canvas.setPointerCapture(event.pointerId);
+    } catch {
+      // Ignore synthetic events without pointer capture.
+    }
+    this._annotatorDrag = {
+      pointerId: event.pointerId,
+      startX: pt.x,
+      startY: pt.y,
+      lastX: pt.x,
+      lastY: pt.y,
+    };
+    if (this._annotatorTool === "highlight") {
+      this._pushAnnotatorUndo();
+      const ctx = this._annotatorWorkCanvas.getContext("2d");
+      if (ctx && typeof ctx.beginPath === "function") {
+        ctx.save && ctx.save();
+        ctx.strokeStyle = "rgba(250, 204, 21, 0.45)";
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.lineWidth = Math.max(
+          10,
+          Math.round(Math.max(this._annotatorWorkCanvas.width, this._annotatorWorkCanvas.height) * 0.022)
+        );
+        ctx.beginPath();
+        ctx.moveTo(pt.x, pt.y);
+        ctx.lineTo(pt.x + 0.1, pt.y + 0.1);
+        ctx.stroke && ctx.stroke();
+        ctx.restore && ctx.restore();
+      }
+      this._redrawAnnotatorCanvas();
+    }
+  }
+
+  _onAnnotatorPointerMove(event) {
+    if (!this._annotatorDrag || event.pointerId !== this._annotatorDrag.pointerId || !this._annotatorWorkCanvas) {
+      return;
+    }
+    const pt = this._getAnnotatorPoint(event);
+    if (this._annotatorTool === "highlight") {
+      const ctx = this._annotatorWorkCanvas.getContext("2d");
+      if (ctx && typeof ctx.beginPath === "function") {
+        ctx.save && ctx.save();
+        ctx.strokeStyle = "rgba(250, 204, 21, 0.45)";
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.lineWidth = Math.max(
+          10,
+          Math.round(Math.max(this._annotatorWorkCanvas.width, this._annotatorWorkCanvas.height) * 0.022)
+        );
+        ctx.beginPath();
+        ctx.moveTo(this._annotatorDrag.lastX, this._annotatorDrag.lastY);
+        ctx.lineTo(pt.x, pt.y);
+        ctx.stroke && ctx.stroke();
+        ctx.restore && ctx.restore();
+      }
+      this._annotatorDrag.lastX = pt.x;
+      this._annotatorDrag.lastY = pt.y;
+      this._redrawAnnotatorCanvas();
+    } else if (this._annotatorTool === "box") {
+      const box = normalizeCropRect(
+        this._annotatorDrag.startX,
+        this._annotatorDrag.startY,
+        pt.x,
+        pt.y,
+        this._annotatorWorkCanvas.width,
+        this._annotatorWorkCanvas.height,
+        4
+      );
+      this._redrawAnnotatorCanvas(box);
+    } else if (this._annotatorTool === "crop") {
+      this._annotatorCropRect = normalizeCropRect(
+        this._annotatorDrag.startX,
+        this._annotatorDrag.startY,
+        pt.x,
+        pt.y,
+        this._annotatorWorkCanvas.width,
+        this._annotatorWorkCanvas.height,
+        16
+      );
+      this._updateAnnotatorControls();
+      this._redrawAnnotatorCanvas();
+    }
+  }
+
+  _onAnnotatorPointerUp(event) {
+    if (!this._annotatorDrag || event.pointerId !== this._annotatorDrag.pointerId || !this._annotatorWorkCanvas) {
+      return;
+    }
+    const drag = this._annotatorDrag;
+    this._annotatorDrag = null;
+    const pt = this._getAnnotatorPoint(event);
+    if (this._annotatorTool === "box") {
+      const box = normalizeCropRect(
+        drag.startX,
+        drag.startY,
+        pt.x,
+        pt.y,
+        this._annotatorWorkCanvas.width,
+        this._annotatorWorkCanvas.height,
+        8
+      );
+      if (box) {
+        this._pushAnnotatorUndo();
+        const ctx = this._annotatorWorkCanvas.getContext("2d");
+        if (ctx) {
+          ctx.save && ctx.save();
+          ctx.fillStyle = "rgba(244, 63, 94, 0.14)";
+          ctx.strokeStyle = "#f43f5e";
+          ctx.lineWidth = Math.max(
+            3,
+            Math.round(Math.max(this._annotatorWorkCanvas.width, this._annotatorWorkCanvas.height) * 0.006)
+          );
+          ctx.fillRect && ctx.fillRect(box.x, box.y, box.width, box.height);
+          ctx.strokeRect && ctx.strokeRect(box.x, box.y, box.width, box.height);
+          ctx.restore && ctx.restore();
+        }
+      }
+      this._redrawAnnotatorCanvas();
+    } else if (this._annotatorTool === "crop") {
+      this._annotatorCropRect = normalizeCropRect(
+        drag.startX,
+        drag.startY,
+        pt.x,
+        pt.y,
+        this._annotatorWorkCanvas.width,
+        this._annotatorWorkCanvas.height,
+        16
+      );
+      this._updateAnnotatorControls();
+      this._redrawAnnotatorCanvas();
+    }
+  }
+
+  async _applyAnnotation() {
+    if (!this._annotatorWorkCanvas) {
+      this._closeAnnotator();
+      return;
+    }
+    if (this._annotatorCropRect) {
+      this._commitCropSelection();
+    }
+    const finalCanvas = this._cloneCanvas(this._annotatorWorkCanvas);
+    this._closeAnnotator();
+    await this._encodeCanvasToSnapshot(finalCanvas);
   }
 
   _showToast(message) {
@@ -2668,7 +3744,13 @@ class FeedbackWidget extends HTMLElement {
         disputed: false,
         seenNotification: true,
       });
+      const rememberEl = this.shadowRoot.querySelector("#rememberName");
+      const shouldRemember = Boolean(rememberEl ? rememberEl.checked : this._rememberName);
+      this._saveRememberedName(shouldRemember, authorHint);
       this.shadowRoot.querySelector("form").reset();
+      if (shouldRemember) {
+        this._applyRememberedName();
+      }
       this._clearScreenshot();
       this.shadowRoot.querySelector("#charCount").textContent = `0 / ${MAX_RAW_TEXT}`;
       this._showConfirmation(refId);
