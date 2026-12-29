@@ -415,8 +415,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "a4084a907369c09ce855c66047b9f16e9be28e7b",
-      "last_synced_at": "2026-12-28T05:08:57.887Z"
+      "last_release_sha": "c0faa0f102511b5644b78cc23d429b38567704ee",
+      "last_synced_at": "2026-12-29T02:54:50.497Z"
     },
     {
       "slug": "prism-cascade",
