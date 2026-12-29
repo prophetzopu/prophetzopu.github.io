@@ -1,7 +1,7 @@
 ---
 title: Sports Fluency — Build & Deploy
 date: 2026-12-19
-updated: 2026-12-28
+updated: 2026-12-29
 summary: I built a single-page trivia application focused on sports terminology, concepts, and general sports IQ.
 tags:
   - site
@@ -21,6 +21,17 @@ I built Sports Fluency (originally imported as Sideline IQ) as a self-contained 
 
 <details class="changelog">
 <summary>Changelog</summary>
+
+<!-- release-note:site-latest@fe2efb4 -->
+### site-latest (fe2efb4, 2026-12-29)
+- fe2efb4 chore: commit pending local build and workspace updates
+- 2c7db94 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- 9a48936 feat: wire cross-project feedback widget and live debug telemetry (sports-fluency)
+- fd0877f Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- 7a60a9b feat(ios): add bespoke app icon (public/icon.svg)
+- 40325fa chore: add .antigravityignore
+- 51c8d61 chore: strip UTF-8 BOM and normalize LF in .gitignore and README
+
 
 <!-- release-note:site-latest@2c7db94 -->
 ### site-latest (2c7db94, 2026-12-28)
