@@ -25,6 +25,14 @@ I built Improv, a prototype designed to handle cross-project feedback and provid
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@40175e7 -->
+### site-latest (40175e7, 2026-12-29)
+- 40175e7 ci: add dispatch-feedback-status workflow
+- be720ac chore: commit pending local build and workspace updates
+- a50ebd0 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- ca1745d feat: wire cross-project feedback widget and live debug telemetry (improv)
+
+
 <!-- release-note:site-latest@be720ac -->
 ### site-latest (be720ac, 2026-12-29)
 - be720ac chore: commit pending local build and workspace updates
