@@ -33,6 +33,16 @@ I chose specific technologies to handle the 3D rendering and physics simulation:
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@681d7a6 -->
+### site-latest (681d7a6, 2026-12-29)
+- 681d7a6 ci: harden dispatch-feedback-status workflow (F-07)
+- bdac433 chore: untrack dist build outputs and add pull_request CI
+- 25584d0 ci: add dispatch-feedback-status workflow
+- bb33bae chore: commit pending local build and workspace updates
+- 79f9e5e fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- e71e61b feat: wire cross-project feedback widget and live debug telemetry (wowscape)
+
+
 <!-- release-note:site-latest@bdac433 -->
 ### site-latest (bdac433, 2026-12-29)
 - bdac433 chore: untrack dist build outputs and add pull_request CI
