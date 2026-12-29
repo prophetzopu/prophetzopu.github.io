@@ -272,8 +272,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "26fff666cd4f83f9b1faeb7940ae763a12e7a680",
-      "last_synced_at": "2026-12-29T02:42:50.256Z"
+      "last_release_sha": "f92ef3377315a7520fdda9c8813f163e88c666fa",
+      "last_synced_at": "2026-12-29T13:39:40.993Z"
     },
     {
       "slug": "heartrate-calculator",
