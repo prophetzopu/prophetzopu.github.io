@@ -285,8 +285,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "81a7128fd003e0dc8c36c3c5024e86821ba6e07b",
-      "last_synced_at": "2026-12-29T13:40:12.858Z"
+      "last_release_sha": "30e1d0c44034dbd731254c4a6f96523a0d01c46a",
+      "last_synced_at": "2026-12-29T16:01:38.855Z"
     },
     {
       "slug": "morphoria",

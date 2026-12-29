@@ -21,6 +21,18 @@ Here is what went into the initial build:
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@30e1d0c -->
+### site-latest (30e1d0c, 2026-12-29)
+- 30e1d0c ci: add pull_request build check workflow
+- 81a7128 ci: add dispatch-feedback-status workflow
+- f609557 fix(mobile-ui): remediate mobile-ergonomic-ui audit violations
+- a3eb421 feat: wire cross-project feedback widget and live debug telemetry (heartrate-calculator)
+- 7719d78 Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+- 36e9582 feat(ios): add bespoke app icon (public/icon.svg)
+- 711d455 chore: add .antigravityignore
+- f48643a chore: normalize LF line endings
+
+
 <!-- release-note:site-latest@81a7128 -->
 ### site-latest (81a7128, 2026-12-29)
 - 81a7128 ci: add dispatch-feedback-status workflow
