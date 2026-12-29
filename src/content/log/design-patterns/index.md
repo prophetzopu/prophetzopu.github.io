@@ -30,6 +30,17 @@ I made several specific technical decisions to keep the prototype lightweight an
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@06181d7 -->
+### site-latest (06181d7, 2026-12-29)
+- 06181d7 feat(feedback): add App Check recaptcha-key to feedback-widget
+- 0047e1a ci: harden dispatch-feedback-status workflow (F-07)
+- a9024ba chore: untrack dist build outputs and add pull_request CI
+- ecde289 ci: add dispatch-feedback-status workflow
+- d38785a chore: commit pending local build and workspace updates
+- 047f1f7 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- 9fa3096 feat: wire cross-project feedback widget and live debug telemetry (design-patterns)
+
+
 <!-- release-note:site-latest@0047e1a -->
 ### site-latest (0047e1a, 2026-12-29)
 - 0047e1a ci: harden dispatch-feedback-status workflow (F-07)

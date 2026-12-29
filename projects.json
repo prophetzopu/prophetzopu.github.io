@@ -571,8 +571,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "0047e1a6a64c2af9d01f7d2772628803190e7c10",
-      "last_synced_at": "2026-12-29T22:46:18.363Z"
+      "last_release_sha": "06181d700130b106a48c527a5fcf5171f85552db",
+      "last_synced_at": "2026-12-29T23:37:14.728Z"
     },
     {
       "slug": "a-day-in-the-life",
