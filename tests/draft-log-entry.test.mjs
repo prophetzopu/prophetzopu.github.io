@@ -336,7 +336,6 @@ test('DEFAULT_MODEL_CHAIN cascades on PerDay 429 before raising DailyQuotaExhaus
     'gemma-4-31b-it',
     'gemini-3.1-flash-lite',
     'gemini-3.5-flash-lite',
-    'gemini-2.5-flash-lite',
   ]);
 });
 
