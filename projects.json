@@ -168,8 +168,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist/web",
       "last_release_tag": "site-latest",
-      "last_release_sha": "8e2fe88d76f1e6221b8e2628c57034ddd0f22910",
-      "last_synced_at": "2026-12-29T15:53:26.235Z"
+      "last_release_sha": "638fe602232e5ffa1ef13239e8bc3f0ee10aa1aa",
+      "last_synced_at": "2026-12-29T22:32:50.677Z"
     },
     {
       "slug": "battle-chess",
