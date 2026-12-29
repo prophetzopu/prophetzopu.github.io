@@ -90,8 +90,8 @@
       "build_command": "npm run build:original",
       "dist_dir": "dist-original",
       "last_release_tag": "site-latest",
-      "last_release_sha": "61f60b1f56e64db9af97e583ca92452d6abda623",
-      "last_synced_at": "2026-12-29T16:35:44.053Z"
+      "last_release_sha": "ccc90d7658732d5062c1dfb094aa75cd77014ab4",
+      "last_synced_at": "2026-12-29T22:29:06.941Z"
     },
     {
       "slug": "the-corn-bandit",
