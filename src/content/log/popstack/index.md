@@ -33,6 +33,17 @@ I chose specific technologies to keep the scope tight and focus on the core game
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@50de3ac -->
+### site-latest (50de3ac, 2026-12-29)
+- 50de3ac feat(feedback): add App Check recaptcha-key to feedback-widget
+- 3fd0b80 ci: harden dispatch-feedback-status workflow (F-07)
+- 81d8a06 chore: untrack dist build outputs and add pull_request CI
+- a5755b6 ci: add dispatch-feedback-status workflow
+- 11630c2 chore: commit pending local build and workspace updates
+- 97e4485 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- d05049d feat: wire cross-project feedback widget and live debug telemetry (popstack)
+
+
 <!-- release-note:site-latest@3fd0b80 -->
 ### site-latest (3fd0b80, 2026-12-29)
 - 3fd0b80 ci: harden dispatch-feedback-status workflow (F-07)
