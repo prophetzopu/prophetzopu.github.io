@@ -19,6 +19,18 @@ Sneak through corn mazes, hide in tall stalks, toss pop-kernel distractions, sli
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@dbd1b1c -->
+### site-latest (dbd1b1c, 2026-12-29)
+- dbd1b1c feat(feedback): add App Check recaptcha-key to feedback-widget
+- bec5484 ci: harden dispatch-feedback-status workflow (F-07)
+- 3d7aca3 chore: untrack generated dist-singlefile outputs
+- 36f7823 ci: add pull_request build check workflow
+- 4f97dca ci: add dispatch-feedback-status workflow
+- de27568 fix(mobile-ui): remove black-translucent and replace 100vh with 100dvh
+- 0b918b9 feat: wire feedback-widget and ASCII-safe build output
+- dd3e60f Audit and fix Mobile Thumb-Ergonomic UI Look-Dev Spec gaps
+
+
 <!-- release-note:site-latest@bec5484 -->
 ### site-latest (bec5484, 2026-12-29)
 - bec5484 ci: harden dispatch-feedback-status workflow (F-07)
