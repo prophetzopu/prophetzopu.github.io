@@ -116,8 +116,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "ceda9cd1adcf5775c6fb60cdfe8fe438da1648b4",
-      "last_synced_at": "2026-12-29T16:06:58.795Z"
+      "last_release_sha": "e403083ab90fd51a604ad951beb4dc5e243e0cd3",
+      "last_synced_at": "2026-12-29T22:35:45.654Z"
     },
     {
       "slug": "bizcorp",
