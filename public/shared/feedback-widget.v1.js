@@ -50,8 +50,6 @@ const SNAPSHOT_QUALITIES = [0.7, 0.5, 0.35];
 const DRAG_THRESHOLD_PX = 5;
 const VIEWPORT_MARGIN_PX = 8;
 const STORAGE_KEY_PREFIX = "feedback-widget:";
-const REMEMBER_NAME_KEY = "feedback-widget:remember-name";
-const SAVED_NAME_KEY = "feedback-widget:author-name";
 const HISTORY_KEY_PREFIX = "feedback_widget_history_v1:";
 const STATUS_POLL_KEY_PREFIX = "feedback_widget_status_poll_v1:";
 const DEFAULT_STATUS_URL_BASE = "https://prophetzopu.github.io/feedback-status/";
@@ -361,14 +359,14 @@ class FeedbackWidget extends HTMLElement {
     this._dragState = null;
     this._suppressNextFabClick = false;
     this._customPos = null;
-    this._rememberName = false;
-    this._savedAuthorName = "";
     this._activeTab = "new";
     this._expandedDisputeId = null;
     this._history = [];
     this._isRefreshingStatus = false;
     this._recognition = null;
     this._isListening = false;
+    this._voiceShouldContinue = false;
+    this._voiceRestartTimer = null;
     this._voiceBaseText = "";
     this._voiceFinalText = "";
     this._voiceInterimText = "";
@@ -410,7 +408,6 @@ class FeedbackWidget extends HTMLElement {
     this._loadPreferences();
     this._loadHistory();
     this._render();
-    this._applyRememberedName();
     this._applyHiddenState();
     this._applyCustomPosition();
     this._bindEvents();
@@ -684,41 +681,8 @@ class FeedbackWidget extends HTMLElement {
           this._customPos = { left: parsed.left, top: parsed.top };
         }
       }
-      this._rememberName = localStorage.getItem(REMEMBER_NAME_KEY) === "1";
-      this._savedAuthorName = this._rememberName
-        ? String(localStorage.getItem(SAVED_NAME_KEY) || "").slice(0, 32)
-        : "";
     } catch {
       // Ignore storage errors in restricted environments.
-    }
-  }
-
-  _saveRememberedName(remember, nameValue) {
-    this._rememberName = Boolean(remember);
-    const cleaned = String(nameValue ?? "").trim().slice(0, 32);
-    this._savedAuthorName = this._rememberName ? cleaned : "";
-    try {
-      if (this._rememberName) {
-        localStorage.setItem(REMEMBER_NAME_KEY, "1");
-        if (cleaned) localStorage.setItem(SAVED_NAME_KEY, cleaned);
-        else localStorage.removeItem(SAVED_NAME_KEY);
-      } else {
-        localStorage.removeItem(REMEMBER_NAME_KEY);
-        localStorage.removeItem(SAVED_NAME_KEY);
-      }
-    } catch {
-      // Ignore storage errors.
-    }
-  }
-
-  _applyRememberedName() {
-    const rememberEl = this.shadowRoot && this.shadowRoot.querySelector("#rememberName");
-    const authorEl = this.shadowRoot && this.shadowRoot.querySelector("#authorHint");
-    if (rememberEl) {
-      rememberEl.checked = Boolean(this._rememberName);
-    }
-    if (authorEl && this._rememberName && this._savedAuthorName) {
-      authorEl.value = this._savedAuthorName;
     }
   }
 
@@ -1189,32 +1153,6 @@ class FeedbackWidget extends HTMLElement {
           align-items: center;
           gap: 8px;
           margin-left: auto;
-        }
-        .name-label-row {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 8px;
-          margin: 10px 0 4px;
-        }
-        .name-label-row label {
-          margin: 0;
-        }
-        .remember-name-label {
-          display: inline-flex;
-          align-items: center;
-          gap: 5px;
-          font-size: 11px;
-          color: #94a3b8;
-          cursor: pointer;
-          user-select: none;
-          -webkit-user-select: none;
-        }
-        .remember-name-label input[type="checkbox"] {
-          width: auto;
-          padding: 0;
-          margin: 0;
-          accent-color: #38bdf8;
         }
         .snapshot-section {
           margin-top: 10px;
@@ -1836,15 +1774,6 @@ class FeedbackWidget extends HTMLElement {
             </div>
           </div>
 
-          <div class="name-label-row">
-            <label for="authorHint">Name (optional)</label>
-            <label class="remember-name-label" for="rememberName">
-              <input id="rememberName" type="checkbox" />
-              <span>Remember my name</span>
-            </label>
-          </div>
-          <input id="authorHint" name="authorHint" maxlength="32" placeholder="Optional" />
-
           <div class="snapshot-section" id="snapshotSection">
             <button class="snapshot-btn" id="snapshotBtn" type="button">Attach canvas snapshot</button>
             <div class="snapshot-status" id="snapshotStatus" role="status" aria-live="polite"></div>
@@ -1921,8 +1850,6 @@ class FeedbackWidget extends HTMLElement {
     const form = this.shadowRoot.querySelector("form");
     const textarea = this.shadowRoot.querySelector("#rawText");
     const categorySelect = this.shadowRoot.querySelector("#category");
-    const authorInput = this.shadowRoot.querySelector("#authorHint");
-    const rememberName = this.shadowRoot.querySelector("#rememberName");
     const charCount = this.shadowRoot.querySelector("#charCount");
 
     // Capture all user inputs inside the panel so they never leak to the host app/game.
@@ -2130,18 +2057,6 @@ class FeedbackWidget extends HTMLElement {
     });
     if (categorySelect) {
       categorySelect.addEventListener("change", () => this._updateSnapshotVisibility());
-    }
-    if (rememberName) {
-      rememberName.addEventListener("change", () => {
-        this._saveRememberedName(rememberName.checked, authorInput ? authorInput.value : "");
-      });
-    }
-    if (authorInput) {
-      authorInput.addEventListener("input", () => {
-        if (rememberName ? rememberName.checked : this._rememberName) {
-          this._saveRememberedName(true, authorInput.value);
-        }
-      });
     }
     const snapshotBtn = this.shadowRoot.querySelector("#snapshotBtn");
     const voiceBtn = this.shadowRoot.querySelector("#voiceBtn");
@@ -2520,7 +2435,7 @@ class FeedbackWidget extends HTMLElement {
         docRef = await firestore.addDoc(firestore.collection(db, "feedback_items"), payload);
       }
       try {
-        localStorage.removeItem(`fb_draft_${hostAppSlug || "default"}`);
+        localStorage.removeItem(`fb_draft_${appSlug || "default"}`);
       } catch {}
       const rawId = docRef && typeof docRef.id === "string" ? docRef.id.trim() : "";
       if (targetPart) {
@@ -2707,6 +2622,11 @@ class FeedbackWidget extends HTMLElement {
   }
 
   _stopVoiceInput() {
+    this._voiceShouldContinue = false;
+    if (this._voiceRestartTimer) {
+      clearTimeout(this._voiceRestartTimer);
+      this._voiceRestartTimer = null;
+    }
     if (this._recognition) {
       try {
         this._recognition.stop();
@@ -2732,6 +2652,7 @@ class FeedbackWidget extends HTMLElement {
     if (!textarea) return;
 
     this._setVoiceStatus("");
+    this._voiceShouldContinue = true;
     this._voiceBaseText = textarea.value;
     this._voiceFinalText = "";
     this._voiceInterimText = "";
@@ -2758,83 +2679,113 @@ class FeedbackWidget extends HTMLElement {
       }
     };
 
-    const recognition = new Ctor();
-    recognition.continuous = true;
-    recognition.interimResults = true;
-    recognition.maxAlternatives = 1;
-    recognition.lang = (typeof navigator !== "undefined" && navigator.language) || "en-US";
+    const startRecognition = () => {
+      const recognition = new Ctor();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 1;
+      recognition.lang = (typeof navigator !== "undefined" && navigator.language) || "en-US";
 
-    recognition.onresult = (event) => {
-      const results = event && event.results ? event.results : [];
-      const base = this._voiceBaseText;
-      const finals = [];
-      let interimRaw = "";
-      // Always iterate from 0 to avoid duplicated text on mobile browsers that reset resultIndex.
-      for (let i = 0; i < results.length; i += 1) {
-        const res = results[i];
-        const transcript = (res && res[0] && res[0].transcript) || "";
-        if (!transcript) continue;
-        if (res.isFinal) {
-          const prev = finals.length ? finals[finals.length - 1] : base;
-          const capStart = !prev || /[.!?\n]\s*$/.test(prev);
-          const formatted = formatDictatedSegment(transcript, {
-            capitalizeStart: capStart,
-            ensureTerminalPeriod: true,
-          });
-          if (formatted) finals.push(formatted);
+      recognition.onresult = (event) => {
+        this._setVoiceStatus("");
+        const results = event && event.results ? event.results : [];
+        const base = this._voiceBaseText;
+        const finals = [];
+        let interimRaw = "";
+        // Always iterate from 0 to avoid duplicated text on mobile browsers that reset resultIndex.
+        for (let i = 0; i < results.length; i += 1) {
+          const res = results[i];
+          const transcript = (res && res[0] && res[0].transcript) || "";
+          if (!transcript) continue;
+          if (res.isFinal) {
+            const prev = finals.length ? finals[finals.length - 1] : base;
+            const capStart = !prev || /[.!?\n]\s*$/.test(prev);
+            const formatted = formatDictatedSegment(transcript, {
+              capitalizeStart: capStart,
+              ensureTerminalPeriod: false,
+            });
+            if (formatted) finals.push(formatted);
+          } else {
+            interimRaw += interimRaw ? ` ${transcript.trim()}` : transcript;
+          }
+        }
+        this._voiceFinalText = finals.reduce((acc, part) => {
+          if (!acc) return part;
+          return /\n$/.test(acc) ? `${acc}${part}` : `${acc} ${part}`;
+        }, "");
+        this._voiceInterimText = interimRaw.trim();
+        updateDictatedValue(this._voiceFinalText, this._voiceInterimText);
+      };
+
+      recognition.onerror = (event) => {
+        const code = event && event.error;
+        if (code === "no-speech" && this._voiceShouldContinue) {
+          this._setVoiceStatus("Listening... (no speech detected)");
+          return;
+        }
+        if (code === "aborted" && !this._voiceShouldContinue) {
+          return;
+        }
+        this._voiceShouldContinue = false;
+        if (code === "not-allowed" || code === "service-not-allowed") {
+          this._setVoiceStatus("Microphone access denied.");
+        } else if (code === "audio-capture") {
+          this._setVoiceStatus("No microphone found.");
+        } else if (code === "network") {
+          this._setVoiceStatus("Network error during dictation.");
+        } else if (code === "no-speech") {
+          this._setVoiceStatus("No speech detected.");
         } else {
-          interimRaw += interimRaw ? ` ${transcript.trim()}` : transcript;
+          this._setVoiceStatus(code ? `Voice dictation stopped (${code}).` : "Voice dictation stopped.");
         }
-      }
-      this._voiceFinalText = finals.reduce((acc, part) => {
-        if (!acc) return part;
-        return /\n$/.test(acc) ? `${acc}${part}` : `${acc} ${part}`;
-      }, "");
-      this._voiceInterimText = interimRaw.trim();
-      updateDictatedValue(this._voiceFinalText, this._voiceInterimText);
-    };
+        this._setListeningState(false);
+      };
 
-    recognition.onerror = (event) => {
-      const code = event && event.error;
-      if (code === "not-allowed" || code === "service-not-allowed") {
-        this._setVoiceStatus("Microphone access denied.");
-      } else if (code === "no-speech") {
-        this._setVoiceStatus("No speech detected.");
-      } else if (code !== "aborted") {
-        this._setVoiceStatus("Voice dictation stopped.");
-      }
-      this._setListeningState(false);
-    };
-
-    recognition.onend = () => {
-      if (this._voiceInterimText) {
-        const prev = this._voiceFinalText || this._voiceBaseText;
-        const capStart = !prev || /[.!?\n]\s*$/.test(prev);
-        const committed = formatDictatedSegment(this._voiceInterimText, {
-          capitalizeStart: capStart,
-          ensureTerminalPeriod: true,
-        });
-        if (committed) {
-          this._voiceFinalText = this._voiceFinalText
-            ? `${this._voiceFinalText}${/\n$/.test(this._voiceFinalText) ? "" : " "}${committed}`
-            : committed;
+      recognition.onend = () => {
+        if (this._voiceInterimText) {
+          const prev = this._voiceFinalText || this._voiceBaseText;
+          const capStart = !prev || /[.!?\n]\s*$/.test(prev);
+          const committed = formatDictatedSegment(this._voiceInterimText, {
+            capitalizeStart: capStart,
+            ensureTerminalPeriod: !this._voiceShouldContinue,
+          });
+          if (committed) {
+            this._voiceFinalText = this._voiceFinalText
+              ? `${this._voiceFinalText}${/\n$/.test(this._voiceFinalText) ? "" : " "}${committed}`
+              : committed;
+          }
+          this._voiceInterimText = "";
+          updateDictatedValue(this._voiceFinalText, "");
         }
-        this._voiceInterimText = "";
-        updateDictatedValue(this._voiceFinalText, "");
+        this._recognition = null;
+        if (this._voiceShouldContinue) {
+          this._voiceBaseText = textarea.value;
+          this._voiceFinalText = "";
+          this._voiceInterimText = "";
+          this._voiceRestartTimer = setTimeout(() => {
+            this._voiceRestartTimer = null;
+            if (this._voiceShouldContinue) {
+              startRecognition();
+            }
+          }, 150);
+          return;
+        }
+        this._setListeningState(false);
+      };
+
+      this._recognition = recognition;
+      try {
+        recognition.start();
+        this._setListeningState(true);
+      } catch {
+        this._recognition = null;
+        this._voiceShouldContinue = false;
+        this._setListeningState(false);
+        this._setVoiceStatus("Could not start voice dictation.");
       }
-      this._setListeningState(false);
-      this._recognition = null;
     };
 
-    this._recognition = recognition;
-    try {
-      recognition.start();
-      this._setListeningState(true);
-    } catch {
-      this._recognition = null;
-      this._setListeningState(false);
-      this._setVoiceStatus("Could not start voice dictation.");
-    }
+    startRecognition();
   }
 
   _isWidgetFeedbackSelected() {
@@ -3066,13 +3017,6 @@ class FeedbackWidget extends HTMLElement {
       lineY += 16 * scale;
     }
     cursorY += boxH + 14 * scale;
-
-    const authorEl = this.shadowRoot && this.shadowRoot.querySelector("#authorHint");
-    const authorVal = authorEl && authorEl.value ? String(authorEl.value) : "(optional)";
-    ctx.fillStyle = "#cbd5e1";
-    ctx.font = fontPx(11);
-    ctx.fillText && ctx.fillText(`Name: ${authorVal}`, px + pad, cursorY);
-    cursorY += 18 * scale;
 
     const btnY = Math.min(py + ph - 48 * scale, cursorY + 8 * scale);
     this._drawRoundedRect(ctx, px + pad, btnY, pw - pad * 2, 34 * scale, 8 * scale);
@@ -3714,17 +3658,18 @@ class FeedbackWidget extends HTMLElement {
       : this.hasAttribute("version")
         ? this.getAttribute("version")
         : globalVersion;
-    const version = (versionAttr || "1.0.0").trim().slice(0, 32);
+    const hostVersion = (versionAttr || "1.0.0").trim().slice(0, 32);
+    const version = isWidgetFeedback ? "1.0.0" : hostVersion;
     const buildShaRaw = (
       this.hasAttribute("data-build-sha")
         ? this.getAttribute("data-build-sha")
         : globalBuildSha
     || "").trim();
-    const buildSha = BUILD_SHA_RE.test(buildShaRaw) ? buildShaRaw : "";
+    const hostBuildSha = BUILD_SHA_RE.test(buildShaRaw) ? buildShaRaw : "";
+    const buildSha = isWidgetFeedback ? "" : hostBuildSha;
     const categoryHint = isWidgetFeedback ? "polish" : selectedCategory;
     this._stopVoiceInput();
     const rawText = this.shadowRoot.querySelector("#rawText").value.trim().slice(0, MAX_RAW_TEXT);
-    const authorHint = this.shadowRoot.querySelector("#authorHint").value.trim().slice(0, 32);
 
     if (!appSlug || !rawText) {
       this._showToast("Please enter feedback details.");
@@ -3737,6 +3682,14 @@ class FeedbackWidget extends HTMLElement {
 
     try {
       const { db, firestore } = await this._ensureFirestore();
+      const debugState = isWidgetFeedback
+        ? {
+            hostApp: hostAppSlug || "unknown",
+            widgetPosition: (this.getAttribute("position") || "bottom-right").trim(),
+            ...(hostVersion ? { hostVersion } : {}),
+            ...(hostBuildSha ? { hostBuildSha } : {}),
+          }
+        : this._buildDebugState();
       const payload = {
         app: appSlug,
         version,
@@ -3748,7 +3701,7 @@ class FeedbackWidget extends HTMLElement {
         viewport: `${window.innerWidth}x${window.innerHeight}`,
         userAgent: (navigator.userAgent || "").slice(0, 300),
         locale: (navigator.language || "en").slice(0, 16),
-        debugState: this._buildDebugState(),
+        debugState,
         consoleErrors: this._consoleErrors.length ? [...this._consoleErrors] : null,
         telemetry: this._buildTelemetry(),
         isOwnerVerified: false,
@@ -3756,9 +3709,6 @@ class FeedbackWidget extends HTMLElement {
       };
       if (buildSha) {
         payload.buildSha = buildSha;
-      }
-      if (authorHint) {
-        payload.authorHint = authorHint;
       }
       if (this._screenshot) {
         payload.screenshot = { ...this._screenshot };
@@ -3795,13 +3745,7 @@ class FeedbackWidget extends HTMLElement {
         disputed: false,
         seenNotification: true,
       });
-      const rememberEl = this.shadowRoot.querySelector("#rememberName");
-      const shouldRemember = Boolean(rememberEl ? rememberEl.checked : this._rememberName);
-      this._saveRememberedName(shouldRemember, authorHint);
       this.shadowRoot.querySelector("form").reset();
-      if (shouldRemember) {
-        this._applyRememberedName();
-      }
       this._clearScreenshot();
       this.shadowRoot.querySelector("#charCount").textContent = `0 / ${MAX_RAW_TEXT}`;
       this._showConfirmation(refId);
