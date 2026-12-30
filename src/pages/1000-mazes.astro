@@ -337,6 +337,26 @@
       transform: translateX(-50%) translateY(0);
     }
 
+    /* Floating Zoom Controls (bottom-right of canvas, clears bottom-left feedback pill) */
+    #zoom-controls {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px;
+      border-radius: var(--ui-radius-pill);
+    }
+
+    #btn-zoom-reset {
+      min-width: 56px;
+      font-variant-numeric: tabular-nums;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
     /* Non-interactive Debug Overlay */
     #debug-hud {
       pointer-events: none;
@@ -610,6 +630,17 @@
         <div id="toast" class="ui-glass ui-elev3" role="status" aria-live="polite">
           Hint revealed
         </div>
+
+        <!-- Floating Zoom Controls -->
+        <div id="zoom-controls" class="ui-glass" role="group" aria-label="Maze Zoom Controls">
+          <button id="btn-zoom-out" type="button" aria-label="Zoom Out" title="Zoom Out (-)" class="ui-pressable ui-pill w-12 h-12 shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
+          </button>
+          <button id="btn-zoom-reset" type="button" aria-label="Reset Zoom" title="Reset Zoom (0)" class="ui-pressable ui-pill h-12 px-2 shrink-0">1.0×</button>
+          <button id="btn-zoom-in" type="button" aria-label="Zoom In" title="Zoom In (+)" class="ui-pressable ui-pill w-12 h-12 shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          </button>
+        </div>
       </div>
     </main>
 
@@ -662,7 +693,7 @@
         <!-- Subtle Tip / Desktop Status Line -->
         <div class="hidden sm:flex items-center justify-between px-1 text-[12px]" style="color: var(--ui-text-muted);">
           <span id="footer-algo">Novice · 9×9 · Recursive Backtracker</span>
-          <span>Drag ball, swipe, tap, or use WASD / Arrows</span>
+          <span>Drag ball, tap, WASD/Arrows · Pinch/Scroll/+/− to zoom</span>
         </div>
       </div>
     </footer>
@@ -855,7 +886,7 @@
     app="1000-mazes"
     version="1.0.0"
     data-app-version="1.0.0"
-    data-build-sha="602a1736eced5b5459a20466746cdef5857ed932"
+    data-build-sha="04706b48beabbcf0953cc96c320fe1718b2065d9"
     position="bottom-left"
     allow-screenshots="true"
     recaptcha-key="6Lce700uAAAAACgsMSaOfDg9O2-1D2WgZv5qIQl4"
