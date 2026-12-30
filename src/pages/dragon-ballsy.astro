@@ -493,9 +493,9 @@
     /* Touch Controls */
     #touch-controls {
       position: absolute;
-      bottom: 14px;
-      left: 14px;
-      right: 14px;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      left: max(14px, env(safe-area-inset-left));
+      right: max(14px, env(safe-area-inset-right));
       display: none;
       justify-content: space-between;
       align-items: flex-end;
@@ -505,6 +505,74 @@
 
     #touch-controls.active {
       display: flex;
+    }
+
+    /* Floating Virtual Joystick (Gesture Mode) */
+    #virtual-joystick {
+      position: fixed;
+      width: 112px;
+      height: 112px;
+      margin-left: -56px;
+      margin-top: -56px;
+      border-radius: 50%;
+      background: rgba(18, 22, 32, 0.56);
+      border: 2px solid rgba(255, 196, 61, 0.48);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      pointer-events: none;
+      z-index: 19;
+      opacity: 0;
+      transform: scale(0.86);
+      transition: opacity 120ms ease, transform 120ms ease;
+    }
+
+    #virtual-joystick.active {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    #virtual-joystick-knob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 44px;
+      height: 44px;
+      margin-left: -22px;
+      margin-top: -22px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(255, 196, 61, 0.9), rgba(255, 107, 43, 0.85));
+      border: 2px solid rgba(255, 255, 255, 0.65);
+      box-shadow: 0 4px 12px rgba(255, 107, 43, 0.4);
+      will-change: transform;
+    }
+
+    #gesture-hint {
+      position: absolute;
+      bottom: max(10px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: calc(100vw - 24px);
+      white-space: normal;
+      text-align: center;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(18, 22, 32, 0.66);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      color: rgba(244, 247, 255, 0.82);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      pointer-events: none;
+      z-index: 18;
+      display: none;
+    }
+
+    #gesture-hint.active {
+      display: block;
     }
 
     .touch-cluster {
@@ -639,8 +707,8 @@
             <button id="btn-zenkai" class="icon-btn zenkai-btn" title="Trigger instant Zenkai Boost (+1 Death, 2× Power)">
               ⚡ <span class="btn-text">Zenkai (+1)</span>
             </button>
-            <button id="btn-touch" class="icon-btn" title="Toggle on-screen touch controls">
-              🎮
+            <button id="btn-touch" class="icon-btn" title="Cycle touch controls (Joystick+Gestures / Buttons / Off)">
+              🕹
             </button>
             <button id="btn-mute" class="icon-btn" title="Toggle Sound">
               🔊
@@ -652,7 +720,15 @@
         </div>
       </div>
 
-      <!-- On-screen touch controls -->
+      <!-- Floating Virtual Joystick & Gesture Hint -->
+      <div id="virtual-joystick" aria-hidden="true">
+        <div id="virtual-joystick-knob"></div>
+      </div>
+      <div id="gesture-hint" aria-hidden="true">
+        Left: Joystick (Up=Jump) · Right: Tap=Hit · Hold=Ki · Swipe=Dash/Parry · 2-Finger=Nova
+      </div>
+
+      <!-- On-screen touch controls (Classic Buttons mode) -->
       <div id="touch-controls">
         <div class="touch-cluster">
           <button class="t-btn" data-key="left">◀</button>
@@ -683,6 +759,9 @@
             <div class="ctrl-item"><span>Aimed Ki Blast / Beam</span><span class="kbd">Pointer / Touch / L / R-Click</span></div>
             <div class="ctrl-item"><span>Flash Dash (i-Frames)</span><span class="kbd">Shift / C</span></div>
             <div class="ctrl-item"><span>Deflect Ki</span><span class="kbd">F / E / Melee Swat</span></div>
+            <div class="ctrl-item"><span>Combo Abilities</span><span class="kbd">Hit→Jump · Air+Down · Dash→Hit</span></div>
+            <div class="ctrl-item"><span>Spirit Nova</span><span class="kbd">Q / 2-Finger Tap</span></div>
+            <div class="ctrl-item"><span>Touch Controls</span><span class="kbd">Joystick + Gestures / Buttons</span></div>
             <div class="ctrl-item"><span>Instant Zenkai (+1💀)</span><span class="kbd">K</span></div>
           </div>
           <button id="btn-start" class="primary-btn">Enter the Gauntlet</button>
@@ -734,7 +813,7 @@
     app="dragon-ballsy"
     version="1.0.0"
     data-app-version="1.0.0"
-    data-build-sha="cc1a3fa"
+    data-build-sha="49ec947"
     position="bottom-left"
     allow-screenshots="true"
     recaptcha-key="6Lce700uAAAAACgsMSaOfDg9O2-1D2WgZv5qIQl4"
