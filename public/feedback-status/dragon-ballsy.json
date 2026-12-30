@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "appSlug": "dragon-ballsy",
-  "generatedAt": "2026-12-30T03:22:26Z",
+  "generatedAt": "2026-12-30T03:23:30Z",
   "items": {
     "41bEl1hC2GgzsPCb0OZ4": {
       "status": "resolved",
       "issueNumber": 1
     },
     "WPK5iitu7Sybxob960fz": {
-      "status": "triaged",
+      "status": "resolved",
       "issueNumber": 2
     }
   }
