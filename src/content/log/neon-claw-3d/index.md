@@ -29,6 +29,18 @@ I chose Three.js for the rendering pipeline to handle the 3D space efficiently.
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@4fe8d00 -->
+### site-latest (4fe8d00, 2026-12-30)
+- 4fe8d00 feat: add neon arcade environment decorations around the claw machine (#2) (#4)
+- 124cb2e feat: add custom lighting shaders, Fresnel glass, volumetric glow, and IBL (#1) (#3)
+- d34fa74 feat(feedback): add App Check recaptcha-key to feedback-widget
+- 59cccf7 ci: harden dispatch-feedback-status workflow (F-07)
+- 9a76950 chore: untrack dist build outputs and add pull_request CI
+- d453d73 ci: add dispatch-feedback-status workflow
+- 21bcd69 chore: commit pending local build and workspace updates
+- 4c145da fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+
+
 <!-- release-note:site-latest@124cb2e -->
 ### site-latest (124cb2e, 2026-12-30)
 - 124cb2e feat: add custom lighting shaders, Fresnel glass, volumetric glow, and IBL (#1) (#3)
