@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "appSlug": "1000-mazes",
-  "generatedAt": "2026-12-30T18:29:43Z",
+  "generatedAt": "2026-12-30T21:09:50Z",
   "items": {
     "XJMrn8JPfrkkX107UO0s": {
       "status": "in_progress",
       "issueNumber": 2
     },
     "jTWIWB4mQjvltj2afBQP": {
-      "status": "triaged",
+      "status": "resolved",
       "issueNumber": 5
     },
     "zq8lVoiRA9LpbtJoYZor": {
