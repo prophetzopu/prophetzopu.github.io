@@ -1,6 +1,7 @@
 ---
 title: Feedback Ops — Mobile Operations Dashboard
 date: 2026-12-30
+updated: 2026-12-30
 summary: I built a thumb-ergonomic mobile dashboard to triage project feedback directly from my phone via strict GitHub OAuth.
 tags:
   - tool
@@ -26,3 +27,14 @@ This is a mobile-first interface designed for high-latency or on-the-go environm
 Managing distributed feedback systems shouldn't require a full desktop environment. This tool effectively turns my phone into a remote control for my project's operational state.
 
 [Play Feedback Ops →](/feedback-ops)
+
+<details class="changelog">
+<summary>Changelog</summary>
+
+<!-- release-note:site-latest@9ed1326 -->
+### site-latest (9ed1326, 2026-12-30)
+- 9ed1326 ci: pass OAuth repository variables and project_title to release build
+- 6c10e30 ci: add site release workflow
+- 21de86c feat: scaffold Feedback Ops mobile GitHub OAuth dashboard
+
+</details>
