@@ -34,6 +34,18 @@ I chose specific technologies to handle the 3D rendering and game logic for this
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@182aed8 -->
+### site-latest (182aed8, 2026-12-30)
+- 182aed8 feat: add mouse pointer and touch tracking for Ki attacks (#1) (#3)
+- ba7d534 fix: prevent undefined projectile crash when Zenkai clears projectiles mid-loop
+- 6bbd2e4 feat(feedback): add App Check recaptcha-key to feedback-widget
+- 7f97d11 ci: harden dispatch-feedback-status workflow (F-07)
+- 6915608 chore: untrack dist build outputs and add pull_request CI
+- 26e41ad ci: add dispatch-feedback-status workflow
+- 9cbdd34 chore: commit pending local build and workspace updates
+- 7b48ea8 fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+
+
 <!-- release-note:site-latest@ba7d534 -->
 ### site-latest (ba7d534, 2026-12-30)
 - ba7d534 fix: prevent undefined projectile crash when Zenkai clears projectiles mid-loop
