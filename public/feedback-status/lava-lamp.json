@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "appSlug": "lava-lamp",
-  "generatedAt": "2026-12-30T14:22:08Z",
+  "generatedAt": "2026-12-30T14:27:11Z",
   "items": {
     "9qSnaUkcdHhWHqqIhdWS": {
-      "status": "triaged",
+      "status": "in_progress",
       "issueNumber": 1
     }
   }
