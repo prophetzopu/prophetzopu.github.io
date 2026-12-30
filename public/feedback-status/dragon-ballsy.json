@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "appSlug": "dragon-ballsy",
-  "generatedAt": "2026-12-30T17:15:15Z",
+  "generatedAt": "2026-12-30T17:15:37Z",
   "items": {
     "41bEl1hC2GgzsPCb0OZ4": {
       "status": "resolved",
@@ -24,7 +24,7 @@
       "issueNumber": 7
     },
     "t9UeHEvKMguBlTe3mqx2": {
-      "status": "triaged",
+      "status": "in_progress",
       "issueNumber": 5
     }
   }
