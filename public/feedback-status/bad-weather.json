@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "appSlug": "bad-weather",
-  "generatedAt": "2026-12-30T15:47:19Z",
+  "generatedAt": "2026-12-30T15:58:38Z",
   "items": {
     "b0RW6MghFMapkC1uXcS0": {
       "status": "in_progress",
       "issueNumber": 1
     },
     "rROkVedhcHCfaWYIFFv4": {
-      "status": "in_progress",
+      "status": "triaged",
       "issueNumber": 2
     }
   }
