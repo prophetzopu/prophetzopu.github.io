@@ -515,19 +515,19 @@
 
     .touch-actions {
       display: grid;
-      grid-template-columns: repeat(2, 58px);
+      grid-template-columns: repeat(3, 52px);
       gap: 8px;
       pointer-events: auto;
     }
 
     .t-btn {
-      width: 58px;
-      height: 58px;
+      width: 52px;
+      height: 52px;
       border-radius: 50%;
       border: 2px solid rgba(255, 255, 255, 0.28);
       background: rgba(14, 18, 34, 0.72);
       color: #fff;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 900;
       display: flex;
       align-items: center;
@@ -545,6 +545,7 @@
     .t-btn.atk { border-color: rgba(255, 107, 43, 0.75); }
     .t-btn.ki { border-color: rgba(56, 232, 255, 0.75); }
     .t-btn.dash { border-color: rgba(180, 120, 255, 0.75); }
+    .t-btn.deflect { border-color: rgba(56, 232, 255, 0.9); background: rgba(14, 38, 60, 0.78); }
 
     @media (max-width: 680px) {
       #hud {
@@ -660,6 +661,7 @@
         <div class="touch-actions">
           <button class="t-btn" data-key="jump">JUMP</button>
           <button class="t-btn dash" data-key="dash">DASH</button>
+          <button class="t-btn deflect" data-key="deflect">PARRY</button>
           <button class="t-btn atk" data-key="attack">HIT</button>
           <button class="t-btn ki" data-key="ki">KI</button>
         </div>
@@ -680,6 +682,7 @@
             <div class="ctrl-item"><span>Melee Combo</span><span class="kbd">J / Z / Click</span></div>
             <div class="ctrl-item"><span>Aimed Ki Blast / Beam</span><span class="kbd">Pointer / Touch / L / R-Click</span></div>
             <div class="ctrl-item"><span>Flash Dash (i-Frames)</span><span class="kbd">Shift / C</span></div>
+            <div class="ctrl-item"><span>Deflect Ki</span><span class="kbd">F / E / Melee Swat</span></div>
             <div class="ctrl-item"><span>Instant Zenkai (+1💀)</span><span class="kbd">K</span></div>
           </div>
           <button id="btn-start" class="primary-btn">Enter the Gauntlet</button>
@@ -731,7 +734,7 @@
     app="dragon-ballsy"
     version="1.0.0"
     data-app-version="1.0.0"
-    data-build-sha="182aed8"
+    data-build-sha="cc1a3fa"
     position="bottom-left"
     allow-screenshots="true"
     recaptcha-key="6Lce700uAAAAACgsMSaOfDg9O2-1D2WgZv5qIQl4"
