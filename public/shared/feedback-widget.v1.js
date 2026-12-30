@@ -3755,20 +3755,23 @@ class FeedbackWidget extends HTMLElement {
       this.shadowRoot.querySelector("#charCount").textContent = `0 / ${MAX_RAW_TEXT}`;
       this._showConfirmation(refId);
     } catch (err) {
-      console.error("[feedback-widget]", err);
       const code = String((err && err.code) || "").toLowerCase();
       const msg = String((err && err.message) || "").toLowerCase();
+      console.error("[feedback-widget]", code || "(no code)", err);
       const isAppCheckError =
         code.startsWith("app-check/") ||
-        code.includes("permission-denied") ||
-        code.includes("unauthenticated") ||
         msg.includes("app check") ||
         msg.includes("app-check") ||
         msg.includes("recaptcha");
+      const isPermissionError =
+        code.includes("permission-denied") ||
+        code.includes("unauthenticated");
       this._showToast(
         isAppCheckError
           ? "Verification failed. Please reload the page and try again."
-          : "Could not submit feedback. Please try again."
+          : isPermissionError
+            ? "Submission blocked (permission denied). Please reload the page and try again."
+            : "Could not submit feedback. Please try again."
       );
     } finally {
       this._isSubmitting = false;
