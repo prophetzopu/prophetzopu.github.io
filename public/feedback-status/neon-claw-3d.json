@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "appSlug": "neon-claw-3d",
-  "generatedAt": "2026-12-30T03:08:42Z",
+  "generatedAt": "2026-12-30T03:23:59Z",
   "items": {
     "aOgbjACOZIVzEgCnWO3D": {
       "status": "triaged",
       "issueNumber": 2
     },
     "qfFVt85zwEtp33vNgG0Q": {
-      "status": "triaged",
+      "status": "resolved",
       "issueNumber": 1
     }
   }
