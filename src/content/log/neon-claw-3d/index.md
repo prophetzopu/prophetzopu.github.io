@@ -1,7 +1,7 @@
 ---
 title: Neon Claw 3d — Initial Build
 date: 2026-12-27
-updated: 2026-12-29
+updated: 2026-12-30
 summary: I built Neon Claw 3D, a prototype focusing on stealth and action mechanics.
 tags: [game, game-dev, threejs, prototype]
 ---
@@ -28,6 +28,18 @@ I chose Three.js for the rendering pipeline to handle the 3D space efficiently.
 
 <details class="changelog">
 <summary>Changelog</summary>
+
+<!-- release-note:site-latest@124cb2e -->
+### site-latest (124cb2e, 2026-12-30)
+- 124cb2e feat: add custom lighting shaders, Fresnel glass, volumetric glow, and IBL (#1) (#3)
+- d34fa74 feat(feedback): add App Check recaptcha-key to feedback-widget
+- 59cccf7 ci: harden dispatch-feedback-status workflow (F-07)
+- 9a76950 chore: untrack dist build outputs and add pull_request CI
+- d453d73 ci: add dispatch-feedback-status workflow
+- 21bcd69 chore: commit pending local build and workspace updates
+- 4c145da fix(mobile-ui): adopt uiTheme, uiDebug, and mobile-ergonomic-ui fixes
+- 2ffa624 feat: wire cross-project feedback widget and live debug telemetry (neon-claw-3d)
+
 
 <!-- release-note:site-latest@d34fa74 -->
 ### site-latest (d34fa74, 2026-12-29)
