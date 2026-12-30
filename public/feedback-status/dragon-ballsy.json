@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
   "appSlug": "dragon-ballsy",
-  "generatedAt": "2026-12-30T16:45:26Z",
+  "generatedAt": "2026-12-30T17:15:15Z",
   "items": {
     "41bEl1hC2GgzsPCb0OZ4": {
       "status": "resolved",
       "issueNumber": 1
     },
     "7V6FfaEm5mPeOxiZvQ74": {
-      "status": "triaged",
+      "status": "in_progress",
       "issueNumber": 8
     },
     "MCrP4BOhHojxfmg1342W": {
-      "status": "triaged",
+      "status": "in_progress",
       "issueNumber": 6
     },
     "WPK5iitu7Sybxob960fz": {
@@ -20,7 +20,7 @@
       "issueNumber": 2
     },
     "qSurQv0VlPBEXEWBuNzV": {
-      "status": "triaged",
+      "status": "in_progress",
       "issueNumber": 7
     },
     "t9UeHEvKMguBlTe3mqx2": {
