@@ -493,8 +493,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "6bbd2e4a52dd5dd677eab46ac26ee7414a688cc8",
-      "last_synced_at": "2026-12-29T23:39:08.147Z"
+      "last_release_sha": "ba7d5341ba496d132bf16e5a010f1975caabf2df",
+      "last_synced_at": "2026-12-30T02:48:37.474Z"
     },
     {
       "slug": "stonks",
