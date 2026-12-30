@@ -2503,7 +2503,25 @@ class FeedbackWidget extends HTMLElement {
         payload.disputeNote = disputeNote;
       }
 
-      const docRef = await firestore.addDoc(firestore.collection(db, "feedback_items"), payload);
+      let docRef;
+      try {
+        docRef = await firestore.addDoc(firestore.collection(db, "feedback_items"), payload);
+      } catch (firstErr) {
+        const firstCode = String((firstErr && firstErr.code) || "").toLowerCase();
+        const shouldRefreshToken =
+          this._appCheck &&
+          this._appCheckMod &&
+          typeof this._appCheckMod.getToken === "function" &&
+          (firstCode.startsWith("app-check/") ||
+            firstCode.includes("permission-denied") ||
+            firstCode.includes("unauthenticated"));
+        if (!shouldRefreshToken) throw firstErr;
+        await this._appCheckMod.getToken(this._appCheck, true);
+        docRef = await firestore.addDoc(firestore.collection(db, "feedback_items"), payload);
+      }
+      try {
+        localStorage.removeItem(`fb_draft_${hostAppSlug || "default"}`);
+      } catch {}
       const rawId = docRef && typeof docRef.id === "string" ? docRef.id.trim() : "";
       if (targetPart) {
         targetPart.disputed = true;
@@ -3621,7 +3639,8 @@ class FeedbackWidget extends HTMLElement {
     if (recaptchaKey) {
       try {
         const appCheckMod = await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-app-check.js");
-        appCheckMod.initializeAppCheck(app, {
+        this._appCheckMod = appCheckMod;
+        this._appCheck = appCheckMod.initializeAppCheck(app, {
           provider: new appCheckMod.ReCaptchaEnterpriseProvider(recaptchaKey),
           isTokenAutoRefreshEnabled: true,
         });
@@ -3648,7 +3667,21 @@ class FeedbackWidget extends HTMLElement {
       const raw = this._getDebugState();
       if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
       const entries = Object.entries(raw).slice(0, MAX_DEBUG_KEYS);
-      return Object.fromEntries(entries);
+      const out = {};
+      for (const [k, v] of entries) {
+        if (typeof v === "number") {
+          out[k] = Number.isFinite(v) ? v : null;
+        } else if (v === null || typeof v === "string" || typeof v === "boolean") {
+          out[k] = v;
+        } else {
+          try {
+            out[k] = JSON.parse(JSON.stringify(v, (_key, val) => (typeof val === "number" && !Number.isFinite(val) ? null : val)));
+          } catch {
+            out[k] = null;
+          }
+        }
+      }
+      return out;
     } catch {
       return null;
     }
@@ -3731,7 +3764,25 @@ class FeedbackWidget extends HTMLElement {
         payload.screenshot = { ...this._screenshot };
       }
 
-      const docRef = await firestore.addDoc(firestore.collection(db, "feedback_items"), payload);
+      let docRef;
+      try {
+        docRef = await firestore.addDoc(firestore.collection(db, "feedback_items"), payload);
+      } catch (firstErr) {
+        const firstCode = String((firstErr && firstErr.code) || "").toLowerCase();
+        const shouldRefreshToken =
+          this._appCheck &&
+          this._appCheckMod &&
+          typeof this._appCheckMod.getToken === "function" &&
+          (firstCode.startsWith("app-check/") ||
+            firstCode.includes("permission-denied") ||
+            firstCode.includes("unauthenticated"));
+        if (!shouldRefreshToken) throw firstErr;
+        await this._appCheckMod.getToken(this._appCheck, true);
+        docRef = await firestore.addDoc(firestore.collection(db, "feedback_items"), payload);
+      }
+      try {
+        localStorage.removeItem(`fb_draft_${hostAppSlug || "default"}`);
+      } catch {}
       const rawId = docRef && typeof docRef.id === "string" ? docRef.id.trim() : "";
       const refId = rawId ? rawId.slice(0, REF_ID_LEN) : "";
       this._addHistoryEntry({
@@ -3766,12 +3817,15 @@ class FeedbackWidget extends HTMLElement {
       const isPermissionError =
         code.includes("permission-denied") ||
         code.includes("unauthenticated");
+      try {
+        localStorage.setItem(`fb_draft_${hostAppSlug || "default"}`, rawText);
+      } catch {}
       this._showToast(
         isAppCheckError
-          ? "Verification failed. Please reload the page and try again."
+          ? "Verification failed. Draft saved — please reload and try again."
           : isPermissionError
-            ? "Submission blocked (permission denied). Please reload the page and try again."
-            : "Could not submit feedback. Please try again."
+            ? "Submission blocked (permission denied). Draft saved — please reload and try again."
+            : "Could not submit feedback. Draft saved — please try again."
       );
     } finally {
       this._isSubmitting = false;
