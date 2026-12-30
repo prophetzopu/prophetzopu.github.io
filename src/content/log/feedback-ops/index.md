@@ -1,0 +1,28 @@
+---
+title: Feedback Ops — Mobile Operations Dashboard
+date: 2026-12-30
+summary: I built a thumb-ergonomic mobile dashboard to triage project feedback directly from my phone via strict GitHub OAuth.
+tags:
+  - tool
+  - site
+  - workflow
+---
+
+I built Feedback Ops to solve a friction point in my current workflow: managing the `prophet-zopu/feedback-system` while away from a keyboard. When a notification hits my phone, I need to triage issues or merge PRs immediately without sitting down to open a laptop.
+
+This is a mobile-first interface designed for high-latency or on-the-go environments. It bypasses the clunky GitHub mobile UI by offering one-to-two-click actions specifically tuned for the feedback loops I use in my other projects.
+
+## Core Features
+*   **Zero-Trust Authentication:** There is no demo mode or local mock data. Access is gated entirely behind a strict GitHub OAuth flow that verifies my identity against the `api.github.com/user` endpoint before rendering a single byte of repository data.
+*   **Deep-Link Triage:** The dashboard parses `ntfy` hashes (e.g., `#morphoria#5`) to drop me directly into the context of the feedback item that triggered the alert.
+*   **State Control:** I implemented specific shortcuts to toggle `allow-config-edit`, mark draft PRs as ready, squash-merge changes, and manage quarantined feedback statuses.
+*   **Thumb-First Ergonomics:** Every control is placed at the bottom of the viewport to accommodate one-handed phone usage.
+
+## Technical Choices
+*   **Stateless Proxy:** Because I didn't want to expose client secrets in the browser, I set up a stateless Cloudflare Worker to handle the GitHub OAuth code-exchange. 
+*   **Sync Logic:** The app is strictly coupled to the `prophet-zopu/feedback-system` repository. The labels and triage logic are mapped 1:1 with the agent definitions documented in that repository's `AGENTS.md`.
+*   **Strict Typing:** I’m using full TypeScript validation for all GitHub API responses to ensure the UI doesn't crash if the underlying feedback schema changes in the main repository.
+
+Managing distributed feedback systems shouldn't require a full desktop environment. This tool effectively turns my phone into a remote control for my project's operational state.
+
+[Play Feedback Ops →](/feedback-ops)

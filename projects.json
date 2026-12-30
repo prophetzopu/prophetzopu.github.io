@@ -625,6 +625,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "61dbc872d7f200998043c26e91ad501926887f4a",
       "last_synced_at": "2026-12-30T03:21:55.291Z"
+    },
+    {
+      "slug": "feedback-ops",
+      "log_slug": "feedback-ops",
+      "title": "Feedback Ops",
+      "repo": "prophet-zopu/feedback-ops",
+      "site_path": "public/feedback-ops",
+      "astro_page": "src/pages/feedback-ops.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "6c10e3044f5015647d0872b911c7f9035cf21e97",
+      "last_synced_at": "2026-12-30T17:22:58.342Z"
     }
   ]
 }

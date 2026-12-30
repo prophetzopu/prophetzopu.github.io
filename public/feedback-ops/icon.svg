@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1C263B" />
+      <stop offset="100%" stop-color="#121620" />
+    </linearGradient>
+    <linearGradient id="switchPlate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#60A5FA" />
+      <stop offset="100%" stop-color="#2563EB" />
+    </linearGradient>
+    <linearGradient id="slateWell" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2B344A" />
+      <stop offset="100%" stop-color="#1F2636" />
+    </linearGradient>
+  </defs>
+  <!-- Strictly opaque full-bleed square canvas (no pre-rounded corners, no outer border) -->
+  <rect x="0" y="0" width="1024" height="1024" fill="url(#bg)" />
+  <!-- Bold ops switchboard / triage tray silhouette inside 65-70% central safe zone -->
+  <rect x="196" y="216" width="632" height="592" rx="128" fill="url(#slateWell)" />
+  <!-- Top specular bevel highlight bar (rect, not stroked gradient line) -->
+  <rect x="292" y="246" width="440" height="10" rx="5" fill="#F4F7FF" fill-opacity="0.22" />
+  <!-- Row 1: active triage bar (cobalt focal accent) + check beacon -->
+  <rect x="276" y="328" width="368" height="108" rx="54" fill="url(#switchPlate)" />
+  <circle cx="712" cy="382" r="46" fill="#22C55E" />
+  <path d="M690 382 L706 398 L736 364" fill="none" stroke="#0B1220" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Row 2: routed signal bar -->
+  <rect x="276" y="476" width="472" height="84" rx="42" fill="#121620" />
+  <rect x="294" y="494" width="236" height="48" rx="24" fill="#F1F5FD" />
+  <circle cx="696" cy="518" r="24" fill="#F59E0B" />
+  <!-- Row 3: secondary queue bar -->
+  <rect x="276" y="600" width="472" height="84" rx="42" fill="#121620" />
+  <rect x="294" y="618" width="160" height="48" rx="24" fill="#A2B0C9" />
+  <rect x="478" y="618" width="252" height="48" rx="24" fill="#3B82F6" fill-opacity="0.45" />
+</svg>
