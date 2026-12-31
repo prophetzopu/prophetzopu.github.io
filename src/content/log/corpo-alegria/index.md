@@ -1,6 +1,7 @@
 ---
 title: Corpo Alegria
 date: 2026-12-31
+updated: 2026-12-31
 summary: A satirical clicker game exploring the aesthetic of Corporate Memphis through a mobile-first interface.
 tags:
   - game
@@ -22,3 +23,12 @@ I built this to experiment with UI-driven gameplay, where the "game" is indistin
 The project is currently in its initial prototype phase. It features basic point accumulation, a progress-bar-based task system, and the initial set of "corporate values" upgrades. The goal is to eventually introduce a "burnout" mechanic where the UI begins to degrade as you play for longer sessions.
 
 [Play Corpo Alegria →](/corpo-alegria)
+
+<details class="changelog">
+<summary>Changelog</summary>
+
+<!-- release-note:site-latest@f01c3dc -->
+### site-latest (f01c3dc, 2026-12-31)
+- f01c3dc fix: [corpo-alegria] The game needs a tutorial (#1)
+
+</details>
