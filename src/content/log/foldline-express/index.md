@@ -1,6 +1,7 @@
 ---
 title: Foldline Express
 date: 2026-12-31
+updated: 2026-12-31
 summary: A paper-folding puzzle game featuring a custom Three.js shader for realistic geometry manipulation.
 tags:
   - game
@@ -26,3 +27,12 @@ To speed up level design, I built an internal editor that allows me to draw crea
 It was a challenge to get the folding shader to behave consistently across different resolutions, but by normalizing the crease vector math, the paper behaves predictably even when the viewport is resized.
 
 [Play Foldline Express →](/foldline-express)
+
+<details class="changelog">
+<summary>Changelog</summary>
+
+<!-- release-note:site-latest@a8f3b0c -->
+### site-latest (a8f3b0c, 2026-12-31)
+- a8f3b0c fix(render): 2x supersample postcard textures and boost glowing fold edges
+
+</details>
