@@ -690,6 +690,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "1b7d5dcfcac73cd10d1dadf59474bf0536dcd6ae",
       "last_synced_at": "2026-12-31T17:42:06.456Z"
+    },
+    {
+      "slug": "foldline-express",
+      "log_slug": "foldline-express",
+      "title": "Foldline Express",
+      "repo": "prophet-zopu/foldline-express",
+      "site_path": "public/foldline-express",
+      "astro_page": "src/pages/foldline-express.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "ff9d4d3f99d29b855182da51f9183331dede2554",
+      "last_synced_at": "2026-12-31T17:44:04.184Z"
     }
   ]
 }

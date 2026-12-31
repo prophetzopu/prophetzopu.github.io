@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="deskGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1E2738"/>
+      <stop offset="100%" stop-color="#10151F"/>
+    </linearGradient>
+    <linearGradient id="paperGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FAF5EC"/>
+      <stop offset="100%" stop-color="#ECE2D0"/>
+    </linearGradient>
+    <linearGradient id="flapGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E7DEC8"/>
+      <stop offset="100%" stop-color="#D2C5AA"/>
+    </linearGradient>
+    <linearGradient id="tramGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F25446"/>
+      <stop offset="100%" stop-color="#C82C20"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F9D26A"/>
+      <stop offset="100%" stop-color="#D9921A"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Strictly opaque full-bleed background (zero transparency, zero pre-rounded corners) -->
+  <rect x="0" y="0" width="1024" height="1024" fill="url(#deskGrad)"/>
+
+  <!-- Subtle drafting-desk diagonal light sweep -->
+  <polygon points="0,0 720,0 0,720" fill="#2A354C" opacity="0.28"/>
+
+  <!-- Centered 65-70% safe zone silhouette: Folded Cotton Postcard -->
+  <g transform="translate(0, 0)">
+    <!-- Soft cool-navy contact shadow -->
+    <polygon points="244,218 796,218 796,650 618,828 244,828" fill="#070A12" opacity="0.55"/>
+
+    <!-- Main postcard body with folded bottom-right corner -->
+    <polygon points="224,200 780,200 780,636 604,812 224,812" fill="url(#paperGrad)"/>
+
+    <!-- Painted river ribbon (Prussian Blue) -->
+    <path d="M 224 440 C 340 410, 440 490, 560 460 C 640 440, 710 470, 780 450 L 780 518 C 710 538, 640 508, 560 528 C 440 558, 340 478, 224 508 Z" fill="#264B73" opacity="0.34"/>
+
+    <!-- Crisp Charcoal Rail Line across the postcard -->
+    <rect x="260" y="370" width="484" height="28" rx="14" fill="#363945"/>
+    <!-- Brass tie highlights (using rects, no gradient stroke on lines) -->
+    <rect x="288" y="356" width="14" height="56" rx="4" fill="#363945"/>
+    <rect x="358" y="356" width="14" height="56" rx="4" fill="#363945"/>
+    <rect x="428" y="356" width="14" height="56" rx="4" fill="#363945"/>
+    <rect x="498" y="356" width="14" height="56" rx="4" fill="#363945"/>
+    <rect x="568" y="356" width="14" height="56" rx="4" fill="#363945"/>
+    <rect x="638" y="356" width="14" height="56" rx="4" fill="#363945"/>
+    <rect x="708" y="356" width="14" height="56" rx="4" fill="#363945"/>
+
+    <!-- Golden Foldline Stitch vertical strip -->
+    <rect x="496" y="216" width="14" height="44" rx="7" fill="url(#goldGrad)"/>
+    <rect x="496" y="280" width="14" height="44" rx="7" fill="url(#goldGrad)"/>
+    <rect x="496" y="444" width="14" height="44" rx="7" fill="url(#goldGrad)"/>
+    <rect x="496" y="508" width="14" height="44" rx="7" fill="url(#goldGrad)"/>
+    <rect x="496" y="572" width="14" height="44" rx="7" fill="url(#goldGrad)"/>
+    <rect x="496" y="636" width="14" height="44" rx="7" fill="url(#goldGrad)"/>
+    <rect x="496" y="700" width="14" height="44" rx="7" fill="url(#goldGrad)"/>
+
+    <!-- Vermilion Postal Tram Silhouette -->
+    <g transform="translate(310, 290)">
+      <rect x="8" y="14" width="388" height="176" rx="44" fill="#1C2238" opacity="0.28"/>
+      <rect x="0" y="0" width="388" height="176" rx="44" fill="url(#tramGrad)"/>
+      <!-- Roof cap -->
+      <rect x="44" y="-22" width="300" height="44" rx="22" fill="#A62218"/>
+      <!-- Warm cream windows -->
+      <rect x="42" y="42" width="84" height="72" rx="16" fill="#FAF5EC"/>
+      <rect x="152" y="42" width="84" height="72" rx="16" fill="#FAF5EC"/>
+      <rect x="262" y="42" width="84" height="72" rx="16" fill="#FAF5EC"/>
+      <!-- Brass headlamp -->
+      <circle cx="364" cy="134" r="18" fill="url(#goldGrad)"/>
+    </g>
+
+    <!-- Folded corner underside flap + crease shadow -->
+    <polygon points="604,636 780,636 604,812" fill="url(#flapGrad)"/>
+    <polygon points="604,636 624,656 604,812" fill="#1C2238" opacity="0.18"/>
+    <polygon points="604,636 780,636 760,656" fill="#FFF9EE" opacity="0.65"/>
+
+    <!-- Sage pine accent silhouettes -->
+    <polygon points="310,596 368,708 252,708" fill="#4A7C66"/>
+    <polygon points="396,626 442,708 350,708" fill="#3A6653"/>
+  </g>
+</svg>

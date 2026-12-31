@@ -1,0 +1,245 @@
+---
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#121620" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Foldline Express" />
+  <link rel="manifest" href="/foldline-express/manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/foldline-express/apple-touch-icon.png" />
+  <title>Foldline Express - Origami Map-Folding Spatial Puzzler</title>
+  <script is:inline type="module" crossorigin src="/foldline-express/assets/index-CaNv19DA.js"></script>
+  <link rel="stylesheet" crossorigin href="/foldline-express/assets/index-DPHzqGzT.css">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+</head>
+<body>
+  <div id="app-shell">
+    <canvas id="game-canvas" aria-label="Foldline Express Postcard Map"></canvas>
+
+    <!-- Collapse-First HUD Overlay (<= 15% resting coverage) -->
+    <div id="hud-layer">
+      <div id="top-bar">
+        <button id="btn-level-pill" class="top-pill glass-surface hud-recede" type="button" aria-expanded="false" aria-controls="sheet-levels" title="Open Postcard Album">
+          <span class="stamp-badge" id="hud-level-num">1</span>
+          <span class="level-meta">
+            <span class="level-name" id="hud-level-title">Cedar Bridge</span>
+            <span class="fold-stat">Folds <strong id="hud-folds">0</strong>/<span id="hud-par">1</span> · <span id="hud-mail">0/1</span> ✉</span>
+          </span>
+        </button>
+
+        <div class="top-actions hud-recede">
+          <button id="btn-undo" class="ctrl-btn" type="button" aria-label="Undo Fold" title="Undo (Z)" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+          </button>
+          <button id="btn-settings" class="ctrl-btn" type="button" aria-label="Settings & Help" aria-expanded="false" aria-controls="sheet-settings" title="Settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="bottom-arc">
+        <div class="thumb-cluster-secondary hud-recede">
+          <button id="btn-unfold" class="ctrl-btn" type="button" aria-label="Unfold Paper" title="Unfold (U)" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/></svg>
+          </button>
+          <button id="btn-reset" class="ctrl-btn danger-sep" type="button" aria-label="Reset Postcard" title="Reset (R)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          </button>
+        </div>
+
+        <button id="btn-whistle" class="fab-btn" type="button" aria-label="Dispatch or Pause Tram" title="Whistle / Go (Space)">
+          <svg id="fab-icon-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 0 0 1.53.85l11.02-6.86a1 1 0 0 0 0-1.7L9.53 4.29A1 1 0 0 0 8 5.14z"/></svg>
+          <svg id="fab-icon-pause" viewBox="0 0 24 24" fill="currentColor" style="display:none;"><rect x="6" y="4" width="4" height="16" rx="1.5"/><rect x="14" y="4" width="4" height="16" rx="1.5"/></svg>
+          <span class="fab-label" id="fab-label">Go</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" aria-live="polite"></div>
+
+    <!-- Backdrop Scrim -->
+    <div id="sheet-scrim"></div>
+
+    <!-- Postcard Album / Levels Bottom Sheet -->
+    <section id="sheet-levels" class="bottom-sheet glass-surface" aria-label="Postcard Album" aria-hidden="true">
+      <div class="sheet-grab-area" data-sheet="sheet-levels">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-header">
+          <h2 class="sheet-title">Postcard Album (40 + Daily)</h2>
+          <div style="display:flex;gap:8px;">
+            <button id="btn-open-creator" class="pill-action-btn" type="button" style="min-height:48px;padding:0 12px;">+ Create</button>
+            <button class="ctrl-btn" type="button" data-close-sheet="sheet-levels" aria-label="Close Album">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="sheet-body" id="levels-sheet-body"></div>
+    </section>
+
+    <!-- 6x8 Postcard Creator Bottom Sheet -->
+    <section id="sheet-creator" class="bottom-sheet glass-surface" aria-label="Postcard Creator" aria-hidden="true">
+      <div class="sheet-grab-area" data-sheet="sheet-creator">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-header">
+          <h2 class="sheet-title">6x8 Postcard Creator</h2>
+          <button class="ctrl-btn" type="button" data-close-sheet="sheet-creator" aria-label="Close Creator">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="sheet-body">
+        <div class="creator-tools" id="creator-tools">
+          <button type="button" class="creator-tool-btn active" data-tool="track-h">═ Track</button>
+          <button type="button" class="creator-tool-btn" data-tool="track-v">║ Track</button>
+          <button type="button" class="creator-tool-btn" data-tool="corner-se">╔ SE</button>
+          <button type="button" class="creator-tool-btn" data-tool="corner-sw">╗ SW</button>
+          <button type="button" class="creator-tool-btn" data-tool="river">≈ River</button>
+          <button type="button" class="creator-tool-btn" data-tool="station">⚑ Start</button>
+          <button type="button" class="creator-tool-btn" data-tool="mailbox">✉ Mail</button>
+          <button type="button" class="creator-tool-btn" data-tool="rain">☁ Rain</button>
+          <button type="button" class="creator-tool-btn" data-tool="seedbed">· Seed</button>
+          <button type="button" class="creator-tool-btn" data-tool="erase">⌫ Clear</button>
+        </div>
+        <div class="creator-grid" id="creator-grid"></div>
+        <div class="share-row" style="margin-bottom:10px;">
+          <input id="creator-title" class="share-input" type="text" value="My Postcard" maxlength="28" aria-label="Custom Postcard Title" />
+          <button id="btn-creator-play" class="pill-action-btn primary" type="button">Play</button>
+        </div>
+        <div class="share-row">
+          <button id="btn-creator-copy" class="pill-action-btn" type="button" style="flex:1;">Copy Share URL</button>
+          <button id="btn-creator-reset" class="pill-action-btn" type="button">Clear</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Settings Bottom Sheet -->
+    <section id="sheet-settings" class="bottom-sheet glass-surface" aria-label="Settings" aria-hidden="true">
+      <div class="sheet-grab-area" data-sheet="sheet-settings">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-header">
+          <h2 class="sheet-title">Drafting Desk Settings</h2>
+          <button class="ctrl-btn" type="button" data-close-sheet="sheet-settings" aria-label="Close Settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="sheet-body">
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">How to Fold</span>
+            <span class="setting-desc">Drag any glowing postcard edge, corner, or perforated tear-tab inward to crease paper and align tracks. Flick outward to unfold. Wet ink stamps transfer permanently onto matching tiles.</span>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">Thumb Handedness</span>
+            <span class="setting-desc">Mirrors bottom Whistle FAB &amp; controls</span>
+          </div>
+          <div class="seg-group" role="group" aria-label="Handedness">
+            <button type="button" class="seg-btn" data-setting="handedness" data-val="left">Left</button>
+            <button type="button" class="seg-btn active" data-setting="handedness" data-val="right">Right</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">Sound Foley</span>
+            <span class="setting-desc">Procedural paper rustle &amp; brass bell</span>
+          </div>
+          <div class="seg-group" role="group" aria-label="Sound">
+            <button type="button" class="seg-btn active" data-setting="sound" data-val="on">On</button>
+            <button type="button" class="seg-btn" data-setting="sound" data-val="off">Mute</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">Frame Rate Cap</span>
+            <span class="setting-desc">Battery &amp; thermal comfort</span>
+          </div>
+          <div class="seg-group" role="group" aria-label="FPS Cap">
+            <button type="button" class="seg-btn" data-setting="fpsCap" data-val="30">30</button>
+            <button type="button" class="seg-btn active" data-setting="fpsCap" data-val="60">60</button>
+            <button type="button" class="seg-btn" data-setting="fpsCap" data-val="0">Auto</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">Reduced Transparency</span>
+            <span class="setting-desc">Solid matte slate fallback</span>
+          </div>
+          <div class="seg-group" role="group" aria-label="Reduced Transparency">
+            <button type="button" class="seg-btn active" data-setting="reducedTransparency" data-val="off">Glass</button>
+            <button type="button" class="seg-btn" data-setting="reducedTransparency" data-val="on">Solid</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">Show Debug Info</span>
+            <span class="setting-desc">Live FPS, frame time, DPR &amp; fold graph</span>
+          </div>
+          <div class="seg-group" role="group" aria-label="Show Debug Info">
+            <button type="button" class="seg-btn active" data-setting="showDebug" data-val="off">Off</button>
+            <button type="button" class="seg-btn" data-setting="showDebug" data-val="on">On</button>
+          </div>
+        </div>
+        <div class="setting-row" style="flex-direction:column; align-items:stretch;">
+          <div class="setting-info">
+            <span class="setting-label">Postcard Share Link</span>
+            <span class="setting-desc">Copy current postcard URL hash or paste a friend's link</span>
+          </div>
+          <div class="share-row">
+            <input id="share-code-input" class="share-input" type="text" aria-label="Postcard Share URL" />
+            <button id="btn-copy-share" class="pill-action-btn" type="button">Copy</button>
+            <button id="btn-load-share" class="pill-action-btn" type="button">Load</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Victory Wax Seal Modal -->
+    <div id="victory-modal" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+      <div class="victory-card glass-surface">
+        <div class="wax-seal-icon" id="victory-seal-icon">★</div>
+        <h2 class="victory-title" id="victory-title">Mail Delivered!</h2>
+        <p class="victory-sub" id="victory-sub">Gold Wax Seal · 1/1 Folds</p>
+        <div class="victory-actions">
+          <button id="btn-victory-replay" class="pill-action-btn" type="button">Replay</button>
+          <button id="btn-victory-next" class="pill-action-btn primary" type="button">Next Postcard</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Short Landscape Orientation Guard -->
+    <div id="rotate-overlay">
+      <div style="font-size:28px;">↻</div>
+      <div style="font-size:16px;font-weight:600;">Rotate to portrait to fold postcards</div>
+      <div style="font-size:13px;color:#A2B0C9;">Foldline Express is crafted for one-thumb portrait play.</div>
+    </div>
+
+    <!-- Corner Debug Telemetry -->
+    <div id="debug-info-hud"></div>
+
+    <!-- __uiDebug Overlays -->
+    <div id="thumb-zone-overlay">
+      <div class="tz-red"></div>
+      <div class="tz-yellow"></div>
+      <div class="tz-green"></div>
+    </div>
+    <div id="hitbox-overlay"></div>
+  </div>
+
+  <script is:inline type="module" src="https://prophetzopu.github.io/shared/feedback-widget.v1.js"></script>
+  <feedback-widget
+    app="foldline-express"
+    version="1.0.0"
+    position="bottom-left"
+    allow-screenshots="true"
+  ></feedback-widget>
+</body>
+</html>
