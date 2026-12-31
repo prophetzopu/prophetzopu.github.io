@@ -1752,14 +1752,6 @@ class FeedbackWidget extends HTMLElement {
         </div>
         <div class="tab-panel active" id="panelNew" role="tabpanel">
         <form>
-          <label for="category">Category</label>
-          <select id="category" name="category">
-            <option value="bug">Bug</option>
-            <option value="polish">Polish</option>
-            <option value="idea">Idea</option>
-            <option value="form-feedback">Feedback on this form</option>
-          </select>
-
           <label for="rawText">Details</label>
           <textarea id="rawText" name="rawText" maxlength="${MAX_RAW_TEXT}" required placeholder="Describe what happened or what could be better..."></textarea>
           <div class="voice-status" id="voiceStatus" role="status" aria-live="polite"></div>
@@ -1849,7 +1841,6 @@ class FeedbackWidget extends HTMLElement {
     const closeBtn = this.shadowRoot.querySelector(".close");
     const form = this.shadowRoot.querySelector("form");
     const textarea = this.shadowRoot.querySelector("#rawText");
-    const categorySelect = this.shadowRoot.querySelector("#category");
     const charCount = this.shadowRoot.querySelector("#charCount");
 
     // Capture all user inputs inside the panel so they never leak to the host app/game.
@@ -2055,9 +2046,6 @@ class FeedbackWidget extends HTMLElement {
     textarea.addEventListener("input", () => {
       charCount.textContent = `${textarea.value.length} / ${MAX_RAW_TEXT}`;
     });
-    if (categorySelect) {
-      categorySelect.addEventListener("change", () => this._updateSnapshotVisibility());
-    }
     const snapshotBtn = this.shadowRoot.querySelector("#snapshotBtn");
     const voiceBtn = this.shadowRoot.querySelector("#voiceBtn");
     if (voiceBtn) {
@@ -2805,20 +2793,14 @@ class FeedbackWidget extends HTMLElement {
     startRecognition();
   }
 
-  _isWidgetFeedbackSelected() {
-    const categoryEl = this.shadowRoot && this.shadowRoot.querySelector("#category");
-    return Boolean(categoryEl && categoryEl.value === "form-feedback");
-  }
-
   _updateSnapshotVisibility() {
     const section = this.shadowRoot && this.shadowRoot.querySelector("#snapshotSection");
     const btn = this.shadowRoot && this.shadowRoot.querySelector("#snapshotBtn");
-    const isForm = this._isWidgetFeedbackSelected();
     if (btn) {
-      btn.textContent = isForm ? "Attach form snapshot" : "Attach canvas snapshot";
+      btn.textContent = "Attach canvas snapshot";
     }
     if (!section) return;
-    const show = this._allowsScreenshots() && (Boolean(this._findPrimaryCanvas()) || isForm);
+    const show = this._allowsScreenshots() && Boolean(this._findPrimaryCanvas());
     section.classList.toggle("visible", show);
   }
 
@@ -2962,236 +2944,9 @@ class FeedbackWidget extends HTMLElement {
     return true;
   }
 
-  _drawRoundedRect(ctx, x, y, w, h, r) {
-    const rad = Math.min(r, w / 2, h / 2);
-    if (typeof ctx.beginPath !== "function") return;
-    ctx.beginPath();
-    ctx.moveTo(x + rad, y);
-    ctx.lineTo(x + w - rad, y);
-    if (typeof ctx.quadraticCurveTo === "function") {
-      ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
-      ctx.lineTo(x + w, y + h - rad);
-      ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
-      ctx.lineTo(x + rad, y + h);
-      ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
-      ctx.lineTo(x, y + rad);
-      ctx.quadraticCurveTo(x, y, x + rad, y);
-    } else {
-      ctx.rect(x, y, w, h);
-    }
-    ctx.closePath();
-  }
-
-  _drawPanelFallbackToCanvas(ctx, panel, scale, offsetX, offsetY) {
-    const pRect = panel && typeof panel.getBoundingClientRect === "function"
-      ? panel.getBoundingClientRect()
-      : { left: 16, top: 16, width: 340, height: 420 };
-    const px = (pRect.left - offsetX) * scale;
-    const py = (pRect.top - offsetY) * scale;
-    const pw = Math.max(120, (pRect.width || 340) * scale);
-    const ph = Math.max(160, (pRect.height || 420) * scale);
-
-    ctx.save && ctx.save();
-    this._drawRoundedRect(ctx, px, py, pw, ph, 14 * scale);
-    ctx.fillStyle = "rgba(15, 23, 42, 0.96)";
-    ctx.fill && ctx.fill();
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
-    ctx.lineWidth = Math.max(1, scale);
-    ctx.stroke && ctx.stroke();
-
-    const pad = 14 * scale;
-    let cursorY = py + pad + 16 * scale;
-    const fontPx = (n) => `${Math.max(9, Math.round(n * scale))}px system-ui, sans-serif`;
-
-    ctx.fillStyle = "#f8fafc";
-    ctx.font = `700 ${fontPx(15)}`;
-    ctx.fillText && ctx.fillText("Send Feedback", px + pad, cursorY);
-    cursorY += 24 * scale;
-
-    const categoryEl = this.shadowRoot && this.shadowRoot.querySelector("#category");
-    const catValue = categoryEl ? String(categoryEl.value || "") : "form-feedback";
-    ctx.fillStyle = "#cbd5e1";
-    ctx.font = `600 ${fontPx(12)}`;
-    ctx.fillText && ctx.fillText(`Category: ${catValue}`, px + pad, cursorY);
-    cursorY += 22 * scale;
-
-    const textareaEl = this.shadowRoot && this.shadowRoot.querySelector("#rawText");
-    const detailsText = textareaEl ? String(textareaEl.value || "").slice(0, 140) : "";
-    const boxH = Math.max(54 * scale, ph - 190 * scale);
-    this._drawRoundedRect(ctx, px + pad, cursorY, pw - pad * 2, boxH, 8 * scale);
-    ctx.fillStyle = "rgba(30, 41, 59, 0.95)";
-    ctx.fill && ctx.fill();
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
-    ctx.stroke && ctx.stroke();
-
-    ctx.fillStyle = detailsText ? "#f8fafc" : "#64748b";
-    ctx.font = fontPx(12);
-    const previewLine = detailsText || "Describe what happened or what could be better...";
-    const chunkSize = Math.max(20, Math.floor((pw - pad * 3) / Math.max(6, 6.8 * scale)));
-    let lineY = cursorY + 18 * scale;
-    for (let i = 0; i < previewLine.length && lineY < cursorY + boxH - 8 * scale; i += chunkSize) {
-      ctx.fillText && ctx.fillText(previewLine.slice(i, i + chunkSize), px + pad + 8 * scale, lineY);
-      lineY += 16 * scale;
-    }
-    cursorY += boxH + 14 * scale;
-
-    const btnY = Math.min(py + ph - 48 * scale, cursorY + 8 * scale);
-    this._drawRoundedRect(ctx, px + pad, btnY, pw - pad * 2, 34 * scale, 8 * scale);
-    ctx.fillStyle = "#38bdf8";
-    ctx.fill && ctx.fill();
-    ctx.fillStyle = "#0f172a";
-    ctx.font = `700 ${fontPx(13)}`;
-    ctx.fillText && ctx.fillText("Submit Feedback", px + pad + 12 * scale, btnY + 21 * scale);
-    ctx.restore && ctx.restore();
-  }
-
-  async _renderPanelSvgToCanvas(ctx, panel, scale, offsetX, offsetY) {
-    if (!panel || typeof panel.cloneNode !== "function" || typeof Image !== "function") {
-      return false;
-    }
-    const pRect = panel.getBoundingClientRect();
-    const w = Math.max(1, Math.round(pRect.width || 340));
-    const h = Math.max(1, Math.round(pRect.height || 420));
-    const styleEl = this.shadowRoot && this.shadowRoot.querySelector("style");
-    const clone = panel.cloneNode(true);
-
-    // Sync live form control values into cloned DOM attributes/text.
-    const liveInputs = panel.querySelectorAll ? panel.querySelectorAll("input, textarea, select") : [];
-    const cloneInputs = clone.querySelectorAll ? clone.querySelectorAll("input, textarea, select") : [];
-    for (let i = 0; i < Math.min(liveInputs.length, cloneInputs.length); i += 1) {
-      const live = liveInputs[i];
-      const dup = cloneInputs[i];
-      if (live.tagName === "TEXTAREA") {
-        dup.textContent = live.value || "";
-      } else if (live.tagName === "SELECT") {
-        const opts = dup.querySelectorAll("option");
-        for (const opt of opts) {
-          if (opt.value === live.value) opt.setAttribute("selected", "selected");
-          else opt.removeAttribute("selected");
-        }
-      } else if (live.type === "checkbox") {
-        if (live.checked) dup.setAttribute("checked", "checked");
-        else dup.removeAttribute("checked");
-      } else {
-        dup.setAttribute("value", live.value || "");
-      }
-    }
-    const cloneImgs = clone.querySelectorAll ? clone.querySelectorAll("img") : [];
-    for (const img of cloneImgs) {
-      const src = img.getAttribute("src") || "";
-      if (src.startsWith("blob:")) img.removeAttribute("src");
-    }
-
-    const cssText = styleEl ? styleEl.textContent || "" : "";
-    const wrappedHtml = `<div xmlns="http://www.w3.org/1999/xhtml" style="width:${w}px;height:${h}px;position:relative;margin:0;padding:0;"><style>${cssText}</style>${clone.outerHTML}</div>`;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${`<foreignObject width="100%" height="100%">${wrappedHtml}</foreignObject>`}</svg>`;
-    const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-
-    const loaded = await new Promise((resolve) => {
-      const img = new Image();
-      img.onload = () => resolve(img);
-      img.onerror = () => resolve(null);
-      img.src = dataUrl;
-    });
-    if (!loaded) return false;
-    ctx.drawImage(
-      loaded,
-      (pRect.left - offsetX) * scale,
-      (pRect.top - offsetY) * scale,
-      w * scale,
-      h * scale
-    );
-    // Probe whether canvas became tainted by SVG foreignObject.
-    ctx.getImageData(0, 0, 1, 1);
-    return true;
-  }
-
-  async _captureFormSnapshot() {
-    const panel = this.shadowRoot && this.shadowRoot.querySelector(".panel");
-    const hostCanvas = this._findPrimaryCanvas();
-    const vw = Math.max(320, Math.round(Number(window.innerWidth) || 390));
-    const vh = Math.max(320, Math.round(Number(window.innerHeight) || 844));
-    const pRect = panel && typeof panel.getBoundingClientRect === "function"
-      ? panel.getBoundingClientRect()
-      : { left: 16, top: 16, width: 340, height: 420 };
-
-    let offsetX = 0;
-    let offsetY = 0;
-    let sceneW = vw;
-    let sceneH = vh;
-    if (!hostCanvas) {
-      offsetX = Math.max(0, Math.round(pRect.left - 16));
-      offsetY = Math.max(0, Math.round(pRect.top - 16));
-      sceneW = Math.max(120, Math.round((pRect.width || 340) + 32));
-      sceneH = Math.max(160, Math.round((pRect.height || 420) + 32));
-    }
-    const scale = Math.min(1, MAX_SNAPSHOT_EDGE / Math.max(sceneW, sceneH));
-    const targetW = Math.max(1, Math.round(sceneW * scale));
-    const targetH = Math.max(1, Math.round(sceneH * scale));
-
-    const drawBackground = (canvasCtx) => {
-      canvasCtx.fillStyle = "#0b1120";
-      canvasCtx.fillRect(0, 0, targetW, targetH);
-      if (hostCanvas && hostCanvas.width > 0 && hostCanvas.height > 0) {
-        const cRect = typeof hostCanvas.getBoundingClientRect === "function"
-          ? hostCanvas.getBoundingClientRect()
-          : { left: 0, top: 0, width: vw, height: vh };
-        const dx = ((cRect.left || 0) - offsetX) * scale;
-        const dy = ((cRect.top || 0) - offsetY) * scale;
-        const dw = Math.max(1, (cRect.width || vw) * scale);
-        const dh = Math.max(1, (cRect.height || vh) * scale);
-        canvasCtx.drawImage(hostCanvas, dx, dy, dw, dh);
-      }
-    };
-
-    const makeCanvas = () => {
-      const c = document.createElement("canvas");
-      c.width = targetW;
-      c.height = targetH;
-      return c;
-    };
-
-    let offscreen = makeCanvas();
-    let ctx = offscreen.getContext("2d");
-    if (!ctx) {
-      this._setSnapshotStatus("Could not initialize snapshot canvas.");
-      return;
-    }
-
-    let panelDrawn = false;
-    try {
-      drawBackground(ctx);
-      panelDrawn = await this._renderPanelSvgToCanvas(ctx, panel, scale, offsetX, offsetY);
-    } catch {
-      panelDrawn = false;
-    }
-
-    if (!panelDrawn) {
-      offscreen = makeCanvas();
-      ctx = offscreen.getContext("2d");
-      if (!ctx) {
-        this._setSnapshotStatus("Could not initialize snapshot canvas.");
-        return;
-      }
-      drawBackground(ctx);
-      this._drawPanelFallbackToCanvas(ctx, panel, scale, offsetX, offsetY);
-    }
-
-    await this._encodeCanvasToSnapshot(offscreen);
-  }
-
   async _captureCanvasSnapshot() {
     if (!this._allowsScreenshots()) return;
     this._setSnapshotStatus("");
-    if (this._isWidgetFeedbackSelected()) {
-      try {
-        await this._captureFormSnapshot();
-      } catch {
-        this._clearScreenshot();
-        this._setSnapshotStatus("Unable to capture form UI snapshot.");
-      }
-      return;
-    }
 
     const source = this._findPrimaryCanvas();
     if (!source || !source.width || !source.height) {
@@ -3653,9 +3408,7 @@ class FeedbackWidget extends HTMLElement {
     if (this._isSubmitting) return;
 
     const hostAppSlug = (this.getAttribute("app") || "").trim();
-    const selectedCategory = this.shadowRoot.querySelector("#category").value;
-    const isWidgetFeedback = selectedCategory === "form-feedback";
-    const appSlug = isWidgetFeedback ? "feedback-system" : hostAppSlug;
+    const appSlug = hostAppSlug;
     const globalBuild =
       typeof window !== "undefined" && window.__APP_BUILD__ !== undefined
         ? window.__APP_BUILD__
@@ -3676,15 +3429,14 @@ class FeedbackWidget extends HTMLElement {
         ? this.getAttribute("version")
         : globalVersion;
     const hostVersion = (versionAttr || "1.0.0").trim().slice(0, 32);
-    const version = isWidgetFeedback ? "1.0.0" : hostVersion;
+    const version = hostVersion;
     const buildShaRaw = (
       this.hasAttribute("data-build-sha")
         ? this.getAttribute("data-build-sha")
         : globalBuildSha
     || "").trim();
     const hostBuildSha = BUILD_SHA_RE.test(buildShaRaw) ? buildShaRaw : "";
-    const buildSha = isWidgetFeedback ? "" : hostBuildSha;
-    const categoryHint = isWidgetFeedback ? "polish" : selectedCategory;
+    const buildSha = hostBuildSha;
     this._stopVoiceInput();
     const rawText = this.shadowRoot.querySelector("#rawText").value.trim().slice(0, MAX_RAW_TEXT);
 
@@ -3701,20 +3453,12 @@ class FeedbackWidget extends HTMLElement {
 
     try {
       const { db, firestore } = await this._ensureFirestore();
-      const debugState = isWidgetFeedback
-        ? {
-            hostApp: hostAppSlug || "unknown",
-            widgetPosition: (this.getAttribute("position") || "bottom-right").trim(),
-            ...(hostVersion ? { hostVersion } : {}),
-            ...(hostBuildSha ? { hostBuildSha } : {}),
-          }
-        : this._buildDebugState();
+      const debugState = this._buildDebugState();
       const payload = {
         app: appSlug,
         version,
         status: "raw",
         rawText,
-        categoryHint,
         pageUrl: window.location.href.slice(0, 500),
         referrer: (document.referrer || "").slice(0, 500),
         viewport: `${window.innerWidth}x${window.innerHeight}`,
@@ -3758,7 +3502,7 @@ class FeedbackWidget extends HTMLElement {
         id: rawId || `local-${Date.now()}`,
         submittedAt: new Date().toISOString(),
         text: rawText,
-        category: categoryHint || "",
+        category: "",
         hasScreenshot: Boolean(this._screenshot),
         status: "submitted",
         disputed: false,
