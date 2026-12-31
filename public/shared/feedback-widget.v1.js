@@ -2465,6 +2465,11 @@ class FeedbackWidget extends HTMLElement {
         buttonEl.disabled = false;
         buttonEl.textContent = "Send for Review";
       }
+    } finally {
+      if (buttonEl && !buttonEl.disabled) {
+        buttonEl.disabled = false;
+        buttonEl.textContent = "Send for Review";
+      }
     }
   }
 
@@ -2560,6 +2565,14 @@ class FeedbackWidget extends HTMLElement {
     const panel = this.shadowRoot.querySelector(".panel");
     panel.classList.toggle("open", open);
     if (open) {
+      if (!this._backdropClickBound) {
+        this._backdropClickBound = (e) => {
+          if (this._isOpen && e.target === this) {
+            this._toggle(false);
+          }
+        };
+        this.addEventListener("click", this._backdropClickBound);
+      }
       this._updateSnapshotVisibility();
       this._updateVoiceVisibility();
       this._positionPanel();
@@ -2569,6 +2582,10 @@ class FeedbackWidget extends HTMLElement {
         this._renderHistory();
       }
     } else {
+      if (this._backdropClickBound) {
+        this.removeEventListener("click", this._backdropClickBound);
+        this._backdropClickBound = null;
+      }
       this._closeAnnotator();
       this._setExpanded(false);
       this._stopVoiceInput();
@@ -3679,6 +3696,8 @@ class FeedbackWidget extends HTMLElement {
     const submitBtn = this.shadowRoot.querySelector(".submit");
     this._isSubmitting = true;
     submitBtn.disabled = true;
+    const originalSubmitText = submitBtn.textContent;
+    submitBtn.textContent = "Submitting...";
 
     try {
       const { db, firestore } = await this._ensureFirestore();
@@ -3774,6 +3793,7 @@ class FeedbackWidget extends HTMLElement {
     } finally {
       this._isSubmitting = false;
       submitBtn.disabled = false;
+      submitBtn.textContent = originalSubmitText;
     }
   }
 }
