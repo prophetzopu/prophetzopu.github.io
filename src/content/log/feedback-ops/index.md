@@ -31,6 +31,11 @@ Managing distributed feedback systems shouldn't require a full desktop environme
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@6c4740d -->
+### site-latest (6c4740d, 2026-12-31)
+- 6c4740d fix: preserve global receiver when invoking Window.fetch
+
+
 <!-- release-note:v2026.12.31-773014d -->
 ### v2026.12.31-773014d (2026-12-31)
 - 773014d feat(pr-conflicts): sync resolve-conflicts labels, markers, and 1-tap PR action
