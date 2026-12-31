@@ -1,7 +1,7 @@
 ---
 title: Lava Lamp
 date: 2026-12-19
-updated: 2026-12-29
+updated: 2026-12-31
 summary: A fullscreen 2D and 3D lava lamp built as a self-contained single-page HTML application.
 tags:
   - threejs
@@ -21,6 +21,18 @@ I built Magma Lumina, a fullscreen 2D and 3D lava lamp designed to run as a sing
 
 <details class="changelog">
 <summary>Changelog</summary>
+
+<!-- release-note:site-latest@ea191f4 -->
+### site-latest (ea191f4, 2026-12-31)
+- ea191f4 fix: [lava-lamp] Add different customizable background scenes like a desk... (#1)
+- ca90a1b feat(feedback): add App Check recaptcha-key to feedback-widget
+- 4595881 ci: harden dispatch-feedback-status workflow (F-07)
+- eb00a0b chore: untrack dist build outputs and add pull_request CI
+- 2a4cc17 ci: add dispatch-feedback-status workflow
+- 6822ad7 chore: commit pending local build and workspace updates
+- 944980f fix(mobile-ui): remediate mobile-ergonomic-ui audit violations
+- 965b22f feat: wire cross-project feedback widget and live debug telemetry (lava-lamp)
+
 
 <!-- release-note:site-latest@ca90a1b -->
 ### site-latest (ca90a1b, 2026-12-29)
