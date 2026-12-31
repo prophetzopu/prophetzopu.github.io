@@ -1,6 +1,11 @@
 {
   "schemaVersion": 1,
   "appSlug": "prism-cascade",
-  "generatedAt": "2026-12-29T03:13:37Z",
-  "items": {}
+  "generatedAt": "2026-12-31T04:53:35Z",
+  "items": {
+    "XIkWxORxfZrJRLTgSRFo": {
+      "status": "triaged",
+      "issueNumber": 1
+    }
+  }
 }
