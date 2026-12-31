@@ -651,6 +651,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "977b8583452403c5f8ef39241b117cf535140699",
       "last_synced_at": "2026-12-31T03:21:19.413Z"
+    },
+    {
+      "slug": "threadbare",
+      "log_slug": "threadbare",
+      "title": "Threadbare",
+      "repo": "prophet-zopu/threadbare",
+      "site_path": "public/threadbare",
+      "astro_page": "src/pages/threadbare.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "8bd913a02ab43590a4dac5ed682eb1630d9d6b20",
+      "last_synced_at": "2026-12-31T17:15:19.640Z"
     }
   ]
 }

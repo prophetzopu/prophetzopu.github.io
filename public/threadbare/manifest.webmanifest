@@ -1,0 +1,22 @@
+{
+  "name": "Threadbare",
+  "short_name": "Threadbare",
+  "description": "Elastic loom-plucking acoustic roguelite where your defensive spiderweb is a playable musical harp.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0C121D",
+  "theme_color": "#121620",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

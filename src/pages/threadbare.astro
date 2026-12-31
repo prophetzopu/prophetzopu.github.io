@@ -1,0 +1,180 @@
+---
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#121620" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Threadbare" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/threadbare/apple-touch-icon.png" />
+  <link rel="manifest" href="/threadbare/manifest.webmanifest" />
+  <title>Threadbare - Elastic Loom-Plucking Acoustic Roguelite</title>
+  <script is:inline type="module" crossorigin src="/threadbare/assets/index-0v9waqsp.js"></script>
+  <link rel="stylesheet" crossorigin href="/threadbare/assets/index-Bghmh4kF.css">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+</head>
+<body>
+  <div id="shell">
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="hud" class="hud-layer">
+      <div class="top-bar">
+        <div class="top-left-group">
+          <div class="pill glass" aria-label="Lantern Health and Wave">
+            <div id="hearts" class="hearts"></div>
+            <span id="waveLabel" class="tabular">W1</span>
+            <span id="dailyBadge" class="mini-badge" hidden>D</span>
+          </div>
+          <div id="bossBanner" class="pill glass boss-pill" hidden aria-label="Resonance Queen Counter-Melody">
+            <span id="bossOctaveLabel" class="tabular">OCT --</span>
+            <span class="boss-hp-track"><span id="bossHpFill" class="boss-hp-fill"></span></span>
+          </div>
+        </div>
+
+        <div class="top-right-group">
+          <div class="pill glass recedable" aria-label="Score and Chord Multiplier">
+            <span id="scoreLabel" class="tabular">0</span>
+            <span id="chordLabel" class="chord-value tabular">1.0x</span>
+          </div>
+          <button id="settingsBtn" class="icon-btn recedable" type="button" aria-label="Loom Settings" aria-expanded="false" aria-controls="settingsSheet">&#9881;</button>
+        </div>
+      </div>
+
+      <div id="bottomDock" class="bottom-dock recedable">
+        <div class="gauge-strip">
+          <div class="silk-meter-wrap glass" aria-label="Silk Spool">
+            <span class="meter-label">SILK</span>
+            <div class="silk-bar-track"><div id="silkFill" class="silk-bar-fill"></div></div>
+            <span id="silkText" class="tabular">100</span>
+          </div>
+          <span id="relicCountChip" class="pill-chip glass tabular" aria-label="Active Relics" title="Active Relics">0R</span>
+        </div>
+        <div id="threadRow" class="thread-row glass" role="radiogroup" aria-label="Thread Material">
+          <button class="thread-btn active" type="button" data-type="silk" role="radio" aria-checked="true" style="--btn-accent:#56F0E0"><span class="dot dot-silk"></span><span>Silk</span></button>
+          <button class="thread-btn" type="button" data-type="dew" role="radio" aria-checked="false" style="--btn-accent:#60A5FA"><span class="dot dot-dew"></span><span>Dew</span></button>
+          <button class="thread-btn" type="button" data-type="copper" role="radio" aria-checked="false" style="--btn-accent:#F59E0B"><span class="dot dot-copper"></span><span>Copper</span></button>
+          <button class="thread-btn" type="button" data-type="gold" role="radio" aria-checked="false" style="--btn-accent:#FFB547"><span class="dot dot-gold"></span><span>Gold</span></button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="glass" role="status" aria-live="polite"></div>
+    <div id="debugOverlay" aria-hidden="true"></div>
+    <div id="thumbZoneOverlay" aria-hidden="true"></div>
+    <div id="hitBoxOverlay" aria-hidden="true"></div>
+    <div id="wrongOrientation" class="orientation-overlay" hidden>
+      <div class="orientation-card glass">
+        <h2>Rotate to Portrait</h2>
+        <p>Threadbare is crafted for vertical one- or two-thumb loom play.</p>
+      </div>
+    </div>
+
+    <div id="scrim" class="scrim" aria-hidden="true"></div>
+
+    <section id="settingsSheet" class="sheet glass" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" aria-hidden="true" data-detent="collapsed">
+      <div class="sheet-drag-zone" data-sheet="settings">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-header">
+          <h3 id="settingsTitle" class="sheet-title">Loom Settings</h3>
+          <button id="closeSettingsBtn" class="icon-btn" type="button" aria-label="Close Settings">&times;</button>
+        </div>
+      </div>
+      <div class="sheet-body">
+        <div class="setting-row">
+          <label for="audioToggle">Audio Synth</label>
+          <input id="audioToggle" type="checkbox" checked />
+        </div>
+        <div class="setting-row">
+          <label for="hapticsToggle">Tension Haptics</label>
+          <input id="hapticsToggle" type="checkbox" checked />
+        </div>
+        <div class="setting-row">
+          <label for="fpsSelect">FPS Cap</label>
+          <select id="fpsSelect">
+            <option value="0">Auto</option>
+            <option value="120">120 FPS</option>
+            <option value="60">60 FPS</option>
+            <option value="30">30 FPS</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <label for="handednessSelect">Handedness</label>
+          <select id="handednessSelect">
+            <option value="right">Right</option>
+            <option value="left">Left</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <label for="reducedTransToggle">Solid Matte Chrome</label>
+          <input id="reducedTransToggle" type="checkbox" />
+        </div>
+        <div class="setting-row">
+          <label for="debugToggle">Show Debug Info</label>
+          <input id="debugToggle" type="checkbox" />
+        </div>
+        <div class="setting-row">
+          <div>
+            <div>Daily Loom Seed</div>
+            <div id="dailyBestMeta" class="setting-sub tabular">No record yet</div>
+          </div>
+          <button id="dailySeedBtn" class="secondary-btn" type="button">Start Daily</button>
+        </div>
+        <div id="relicListWrap" class="relic-list-wrap" hidden>
+          <div class="relic-list-title">Active Acoustic Relics</div>
+          <div id="relicList" class="relic-list"></div>
+        </div>
+        <div class="sheet-actions">
+          <button id="restartBtn" class="primary-cta" type="button">New Run</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="draftSheet" class="sheet glass" role="dialog" aria-modal="true" aria-labelledby="draftTitle" aria-hidden="true" data-detent="collapsed">
+      <div class="sheet-drag-zone" data-sheet="draft">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-header">
+          <div>
+            <h3 id="draftTitle" class="sheet-title">Loom Draft</h3>
+            <div id="draftSubtitle" class="setting-sub">Choose 1 acoustic relic</div>
+          </div>
+          <button id="closeDraftBtn" class="icon-btn" type="button" aria-label="Skip Draft">&times;</button>
+        </div>
+      </div>
+      <div class="sheet-body">
+        <div id="draftCards" class="draft-cards"></div>
+      </div>
+    </section>
+
+    <section id="debriefSheet" class="sheet glass" role="dialog" aria-modal="true" aria-labelledby="debriefTitle" aria-hidden="true" data-detent="collapsed">
+      <div class="sheet-drag-zone" data-sheet="debrief">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-header">
+          <h3 id="debriefTitle" class="sheet-title">Run Complete</h3>
+          <button id="closeDebriefBtn" class="icon-btn" type="button" aria-label="Close Summary">&times;</button>
+        </div>
+      </div>
+      <div class="sheet-body">
+        <div id="debriefStats" class="debrief-stats"></div>
+        <div class="sheet-actions stack">
+          <button id="encoreBtn" class="primary-cta" type="button" hidden>Enter Endless Encore</button>
+          <button id="debriefRestartBtn" class="primary-cta" type="button">Play Again</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script is:inline type="module" src="https://prophetzopu.github.io/shared/feedback-widget.v1.js"></script>
+  <feedback-widget
+    app="threadbare"
+    version="1.0.0"
+    position="bottom-right"
+    allow-screenshots="true"
+    data-allow-screenshots="true"
+  ></feedback-widget>
+
+</body>
+</html>
