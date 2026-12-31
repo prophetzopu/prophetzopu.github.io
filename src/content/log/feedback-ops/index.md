@@ -31,6 +31,18 @@ Managing distributed feedback systems shouldn't require a full desktop environme
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@6b8ea1a -->
+### site-latest (6b8ea1a, 2026-12-31)
+- 6b8ea1a feat(deeplink): support query-param deep links and preserve across OAuth
+- 85dc49a feat(quarantine): add quick archive and restore controls
+- 0575608 feat(ui): surface linked PR conflicts and quick Resolve/Resolving/Cancel button
+- 98cf55f feat(ops): add private archive viewer, possible-duplicate UI, and sibling navigation
+- 7ce5cda fix(auth): harden fetch receiver, OAuth state recovery, and background resume
+- 3255a43 fix(ui): preserve feed scroll position across in-place re-renders
+- 96d2b76 feat(ui): add mobile pull-to-refresh on feed scroll
+- caa2b8c feat(markers): sync word-boundary revival title formatter
+
+
 <!-- release-note:site-latest@85dc49a -->
 ### site-latest (85dc49a, 2026-12-31)
 - 85dc49a feat(quarantine): add quick archive and restore controls
