@@ -664,6 +664,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "8bd913a02ab43590a4dac5ed682eb1630d9d6b20",
       "last_synced_at": "2026-12-31T17:15:19.640Z"
+    },
+    {
+      "slug": "kintsugi-clockwork",
+      "log_slug": "kintsugi-clockwork",
+      "title": "Kintsugi Clockwork",
+      "repo": "prophet-zopu/kintsugi-clockwork",
+      "site_path": "public/kintsugi-clockwork",
+      "astro_page": "src/pages/kintsugi-clockwork.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "971c20a43644d1c098260b1dc9550e09a281f828",
+      "last_synced_at": "2026-12-31T17:30:41.289Z"
     }
   ]
 }

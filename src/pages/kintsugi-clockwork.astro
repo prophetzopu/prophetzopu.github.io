@@ -1,0 +1,238 @@
+---
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#121620" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Kintsugi Clockwork" />
+  <link rel="icon" type="image/svg+xml" href="/kintsugi-clockwork/icon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/kintsugi-clockwork/apple-touch-icon.png" />
+  <link rel="manifest" href="/kintsugi-clockwork/manifest.webmanifest" />
+  <title>Kintsugi Clockwork — Tactile Horological Puzzle Box</title>
+  <script is:inline type="module" crossorigin src="/kintsugi-clockwork/assets/index-BojORffp.js"></script>
+  <link rel="stylesheet" crossorigin href="/kintsugi-clockwork/assets/index-BWD-a626.css">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+</head>
+<body>
+  <div id="app-shell">
+    <canvas id="game-canvas" aria-label="Kintsugi Clockwork Timepiece Workbench"></canvas>
+
+    <!-- HUD Overlay Layer -->
+    <div id="hud-layer">
+      <!-- Top Telemetry Bar (Red Zone) -->
+      <header id="top-bar">
+        <div class="telemetry-pill glass-surface recedable hud-interactive" id="telemetry-pill" role="status" aria-live="polite">
+          <div class="timepiece-title-group">
+            <span class="timepiece-chapter" id="hud-chapter">Ch. 1 · Pocket Watch</span>
+            <span class="timepiece-name" id="hud-title">Station Master's Watch</span>
+          </div>
+          <div class="telemetry-divider"></div>
+          <div class="meter-readout" title="Spring Tension">
+            <div class="meter-bar-track">
+              <div class="meter-bar-fill" id="tension-fill"></div>
+            </div>
+            <span class="meter-val tabular" id="tension-val">0%</span>
+          </div>
+        </div>
+
+        <div class="top-actions recedable">
+          <button class="btn-hw btn-icon hud-interactive" id="btn-mute" aria-label="Toggle Sound" title="Toggle Sound">
+            <svg id="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <svg id="icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <line x1="23" y1="9" x2="17" y2="15"></line>
+              <line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+          </button>
+          <button class="btn-hw btn-icon hud-interactive" id="btn-menu" aria-label="Heirlooms &amp; Settings" aria-expanded="false" title="Heirlooms &amp; Settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Bottom Green Zone Dock -->
+      <footer id="bottom-dock">
+        <div class="dock-cluster">
+          <button class="btn-hw btn-pill hud-interactive" id="parts-pill" aria-expanded="false" title="Open Kintsugi Parts Tray">
+            <span class="pill-grabber-dot" id="parts-dot"></span>
+            <span id="parts-pill-label">Parts</span>
+            <span class="tabular" id="parts-pill-count" style="color: var(--ui-accent-primary);">1</span>
+          </button>
+          <button class="btn-hw btn-icon hud-interactive recedable" id="btn-loupe" aria-label="Toggle Jeweler's Loupe" title="Toggle 1.8x Loupe (or Double-Tap)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              <line x1="11" y1="8" x2="11" y2="14"></line>
+              <line x1="8" y1="11" x2="14" y2="11"></line>
+            </svg>
+          </button>
+        </div>
+        <!-- Reserve visual anchor for canvas-drawn Weighted Brass Crown -->
+        <div id="crown-hit-anchor" aria-hidden="true"></div>
+      </footer>
+    </div>
+
+    <!-- Backdrop Scrim for Expanded Sheets -->
+    <div id="sheet-scrim" aria-hidden="true"></div>
+
+    <!-- Parts Tray Sheet (Peek Detent — Canvas Above Remains Interactive) -->
+    <section class="bottom-sheet" id="parts-sheet" role="dialog" aria-label="Kintsugi Parts Tray" aria-hidden="true">
+      <div class="sheet-header" id="parts-sheet-header">
+        <div class="sheet-grabber-wrap"><div class="sheet-grabber"></div></div>
+        <div>
+          <div class="sheet-title">Kintsugi Parts Tray</div>
+          <div class="sheet-subtitle" id="parts-hint">Drag onto a cracked gear or tap a part, then tap a gear</div>
+        </div>
+        <button class="btn-hw btn-icon" id="btn-close-parts" aria-label="Collapse Parts Tray">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+      </div>
+      <div class="sheet-scroll">
+        <div class="parts-grid" id="parts-grid"></div>
+        <div class="tray-footer">
+          <button class="btn-hw btn-danger" id="btn-reset-timepiece">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="1 4 1 10 7 10"></polyline>
+              <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+            </svg>
+            <span>Reset</span>
+          </button>
+          <button class="btn-hw" id="btn-clear-selection" style="display:none;">
+            <span>Cancel Tool</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Heirlooms & Settings Sheet (Expanded Detent) -->
+    <section class="bottom-sheet" id="menu-sheet" role="dialog" aria-label="Heirlooms and Settings" aria-hidden="true">
+      <div class="sheet-header" id="menu-sheet-header">
+        <div class="sheet-grabber-wrap"><div class="sheet-grabber"></div></div>
+        <div>
+          <div class="sheet-title">Atelier Workbench</div>
+          <div class="sheet-subtitle" id="atelier-progress-summary">5 Heirloom Chapters (25) · Daily Horology · Settings</div>
+        </div>
+        <button class="btn-hw btn-icon" id="btn-close-menu" aria-label="Close Menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="tab-row">
+        <button class="tab-btn active" id="tab-heirlooms">Heirlooms</button>
+        <button class="tab-btn" id="tab-settings">Settings</button>
+      </div>
+      <div class="chapter-filter-row" id="chapter-filter-row"></div>
+      <div class="sheet-scroll" id="menu-scroll">
+        <div id="pane-heirlooms"></div>
+        <div id="pane-settings" style="display:none;">
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Crown Handedness</div>
+              <div class="setting-sub">Mirrors the rotary thumb dial corner</div>
+            </div>
+            <div class="segmented">
+              <button class="seg-btn" id="set-hand-left">Left</button>
+              <button class="seg-btn active" id="set-hand-right">Right</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Frame Rate Cap</div>
+              <div class="setting-sub">Battery &amp; thermal comfort limit</div>
+            </div>
+            <div class="segmented">
+              <button class="seg-btn" data-fps="30">30</button>
+              <button class="seg-btn" data-fps="60">60</button>
+              <button class="seg-btn active" data-fps="0">Auto</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Show Debug Info</div>
+              <div class="setting-sub">Live FPS, frame ms &amp; DPR readout</div>
+            </div>
+            <button class="seg-btn" id="set-debug-toggle">Off</button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Reduced Transparency</div>
+              <div class="setting-sub">Solid matte #151924 chrome fallback</div>
+            </div>
+            <button class="seg-btn" id="set-transp-toggle">Off</button>
+          </div>
+          <div class="setting-row" style="border-bottom:none;">
+            <div>
+              <div class="setting-label">Keyboard Controls</div>
+              <div class="setting-sub">← / → or A / D to wind crown · Z for Loupe · R to Reset</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Victory Memory Vignette Card -->
+    <aside class="glass-surface" id="victory-card" role="dialog" aria-label="Memory Restored">
+      <div class="victory-kicker" id="victory-kicker">Harmonic Lock-In</div>
+      <h2 class="victory-title" id="victory-title">Memory Restored</h2>
+      <div class="victory-medal-row" id="victory-medal-row"></div>
+      <p class="victory-story" id="victory-story"></p>
+      <div class="victory-actions">
+        <button class="btn-hw" id="btn-sanctuary">Sanctuary</button>
+        <button class="btn-hw btn-accent" id="btn-next-timepiece">Next Heirloom</button>
+      </div>
+    </aside>
+
+    <!-- Wrapping Mobile Toast -->
+    <div class="glass-surface" id="toast-bar" role="status" aria-live="polite"></div>
+
+    <!-- Floating Drag Ghost -->
+    <div id="drag-ghost" aria-hidden="true"></div>
+
+    <!-- Performance Debug Info Overlay -->
+    <div id="perf-debug" class="tabular" aria-hidden="true"></div>
+
+    <!-- Debug Overlays for window.__uiDebug -->
+    <div id="thumb-zone-overlay" aria-hidden="true">
+      <div class="zone-red"><span class="zone-label">RED ZONE (34% · Telemetry)</span></div>
+      <div class="zone-yellow"><span class="zone-label">YELLOW ZONE (28% · Stretch)</span></div>
+      <div class="zone-green"><span class="zone-label">GREEN ZONE (38% · Thumb Arc)</span></div>
+    </div>
+    <div id="hitbox-overlay" aria-hidden="true"></div>
+
+    <!-- Portrait Orientation Guard for Ultra-Short Mobile Landscape -->
+    <div id="orientation-guard">
+      <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#FFD15C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="6" y="2" width="12" height="20" rx="2" ry="2"></rect>
+        <line x1="12" y1="18" x2="12.01" y2="18"></line>
+      </svg>
+      <div style="font-size:18px;font-weight:700;color:#F1F5FD;">Rotate to Portrait</div>
+      <div style="font-size:13px;color:#A2B0C9;max-width:260px;">Kintsugi Clockwork is crafted for one-thumb portrait play.</div>
+    </div>
+  </div>
+
+  <script is:inline type="module" src="https://prophetzopu.github.io/shared/feedback-widget.v1.js"></script>
+  <feedback-widget
+    app="kintsugi-clockwork"
+    version="1.0.0"
+    position="bottom-left"
+    allow-screenshots="true"
+    data-allow-screenshots="true"
+  ></feedback-widget>
+</body>
+</html>
