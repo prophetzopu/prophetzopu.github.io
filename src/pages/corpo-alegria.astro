@@ -17,8 +17,8 @@
     <link rel="manifest" href="/corpo-alegria/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/corpo-alegria/icon.svg" />
     <title>Corpo Alegria — Synergy Sprint</title>
-    <script is:inline type="module" crossorigin src="/corpo-alegria/assets/index-pd-TAY4G.js"></script>
-    <link rel="stylesheet" crossorigin href="/corpo-alegria/assets/index-CDD99Jym.css">
+    <script is:inline type="module" crossorigin src="/corpo-alegria/assets/index-DKw1twVW.js"></script>
+    <link rel="stylesheet" crossorigin href="/corpo-alegria/assets/index-oJjHp-Y5.css">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   </head>
   <body>
@@ -54,6 +54,13 @@
 
         <!-- Compact non-interactive debug overlay (Show Debug Info toggle, default hidden) -->
         <div id="debug-info-overlay" class="debug-info-overlay hidden" aria-hidden="true"></div>
+
+        <!-- Transient mid-day event pill (only visible during 12s event) -->
+        <div id="event-pill" class="event-pill hidden" aria-live="polite"></div>
+
+        <!-- Transient narrative bark / onboarding banner (auto-hides, non-blocking) -->
+        <div id="narrative-banner" class="narrative-banner hidden" aria-live="polite"></div>
+        <div id="onboarding-banner" class="onboarding-banner hidden" aria-live="polite"></div>
 
         <!-- Bottom left/right grabber bar (tucked cleanly in Green Zone) -->
         <button
@@ -161,6 +168,7 @@
             <button id="btn-sheet-pause" class="sheet-chip-btn" type="button">Pause</button>
             <button id="btn-sheet-mute" class="sheet-chip-btn" type="button">Audio: On</button>
             <button id="btn-sheet-tutorial" class="sheet-chip-btn" type="button">How to Play</button>
+            <button id="btn-sheet-title" class="sheet-chip-btn" type="button">Title</button>
             <button id="btn-sheet-restart" class="sheet-chip-btn btn-destructive" type="button">Restart</button>
           </div>
 
@@ -169,6 +177,11 @@
             <div class="sheet-section">
               <h3 class="sheet-section-title">Active Perks</h3>
               <div id="sheet-perks" class="chip-wrap"></div>
+            </div>
+
+            <div class="sheet-section hidden" id="sheet-synergies-section">
+              <h3 class="sheet-section-title">Active Synergies</h3>
+              <div id="sheet-synergies" class="chip-wrap"></div>
             </div>
 
             <div class="sheet-section">
@@ -206,10 +219,40 @@
                 <span class="setting-label">Show Debug Info</span>
                 <button id="btn-toggle-debug" class="sheet-chip-btn" type="button">Off</button>
               </div>
+              <div class="setting-row">
+                <span class="setting-label">Reduced Motion</span>
+                <button id="btn-toggle-reduced-motion" class="sheet-chip-btn" type="button">Off</button>
+              </div>
+              <div class="setting-row">
+                <span class="setting-label">SFX Volume</span>
+                <div class="segmented-row compact" id="sfx-volume-selector">
+                  <button class="seg-btn" data-sfx="0" type="button">0%</button>
+                  <button class="seg-btn" data-sfx="0.5" type="button">50%</button>
+                  <button class="seg-btn" data-sfx="0.8" type="button">80%</button>
+                </div>
+              </div>
+              <div class="setting-row">
+                <span class="setting-label">Music Volume</span>
+                <div class="segmented-row compact" id="music-volume-selector">
+                  <button class="seg-btn" data-music="0" type="button">0%</button>
+                  <button class="seg-btn" data-music="0.35" type="button">35%</button>
+                  <button class="seg-btn" data-music="0.65" type="button">65%</button>
+                </div>
+              </div>
             </div>
 
             <div class="sheet-section">
-              <h3 class="sheet-section-title">Culture Glossary <span id="glossary-progress" class="section-meta">0/18</span></h3>
+              <h3 class="sheet-section-title">Badges <span id="badges-progress" class="section-meta">0/10</span></h3>
+              <div id="badges-list" class="glossary-list"></div>
+            </div>
+
+            <div class="sheet-section">
+              <h3 class="sheet-section-title">Office Cast <span id="cast-progress" class="section-meta">1/5</span></h3>
+              <div id="cast-list" class="glossary-list"></div>
+            </div>
+
+            <div class="sheet-section">
+              <h3 class="sheet-section-title">Culture Glossary <span id="glossary-progress" class="section-meta">0/24</span></h3>
               <div id="glossary-list" class="glossary-list"></div>
             </div>
           </div>
@@ -228,7 +271,7 @@
       app="corpo-alegria"
       version="1.0.0"
       data-app-version="1.0.0"
-      data-build-sha="19c96b9"
+      data-build-sha="1734715"
       position="bottom-left"
       allow-screenshots="true"
       data-allow-screenshots="true"
