@@ -703,6 +703,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "ff9d4d3f99d29b855182da51f9183331dede2554",
       "last_synced_at": "2026-12-31T17:44:04.184Z"
+    },
+    {
+      "slug": "alibi-architect",
+      "log_slug": "alibi-architect",
+      "title": "Alibi Architect",
+      "repo": "prophet-zopu/alibi-architect",
+      "site_path": "public/alibi-architect",
+      "astro_page": "src/pages/alibi-architect.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "ab75e0ad55ae1cbc257879184f85b45120a420f4",
+      "last_synced_at": "2026-12-31T17:45:13.471Z"
     }
   ]
 }
