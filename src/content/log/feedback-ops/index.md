@@ -31,6 +31,15 @@ Managing distributed feedback systems shouldn't require a full desktop environme
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@7ce5cda -->
+### site-latest (7ce5cda, 2026-12-31)
+- 7ce5cda fix(auth): harden fetch receiver, OAuth state recovery, and background resume
+- 3255a43 fix(ui): preserve feed scroll position across in-place re-renders
+- 96d2b76 feat(ui): add mobile pull-to-refresh on feed scroll
+- caa2b8c feat(markers): sync word-boundary revival title formatter
+- 6c4740d fix: preserve global receiver when invoking Window.fetch
+
+
 <!-- release-note:site-latest@3255a43 -->
 ### site-latest (3255a43, 2026-12-31)
 - 3255a43 fix(ui): preserve feed scroll position across in-place re-renders
