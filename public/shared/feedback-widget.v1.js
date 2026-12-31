@@ -13,6 +13,22 @@
  *   allow-screenshots      (optional) "true" | "false" (default: "true"). Hides canvas snapshot when "false".
  *   data-allow-screenshots (optional) Same as allow-screenshots; takes precedence when both are set.
  *   status-url        (optional) Status index JSON URL (default: https://prophetzopu.github.io/feedback-status/<slug>.json)
+ *   theme             (optional) "dark" | "light" | "auto" (default: "dark"; "auto" follows prefers-color-scheme)
+ *
+ * Theming / CSS Custom Properties (override on `feedback-widget` or `:root`):
+ *   --fb-font-family, --fb-font-mono, --fb-z-index,
+ *   --fb-accent, --fb-accent-text, --fb-accent-soft, --fb-accent-border,
+ *   --fb-success, --fb-success-soft, --fb-warning, --fb-danger, --fb-danger-strong,
+ *   --fb-danger-soft, --fb-danger-border,
+ *   --fb-bg, --fb-bg-fab, --fb-bg-toast, --fb-bg-backdrop, --fb-bg-stage,
+ *   --fb-surface, --fb-surface-hover, --fb-surface-subtle,
+ *   --fb-text, --fb-text-strong, --fb-text-secondary, --fb-text-muted,
+ *   --fb-border, --fb-border-subtle, --fb-border-strong,
+ *   --fb-radius-panel, --fb-radius-card, --fb-radius-control, --fb-radius-sm, --fb-radius-pill,
+ *   --fb-shadow-fab, --fb-shadow-panel, --fb-shadow-modal, --fb-panel-padding, --fb-backdrop-filter
+ *   Also exposes Shadow DOM ::part(...) hooks: fab, badge, restore-tab, panel, header, title,
+ *   tabs, tab, submit, toast, history-toolbar, history-search, history-filters, history-list,
+ *   history-item, status-pill, annotator-dialog.
  *
  * Optional JS properties:
  *   el.getDebugState = () => ({ ... }); // max 50 keys
@@ -37,6 +53,7 @@ const DEFAULT_FIREBASE_CONFIG = {
   appId: "1:150083373050:web:bfb0ddaf063db732abc643",
   measurementId: "G-1VZW9ZWLVB",
 };
+const DEFAULT_RECAPTCHA_SITE_KEY = "6Lce700uAAAAACgsMSaOfDg9O2-1D2WgZv5qIQl4";
 
 const MAX_RAW_TEXT = 1000;
 const MAX_CONSOLE_ERRORS = 10;
@@ -45,8 +62,12 @@ const MAX_WEBGL_RENDERER_LEN = 120;
 const BUILD_SHA_RE = /^[0-9a-fA-F]{7,40}$/;
 const MAX_SNAPSHOT_EDGE = 1280;
 const MAX_SNAPSHOT_BYTES = 500 * 1024;
+const MAX_SNAPSHOT_BASE64_LEN = 700000;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const SNAPSHOT_QUALITIES = [0.7, 0.5, 0.35];
+const SNAPSHOT_DOWNSCALE_STEPS = 4;
+const SNAPSHOT_DOWNSCALE_FACTOR = 0.75;
+const MIN_SNAPSHOT_EDGE = 320;
 const DRAG_THRESHOLD_PX = 5;
 const VIEWPORT_MARGIN_PX = 8;
 const STORAGE_KEY_PREFIX = "feedback-widget:";
@@ -266,6 +287,137 @@ function formatShortDate(iso) {
   }
 }
 
+function parseTimestampMs(iso) {
+  if (!iso || (typeof iso !== "string" && typeof iso !== "number" && !(iso instanceof Date))) {
+    return NaN;
+  }
+  const d = new Date(iso);
+  const ms = d.getTime();
+  return Number.isFinite(ms) ? ms : NaN;
+}
+
+function formatHistoryTimestamp(iso, nowMs = Date.now()) {
+  const ms = parseTimestampMs(iso);
+  if (!Number.isFinite(ms)) {
+    return { label: "Date unavailable", title: "", dateTime: "" };
+  }
+  const d = new Date(ms);
+  const nowYear = new Date(nowMs).getFullYear();
+  const includeYear = d.getFullYear() !== nowYear;
+  let label = "";
+  let title = "";
+  try {
+    const labelOpts = {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    };
+    if (includeYear) labelOpts.year = "numeric";
+    label = new Intl.DateTimeFormat(undefined, labelOpts).format(d);
+  } catch {
+    label = formatShortDate(iso) || d.toISOString().slice(0, 10);
+  }
+  try {
+    title = new Intl.DateTimeFormat(undefined, {
+      weekday: "short",
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      second: "2-digit",
+      timeZoneName: "short",
+    }).format(d);
+  } catch {
+    title = d.toISOString();
+  }
+  return {
+    label,
+    title,
+    dateTime: d.toISOString(),
+  };
+}
+
+function entryMatchesStatusFilter(entry, filter) {
+  if (!filter || filter === "all") return true;
+  const status = entry && entry.status ? String(entry.status) : "submitted";
+  const parts = Array.isArray(entry && entry.parts) ? entry.parts : [];
+  if (filter === "flagged") {
+    if (status.startsWith("flagged_")) return true;
+    return parts.some((p) => p && typeof p.status === "string" && p.status.startsWith("flagged_"));
+  }
+  if (status === filter) return true;
+  if (parts.length > 1) {
+    return parts.some((p) => p && p.status === filter);
+  }
+  return false;
+}
+
+function entryMatchesDateFilter(entry, dateRange, nowMs = Date.now()) {
+  if (!dateRange || dateRange === "all") return true;
+  const ms = parseTimestampMs(entry && entry.submittedAt);
+  if (!Number.isFinite(ms)) return false;
+  let windowMs = 0;
+  if (dateRange === "7d") windowMs = 7 * 24 * 60 * 60 * 1000;
+  else if (dateRange === "30d") windowMs = 30 * 24 * 60 * 60 * 1000;
+  else if (dateRange === "90d") windowMs = 90 * 24 * 60 * 60 * 1000;
+  else return true;
+  return nowMs - ms <= windowMs;
+}
+
+function entryMatchesSearchQuery(entry, rawQuery) {
+  const q = String(rawQuery || "").trim().toLowerCase();
+  if (!q) return true;
+  const parts = Array.isArray(entry && entry.parts) ? entry.parts : [];
+  const status = entry && entry.status ? String(entry.status) : "submitted";
+  const haystacks = [
+    entry && entry.text,
+    entry && entry.id,
+    entry && entry.category,
+    status,
+    getStatusPillLabel(status),
+    entry && entry.disputeType,
+  ];
+  for (const p of parts) {
+    if (!p) continue;
+    haystacks.push(p.summary, p.status, getStatusPillLabel(p.status));
+    if (p.issueNumber !== undefined && p.issueNumber !== null) {
+      haystacks.push(`#${p.issueNumber}`, String(p.issueNumber));
+    }
+  }
+  return haystacks.some((val) => val && String(val).toLowerCase().includes(q));
+}
+
+function filterAndSortHistory(entries, filters = {}, nowMs = Date.now()) {
+  const list = Array.isArray(entries) ? entries : [];
+  const search = filters.search || "";
+  const status = filters.status || "all";
+  const category = filters.category || "all";
+  const dateRange = filters.dateRange || "all";
+  const filtered = list.filter((entry) => {
+    if (!entryMatchesStatusFilter(entry, status)) return false;
+    if (category && category !== "all") {
+      const cat = entry && entry.category ? String(entry.category).toLowerCase() : "";
+      if (cat !== category.toLowerCase()) return false;
+    }
+    if (!entryMatchesDateFilter(entry, dateRange, nowMs)) return false;
+    if (!entryMatchesSearchQuery(entry, search)) return false;
+    return true;
+  });
+  return filtered
+    .map((entry, idx) => ({ entry, idx, ms: parseTimestampMs(entry && entry.submittedAt) }))
+    .sort((a, b) => {
+      const aValid = Number.isFinite(a.ms);
+      const bValid = Number.isFinite(b.ms);
+      if (aValid && bValid && b.ms !== a.ms) return b.ms - a.ms;
+      if (aValid && !bValid) return -1;
+      if (!aValid && bValid) return 1;
+      return a.idx - b.idx;
+    })
+    .map((item) => item.entry);
+}
+
 function escapeHtml(value) {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -356,12 +508,17 @@ class FeedbackWidget extends HTMLElement {
     this._annotatorDrag = null;
     this._db = null;
     this._firestoreMod = null;
+    this._firestorePromise = null;
     this._dragState = null;
     this._suppressNextFabClick = false;
     this._customPos = null;
     this._activeTab = "new";
     this._expandedDisputeId = null;
     this._history = [];
+    this._historySearch = "";
+    this._historyStatusFilter = "all";
+    this._historyCategoryFilter = "all";
+    this._historyDateFilter = "all";
     this._isRefreshingStatus = false;
     this._recognition = null;
     this._isListening = false;
@@ -408,6 +565,7 @@ class FeedbackWidget extends HTMLElement {
     this._loadPreferences();
     this._loadHistory();
     this._render();
+    this._restoreDraft();
     this._applyHiddenState();
     this._applyCustomPosition();
     this._bindEvents();
@@ -451,6 +609,55 @@ class FeedbackWidget extends HTMLElement {
 
   _statusPollStorageKey() {
     return `${STATUS_POLL_KEY_PREFIX}${this._getAppSlug()}`;
+  }
+
+  _draftStorageKey() {
+    return `fb_draft_${this._getAppSlug() || "default"}`;
+  }
+
+  _loadDraft() {
+    try {
+      const val = localStorage.getItem(this._draftStorageKey());
+      return typeof val === "string" ? val : "";
+    } catch {
+      return "";
+    }
+  }
+
+  _saveDraft(text) {
+    const val = String(text ?? "");
+    try {
+      if (val.trim()) {
+        localStorage.setItem(this._draftStorageKey(), val);
+      } else {
+        localStorage.removeItem(this._draftStorageKey());
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  _clearDraft() {
+    try {
+      localStorage.removeItem(this._draftStorageKey());
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  _restoreDraft() {
+    if (!this.shadowRoot) return;
+    const textarea = this.shadowRoot.querySelector("#rawText");
+    if (!textarea || (textarea.value && textarea.value.length > 0)) return;
+    const draft = this._loadDraft();
+    if (!draft) return;
+    textarea.value = draft.slice(0, MAX_RAW_TEXT);
+    const charCount = this.shadowRoot.querySelector("#charCount");
+    if (charCount) {
+      charCount.textContent = `${textarea.value.length} / ${MAX_RAW_TEXT}`;
+    }
   }
 
   _getStatusUrl() {
@@ -909,26 +1116,212 @@ class FeedbackWidget extends HTMLElement {
     this.shadowRoot.innerHTML = `
       <style>
         :host {
+          --fb-font-family: inherit;
+          --fb-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+          --fb-z-index: 9999;
+
+          --fb-accent: #38bdf8;
+          --fb-accent-text: #0f172a;
+          --fb-accent-soft: rgba(56, 189, 248, 0.16);
+          --fb-accent-border: rgba(56, 189, 248, 0.45);
+          --fb-success: #6ee7b7;
+          --fb-success-soft: rgba(16, 185, 129, 0.2);
+          --fb-warning: #fbbf24;
+          --fb-danger: #fda4af;
+          --fb-danger-strong: #f43f5e;
+          --fb-danger-soft: rgba(244, 63, 94, 0.22);
+          --fb-danger-border: rgba(248, 113, 113, 0.4);
+          --fb-danger-bg: rgba(127, 29, 29, 0.35);
+          --fb-danger-text: #fecaca;
+
+          --fb-bg: rgba(15, 23, 42, 0.92);
+          --fb-bg-fab: rgba(15, 23, 42, 0.82);
+          --fb-bg-fab-border-badge: #0f172a;
+          --fb-bg-restore: rgba(15, 23, 42, 0.55);
+          --fb-bg-restore-hover: rgba(15, 23, 42, 0.88);
+          --fb-bg-toast: rgba(15, 23, 42, 0.95);
+          --fb-bg-backdrop: rgba(2, 6, 23, 0.86);
+          --fb-bg-dialog: rgba(15, 23, 42, 0.96);
+          --fb-bg-stage: #020617;
+          --fb-surface: rgba(30, 41, 59, 0.85);
+          --fb-surface-input: rgba(30, 41, 59, 0.9);
+          --fb-surface-card: rgba(30, 41, 59, 0.72);
+          --fb-surface-hover: rgba(51, 65, 85, 0.9);
+          --fb-surface-subtle: rgba(15, 23, 42, 0.52);
+          --fb-surface-btn: rgba(15, 23, 42, 0.75);
+          --fb-pill-bg: rgba(148, 163, 184, 0.2);
+
+          --fb-text: #f1f5f9;
+          --fb-text-strong: #f8fafc;
+          --fb-text-secondary: #cbd5e1;
+          --fb-text-muted: #94a3b8;
+          --fb-text-control: #e2e8f0;
+
+          --fb-border: rgba(255, 255, 255, 0.16);
+          --fb-border-control: rgba(255, 255, 255, 0.18);
+          --fb-border-subtle: rgba(255, 255, 255, 0.12);
+          --fb-border-faint: rgba(255, 255, 255, 0.08);
+          --fb-border-strong: rgba(255, 255, 255, 0.28);
+
+          --fb-radius-panel: 16px;
+          --fb-radius-card: 12px;
+          --fb-radius-control: 10px;
+          --fb-radius-sm: 8px;
+          --fb-radius-pill: 999px;
+
+          --fb-shadow-fab: 0 8px 24px rgba(0, 0, 0, 0.35);
+          --fb-shadow-panel: 0 16px 40px rgba(0, 0, 0, 0.45);
+          --fb-shadow-modal: 0 20px 50px rgba(0, 0, 0, 0.6);
+
+          --fb-panel-padding: 16px;
+          --fb-backdrop-filter: blur(16px);
+          --fb-backdrop-filter-sm: blur(12px);
+
           position: fixed;
           bottom: max(12px, env(safe-area-inset-bottom));
           ${posStyle}
-          z-index: 9999;
-          font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+          z-index: var(--fb-z-index);
+          font-family: var(--fb-font-family);
+          color: var(--fb-text);
+          line-height: 1.4;
+          -webkit-font-smoothing: antialiased;
+        }
+        :host([theme="light"]) {
+          --fb-accent: #0284c7;
+          --fb-accent-text: #ffffff;
+          --fb-accent-soft: rgba(2, 132, 199, 0.12);
+          --fb-accent-border: rgba(2, 132, 199, 0.45);
+          --fb-success: #047857;
+          --fb-success-soft: rgba(16, 185, 129, 0.16);
+          --fb-warning: #b45309;
+          --fb-danger: #be123c;
+          --fb-danger-strong: #e11d48;
+          --fb-danger-soft: rgba(225, 29, 72, 0.12);
+          --fb-danger-border: rgba(225, 29, 72, 0.35);
+          --fb-danger-bg: rgba(225, 29, 72, 0.1);
+          --fb-danger-text: #9f1239;
+
+          --fb-bg: rgba(255, 255, 255, 0.96);
+          --fb-bg-fab: rgba(15, 23, 42, 0.9);
+          --fb-bg-fab-border-badge: #ffffff;
+          --fb-bg-restore: rgba(255, 255, 255, 0.85);
+          --fb-bg-restore-hover: #ffffff;
+          --fb-bg-toast: rgba(15, 23, 42, 0.95);
+          --fb-bg-backdrop: rgba(15, 23, 42, 0.65);
+          --fb-bg-dialog: #ffffff;
+          --fb-bg-stage: #f1f5f9;
+          --fb-surface: #f8fafc;
+          --fb-surface-input: #ffffff;
+          --fb-surface-card: #f8fafc;
+          --fb-surface-hover: #e2e8f0;
+          --fb-surface-subtle: #f1f5f9;
+          --fb-surface-btn: #ffffff;
+          --fb-pill-bg: rgba(100, 116, 139, 0.16);
+
+          --fb-text: #1e293b;
+          --fb-text-strong: #0f172a;
+          --fb-text-secondary: #334155;
+          --fb-text-muted: #64748b;
+          --fb-text-control: #1e293b;
+
+          --fb-border: rgba(15, 23, 42, 0.14);
+          --fb-border-control: rgba(15, 23, 42, 0.2);
+          --fb-border-subtle: rgba(15, 23, 42, 0.1);
+          --fb-border-faint: rgba(15, 23, 42, 0.08);
+          --fb-border-strong: rgba(15, 23, 42, 0.3);
+
+          --fb-shadow-fab: 0 8px 24px rgba(15, 23, 42, 0.22);
+          --fb-shadow-panel: 0 16px 40px rgba(15, 23, 42, 0.18);
+          --fb-shadow-modal: 0 20px 50px rgba(15, 23, 42, 0.25);
+        }
+        @media (prefers-color-scheme: light) {
+          :host([theme="auto"]) {
+            --fb-accent: #0284c7;
+            --fb-accent-text: #ffffff;
+            --fb-accent-soft: rgba(2, 132, 199, 0.12);
+            --fb-accent-border: rgba(2, 132, 199, 0.45);
+            --fb-success: #047857;
+            --fb-success-soft: rgba(16, 185, 129, 0.16);
+            --fb-warning: #b45309;
+            --fb-danger: #be123c;
+            --fb-danger-strong: #e11d48;
+            --fb-danger-soft: rgba(225, 29, 72, 0.12);
+            --fb-danger-border: rgba(225, 29, 72, 0.35);
+            --fb-danger-bg: rgba(225, 29, 72, 0.1);
+            --fb-danger-text: #9f1239;
+
+            --fb-bg: rgba(255, 255, 255, 0.96);
+            --fb-bg-fab: rgba(15, 23, 42, 0.9);
+            --fb-bg-fab-border-badge: #ffffff;
+            --fb-bg-restore: rgba(255, 255, 255, 0.85);
+            --fb-bg-restore-hover: #ffffff;
+            --fb-bg-toast: rgba(15, 23, 42, 0.95);
+            --fb-bg-backdrop: rgba(15, 23, 42, 0.65);
+            --fb-bg-dialog: #ffffff;
+            --fb-bg-stage: #f1f5f9;
+            --fb-surface: #f8fafc;
+            --fb-surface-input: #ffffff;
+            --fb-surface-card: #f8fafc;
+            --fb-surface-hover: #e2e8f0;
+            --fb-surface-subtle: #f1f5f9;
+            --fb-surface-btn: #ffffff;
+            --fb-pill-bg: rgba(100, 116, 139, 0.16);
+
+            --fb-text: #1e293b;
+            --fb-text-strong: #0f172a;
+            --fb-text-secondary: #334155;
+            --fb-text-muted: #64748b;
+            --fb-text-control: #1e293b;
+
+            --fb-border: rgba(15, 23, 42, 0.14);
+            --fb-border-control: rgba(15, 23, 42, 0.2);
+            --fb-border-subtle: rgba(15, 23, 42, 0.1);
+            --fb-border-faint: rgba(15, 23, 42, 0.08);
+            --fb-border-strong: rgba(15, 23, 42, 0.3);
+
+            --fb-shadow-fab: 0 8px 24px rgba(15, 23, 42, 0.22);
+            --fb-shadow-panel: 0 16px 40px rgba(15, 23, 42, 0.18);
+            --fb-shadow-modal: 0 20px 50px rgba(15, 23, 42, 0.25);
+          }
+        }
+        *, *::before, *::after {
+          box-sizing: border-box;
+        }
+        button, input, select, textarea {
+          font-family: inherit;
+        }
+        button:focus-visible,
+        input:focus-visible,
+        select:focus-visible,
+        textarea:focus-visible {
+          outline: 2px solid var(--fb-accent);
+          outline-offset: 2px;
+        }
+        .sr-only {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          padding: 0;
+          margin: -1px;
+          overflow: hidden;
+          clip: rect(0, 0, 0, 0);
+          white-space: nowrap;
+          border: 0;
         }
         .fab {
           position: relative;
           min-height: 44px;
           padding: 0 16px;
-          border-radius: 999px;
-          border: 1px solid rgba(255, 255, 255, 0.18);
-          background: rgba(15, 23, 42, 0.82);
-          -webkit-backdrop-filter: blur(12px);
-          backdrop-filter: blur(12px);
+          border-radius: var(--fb-radius-pill);
+          border: 1px solid var(--fb-border-control);
+          background: var(--fb-bg-fab);
+          -webkit-backdrop-filter: var(--fb-backdrop-filter-sm);
+          backdrop-filter: var(--fb-backdrop-filter-sm);
           color: #f8fafc;
           font-size: 14px;
           font-weight: 600;
           cursor: grab;
-          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+          box-shadow: var(--fb-shadow-fab);
           touch-action: none;
           user-select: none;
           -webkit-user-select: none;
@@ -941,14 +1334,14 @@ class FeedbackWidget extends HTMLElement {
           height: 18px;
           padding: 0 5px;
           box-sizing: border-box;
-          border-radius: 999px;
-          background: #f43f5e;
+          border-radius: var(--fb-radius-pill);
+          background: var(--fb-danger-strong);
           color: #fff;
           font-size: 11px;
           font-weight: 700;
-          line-height: 18px;
+          line-height: 14px;
           text-align: center;
-          border: 2px solid #0f172a;
+          border: 2px solid var(--fb-bg-fab-border-badge);
           display: none;
           pointer-events: none;
         }
@@ -964,11 +1357,11 @@ class FeedbackWidget extends HTMLElement {
           width: 22px;
           height: 44px;
           padding: 0;
-          border: 1px solid rgba(255, 255, 255, 0.16);
-          background: rgba(15, 23, 42, 0.55);
+          border: 1px solid var(--fb-border);
+          background: var(--fb-bg-restore);
           -webkit-backdrop-filter: blur(8px);
           backdrop-filter: blur(8px);
-          color: #e2e8f0;
+          color: var(--fb-text-control);
           font-size: 13px;
           font-weight: 700;
           line-height: 1;
@@ -979,7 +1372,7 @@ class FeedbackWidget extends HTMLElement {
           align-items: center;
           justify-content: center;
           touch-action: manipulation;
-          z-index: 9999;
+          z-index: var(--fb-z-index);
         }
         .restore-tab.visible {
           display: flex;
@@ -987,17 +1380,17 @@ class FeedbackWidget extends HTMLElement {
         .restore-tab.right {
           right: 0;
           border-right: none;
-          border-radius: 10px 0 0 10px;
+          border-radius: var(--fb-radius-control) 0 0 var(--fb-radius-control);
         }
         .restore-tab.left {
           left: 0;
           border-left: none;
-          border-radius: 0 10px 10px 0;
+          border-radius: 0 var(--fb-radius-control) var(--fb-radius-control) 0;
         }
         .restore-tab:hover,
         .restore-tab:focus-visible {
           opacity: 0.95;
-          background: rgba(15, 23, 42, 0.88);
+          background: var(--fb-bg-restore-hover);
         }
         .panel {
           position: fixed;
@@ -1006,14 +1399,14 @@ class FeedbackWidget extends HTMLElement {
           width: min(360px, calc(100vw - 24px));
           max-height: calc(100vh - 100px);
           overflow-y: auto;
-          padding: 16px;
-          border-radius: 16px;
-          border: 1px solid rgba(255, 255, 255, 0.16);
-          background: rgba(15, 23, 42, 0.92);
-          -webkit-backdrop-filter: blur(16px);
-          backdrop-filter: blur(16px);
-          color: #f1f5f9;
-          box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+          padding: var(--fb-panel-padding);
+          border-radius: var(--fb-radius-panel);
+          border: 1px solid var(--fb-border);
+          background: var(--fb-bg);
+          -webkit-backdrop-filter: var(--fb-backdrop-filter);
+          backdrop-filter: var(--fb-backdrop-filter);
+          color: var(--fb-text);
+          box-shadow: var(--fb-shadow-panel);
           display: none;
           box-sizing: border-box;
         }
@@ -1070,7 +1463,7 @@ class FeedbackWidget extends HTMLElement {
           gap: 8px;
           margin-bottom: 10px;
           font-size: 12px;
-          color: #cbd5e1;
+          color: var(--fb-text-secondary);
         }
         .routing-toggle {
           display: inline-flex;
@@ -1080,11 +1473,12 @@ class FeedbackWidget extends HTMLElement {
         }
         .routing-target {
           font-size: 11px;
-          color: #94a3b8;
+          color: var(--fb-text-muted);
         }
         .title {
           font-size: 15px;
           font-weight: 700;
+          color: var(--fb-text-strong);
         }
         .header-actions {
           display: flex;
@@ -1095,41 +1489,41 @@ class FeedbackWidget extends HTMLElement {
         .hide-btn {
           min-height: 32px;
           padding: 0 8px;
-          border: 1px solid rgba(255, 255, 255, 0.14);
-          border-radius: 8px;
+          border: 1px solid var(--fb-border);
+          border-radius: var(--fb-radius-sm);
           background: transparent;
-          color: #94a3b8;
+          color: var(--fb-text-muted);
           font-size: 12px;
           cursor: pointer;
           touch-action: manipulation;
         }
         .expand-btn:hover,
         .hide-btn:hover {
-          color: #e2e8f0;
-          border-color: rgba(255, 255, 255, 0.28);
+          color: var(--fb-text-strong);
+          border-color: var(--fb-border-strong);
         }
         .close {
           min-width: 36px;
           min-height: 36px;
           border: none;
           background: transparent;
-          color: #cbd5e1;
+          color: var(--fb-text-secondary);
           font-size: 18px;
           cursor: pointer;
         }
         label {
           display: block;
           font-size: 12px;
-          color: #cbd5e1;
+          color: var(--fb-text-secondary);
           margin: 10px 0 4px;
         }
         select, input, textarea {
           width: 100%;
           box-sizing: border-box;
-          border-radius: 10px;
-          border: 1px solid rgba(255, 255, 255, 0.18);
-          background: rgba(30, 41, 59, 0.9);
-          color: #f8fafc;
+          border-radius: var(--fb-radius-control);
+          border: 1px solid var(--fb-border-control);
+          background: var(--fb-surface-input);
+          color: var(--fb-text-strong);
           padding: 10px 12px;
           font-size: 14px;
           font-family: inherit;
@@ -1145,7 +1539,7 @@ class FeedbackWidget extends HTMLElement {
           gap: 8px;
           flex-wrap: wrap;
           font-size: 11px;
-          color: #94a3b8;
+          color: var(--fb-text-muted);
           margin-top: 6px;
         }
         .meta-right {
@@ -1164,21 +1558,21 @@ class FeedbackWidget extends HTMLElement {
         .snapshot-btn {
           width: 100%;
           min-height: 40px;
-          border-radius: 10px;
-          border: 1px solid rgba(56, 189, 248, 0.4);
-          background: rgba(30, 41, 59, 0.85);
-          color: #e2e8f0;
+          border-radius: var(--fb-radius-control);
+          border: 1px solid var(--fb-accent-border);
+          background: var(--fb-surface);
+          color: var(--fb-text-control);
           font-size: 13px;
           font-weight: 600;
           cursor: pointer;
           touch-action: manipulation;
         }
         .snapshot-btn:hover {
-          background: rgba(51, 65, 85, 0.9);
+          background: var(--fb-surface-hover);
         }
         .snapshot-status {
           font-size: 11px;
-          color: #fbbf24;
+          color: var(--fb-warning);
           margin-top: 6px;
           display: none;
         }
@@ -1191,9 +1585,9 @@ class FeedbackWidget extends HTMLElement {
           align-items: center;
           gap: 10px;
           padding: 6px;
-          border-radius: 10px;
-          border: 1px solid rgba(255, 255, 255, 0.14);
-          background: rgba(15, 23, 42, 0.7);
+          border-radius: var(--fb-radius-control);
+          border: 1px solid var(--fb-border);
+          background: var(--fb-surface-subtle);
         }
         .snapshot-preview.visible {
           display: flex;
@@ -1203,12 +1597,12 @@ class FeedbackWidget extends HTMLElement {
           height: 48px;
           object-fit: cover;
           border-radius: 6px;
-          background: #020617;
+          background: var(--fb-bg-stage);
           flex-shrink: 0;
         }
         .snapshot-meta {
           font-size: 11px;
-          color: #cbd5e1;
+          color: var(--fb-text-secondary);
           flex: 1;
           min-width: 0;
         }
@@ -1221,25 +1615,25 @@ class FeedbackWidget extends HTMLElement {
         .snapshot-edit {
           min-height: 32px;
           padding: 0 10px;
-          border-radius: 8px;
-          border: 1px solid rgba(56, 189, 248, 0.45);
-          background: rgba(15, 23, 42, 0.85);
-          color: #7dd3fc;
+          border-radius: var(--fb-radius-sm);
+          border: 1px solid var(--fb-accent-border);
+          background: var(--fb-surface-btn);
+          color: var(--fb-accent);
           font-size: 12px;
           font-weight: 600;
           cursor: pointer;
           touch-action: manipulation;
         }
         .snapshot-edit:hover {
-          background: rgba(51, 65, 85, 0.9);
+          background: var(--fb-surface-hover);
         }
         .snapshot-remove {
           min-height: 32px;
           padding: 0 10px;
-          border-radius: 8px;
-          border: 1px solid rgba(248, 113, 113, 0.4);
-          background: rgba(127, 29, 29, 0.35);
-          color: #fecaca;
+          border-radius: var(--fb-radius-sm);
+          border: 1px solid var(--fb-danger-border);
+          background: var(--fb-danger-bg);
+          color: var(--fb-danger-text);
           font-size: 12px;
           cursor: pointer;
           touch-action: manipulation;
@@ -1247,8 +1641,8 @@ class FeedbackWidget extends HTMLElement {
         .annotator-backdrop {
           position: fixed;
           inset: 0;
-          z-index: 10001;
-          background: rgba(2, 6, 23, 0.86);
+          z-index: calc(var(--fb-z-index) + 2);
+          background: var(--fb-bg-backdrop);
           -webkit-backdrop-filter: blur(8px);
           backdrop-filter: blur(8px);
           display: none;
@@ -1267,11 +1661,11 @@ class FeedbackWidget extends HTMLElement {
           flex-direction: column;
           gap: 10px;
           padding: 14px;
-          border-radius: 16px;
-          border: 1px solid rgba(255, 255, 255, 0.18);
-          background: rgba(15, 23, 42, 0.96);
-          color: #f1f5f9;
-          box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+          border-radius: var(--fb-radius-panel);
+          border: 1px solid var(--fb-border-control);
+          background: var(--fb-bg-dialog);
+          color: var(--fb-text);
+          box-shadow: var(--fb-shadow-modal);
           box-sizing: border-box;
         }
         .annotator-head {
@@ -1283,6 +1677,7 @@ class FeedbackWidget extends HTMLElement {
         .annotator-title {
           font-size: 14px;
           font-weight: 700;
+          color: var(--fb-text-strong);
         }
         .annotator-toolbar {
           display: flex;
@@ -1293,24 +1688,24 @@ class FeedbackWidget extends HTMLElement {
         .annotator-btn {
           min-height: 32px;
           padding: 0 10px;
-          border-radius: 8px;
-          border: 1px solid rgba(255, 255, 255, 0.16);
-          background: rgba(30, 41, 59, 0.85);
-          color: #e2e8f0;
+          border-radius: var(--fb-radius-sm);
+          border: 1px solid var(--fb-border);
+          background: var(--fb-surface);
+          color: var(--fb-text-control);
           font-size: 12px;
           font-weight: 600;
           cursor: pointer;
           touch-action: manipulation;
         }
         .annotator-btn.active {
-          border-color: rgba(56, 189, 248, 0.7);
-          background: rgba(56, 189, 248, 0.22);
-          color: #f8fafc;
+          border-color: var(--fb-accent-border);
+          background: var(--fb-accent-soft);
+          color: var(--fb-text-strong);
         }
         .annotator-btn.primary {
           border-color: transparent;
-          background: #38bdf8;
-          color: #0f172a;
+          background: var(--fb-accent);
+          color: var(--fb-accent-text);
         }
         .annotator-btn:disabled {
           opacity: 0.45;
@@ -1323,9 +1718,9 @@ class FeedbackWidget extends HTMLElement {
           min-height: 180px;
           max-height: 55vh;
           overflow: hidden;
-          border-radius: 10px;
-          background: #020617;
-          border: 1px solid rgba(255, 255, 255, 0.12);
+          border-radius: var(--fb-radius-control);
+          background: var(--fb-bg-stage);
+          border: 1px solid var(--fb-border-subtle);
         }
         .annotator-canvas {
           display: block;
@@ -1336,7 +1731,7 @@ class FeedbackWidget extends HTMLElement {
         }
         .annotator-hint {
           font-size: 11px;
-          color: #94a3b8;
+          color: var(--fb-text-muted);
         }
         .annotator-foot {
           display: flex;
@@ -1355,9 +1750,9 @@ class FeedbackWidget extends HTMLElement {
           width: 100%;
           min-height: 44px;
           border: none;
-          border-radius: 10px;
-          background: #38bdf8;
-          color: #0f172a;
+          border-radius: var(--fb-radius-control);
+          background: var(--fb-accent);
+          color: var(--fb-accent-text);
           font-weight: 700;
           font-size: 14px;
           cursor: pointer;
@@ -1380,7 +1775,7 @@ class FeedbackWidget extends HTMLElement {
         .confirm-title {
           font-size: 14px;
           font-weight: 600;
-          color: #f8fafc;
+          color: var(--fb-text-strong);
           margin-bottom: 10px;
         }
         .confirm-ref-row {
@@ -1388,21 +1783,21 @@ class FeedbackWidget extends HTMLElement {
           align-items: center;
           gap: 8px;
           padding: 8px 10px;
-          border-radius: 10px;
-          border: 1px solid rgba(56, 189, 248, 0.35);
-          background: rgba(30, 41, 59, 0.85);
+          border-radius: var(--fb-radius-control);
+          border: 1px solid var(--fb-accent-border);
+          background: var(--fb-surface);
           margin-bottom: 12px;
         }
         .confirm-ref-label {
           font-size: 12px;
-          color: #94a3b8;
+          color: var(--fb-text-muted);
           flex-shrink: 0;
         }
         .confirm-ref-id {
-          font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+          font-family: var(--fb-font-mono);
           font-size: 13px;
           font-weight: 600;
-          color: #e2e8f0;
+          color: var(--fb-text-control);
           letter-spacing: 0.04em;
           flex: 1;
           min-width: 0;
@@ -1413,10 +1808,10 @@ class FeedbackWidget extends HTMLElement {
         .copy-ref-btn {
           min-height: 32px;
           padding: 0 10px;
-          border-radius: 8px;
-          border: 1px solid rgba(56, 189, 248, 0.45);
-          background: rgba(15, 23, 42, 0.85);
-          color: #38bdf8;
+          border-radius: var(--fb-radius-sm);
+          border: 1px solid var(--fb-accent-border);
+          background: var(--fb-surface-btn);
+          color: var(--fb-accent);
           font-size: 12px;
           font-weight: 600;
           cursor: pointer;
@@ -1424,22 +1819,22 @@ class FeedbackWidget extends HTMLElement {
           touch-action: manipulation;
         }
         .copy-ref-btn:hover {
-          background: rgba(51, 65, 85, 0.9);
+          background: var(--fb-surface-hover);
         }
         .confirm-done-btn {
           width: 100%;
           min-height: 40px;
-          border: 1px solid rgba(255, 255, 255, 0.16);
-          border-radius: 10px;
-          background: rgba(30, 41, 59, 0.85);
-          color: #f8fafc;
+          border: 1px solid var(--fb-border);
+          border-radius: var(--fb-radius-control);
+          background: var(--fb-surface);
+          color: var(--fb-text-strong);
           font-size: 14px;
           font-weight: 600;
           cursor: pointer;
           touch-action: manipulation;
         }
         .confirm-done-btn:hover {
-          background: rgba(51, 65, 85, 0.9);
+          background: var(--fb-surface-hover);
         }
         .tabs {
           display: grid;
@@ -1449,19 +1844,19 @@ class FeedbackWidget extends HTMLElement {
         }
         .tab-btn {
           min-height: 36px;
-          border-radius: 10px;
-          border: 1px solid rgba(255, 255, 255, 0.14);
-          background: rgba(30, 41, 59, 0.55);
-          color: #cbd5e1;
+          border-radius: var(--fb-radius-control);
+          border: 1px solid var(--fb-border);
+          background: var(--fb-surface-card);
+          color: var(--fb-text-secondary);
           font-size: 13px;
           font-weight: 600;
           cursor: pointer;
           touch-action: manipulation;
         }
         .tab-btn.active {
-          border-color: rgba(56, 189, 248, 0.55);
-          background: rgba(56, 189, 248, 0.16);
-          color: #f8fafc;
+          border-color: var(--fb-accent-border);
+          background: var(--fb-accent-soft);
+          color: var(--fb-text-strong);
         }
         .tab-panel {
           display: none;
@@ -1475,24 +1870,26 @@ class FeedbackWidget extends HTMLElement {
           justify-content: space-between;
           gap: 8px;
           margin-bottom: 8px;
+          flex-wrap: wrap;
         }
         .history-privacy {
           font-size: 11px;
-          color: #94a3b8;
+          color: var(--fb-text-muted);
           margin-bottom: 8px;
           line-height: 1.35;
         }
         .history-actions {
           display: flex;
           gap: 6px;
+          flex-wrap: wrap;
         }
         .history-ctrl-btn {
           min-height: 30px;
           padding: 0 10px;
-          border-radius: 8px;
-          border: 1px solid rgba(255, 255, 255, 0.16);
-          background: rgba(30, 41, 59, 0.85);
-          color: #e2e8f0;
+          border-radius: var(--fb-radius-sm);
+          border: 1px solid var(--fb-border);
+          background: var(--fb-surface);
+          color: var(--fb-text-control);
           font-size: 12px;
           font-weight: 600;
           cursor: pointer;
@@ -1502,11 +1899,99 @@ class FeedbackWidget extends HTMLElement {
           opacity: 0.6;
           cursor: not-allowed;
         }
+        .history-controls {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+          margin-bottom: 10px;
+        }
+        .history-search-wrap {
+          position: relative;
+          display: flex;
+          align-items: center;
+        }
+        .history-search-input {
+          width: 100%;
+          min-height: 34px;
+          padding: 6px 32px 6px 10px;
+          border-radius: var(--fb-radius-sm);
+          border: 1px solid var(--fb-border-control);
+          background: var(--fb-surface-input);
+          color: var(--fb-text-strong);
+          font-size: 12px;
+        }
+        .history-search-clear {
+          position: absolute;
+          right: 6px;
+          min-width: 22px;
+          height: 22px;
+          padding: 0;
+          border: none;
+          border-radius: var(--fb-radius-pill);
+          background: transparent;
+          color: var(--fb-text-muted);
+          font-size: 14px;
+          line-height: 1;
+          cursor: pointer;
+          display: none;
+          align-items: center;
+          justify-content: center;
+        }
+        .history-search-clear.visible {
+          display: inline-flex;
+        }
+        .history-search-clear:hover {
+          color: var(--fb-text-strong);
+          background: var(--fb-surface-hover);
+        }
+        .history-filters {
+          display: flex;
+          gap: 6px;
+          flex-wrap: wrap;
+        }
+        .history-filter-select {
+          flex: 1 1 92px;
+          min-width: 0;
+          min-height: 30px;
+          padding: 4px 8px;
+          border-radius: var(--fb-radius-sm);
+          border: 1px solid var(--fb-border);
+          background: var(--fb-surface-input);
+          color: var(--fb-text-control);
+          font-size: 11px;
+        }
+        .history-result-bar {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          font-size: 11px;
+          color: var(--fb-text-muted);
+          min-height: 18px;
+        }
+        .history-reset-btn {
+          min-height: 24px;
+          padding: 0 8px;
+          border-radius: var(--fb-radius-sm);
+          border: 1px solid var(--fb-accent-border);
+          background: transparent;
+          color: var(--fb-accent);
+          font-size: 11px;
+          font-weight: 600;
+          cursor: pointer;
+        }
+        .history-reset-btn:hover {
+          background: var(--fb-accent-soft);
+        }
         .history-empty {
           font-size: 12px;
-          color: #94a3b8;
-          padding: 16px 0;
+          color: var(--fb-text-muted);
+          padding: 16px 8px;
           text-align: center;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 8px;
         }
         .history-list {
           display: flex;
@@ -1515,54 +2000,76 @@ class FeedbackWidget extends HTMLElement {
         }
         .history-item {
           padding: 10px;
-          border-radius: 12px;
-          border: 1px solid rgba(255, 255, 255, 0.12);
-          background: rgba(30, 41, 59, 0.72);
+          border-radius: var(--fb-radius-card);
+          border: 1px solid var(--fb-border-subtle);
+          background: var(--fb-surface-card);
         }
         .history-item-head {
           display: flex;
-          align-items: center;
+          align-items: flex-start;
           justify-content: space-between;
           gap: 8px;
           margin-bottom: 6px;
           font-size: 11px;
-          color: #94a3b8;
+          color: var(--fb-text-muted);
+        }
+        .history-meta-line {
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 4px;
+          min-width: 0;
+        }
+        .history-date {
+          white-space: nowrap;
+        }
+        .history-category {
+          display: inline-block;
+          padding: 1px 6px;
+          border-radius: var(--fb-radius-pill);
+          font-size: 10px;
+          font-weight: 600;
+          text-transform: uppercase;
+          letter-spacing: 0.03em;
+          background: var(--fb-pill-bg);
+          color: var(--fb-text-secondary);
         }
         .history-ref {
-          font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-          color: #cbd5e1;
+          font-family: var(--fb-font-mono);
+          color: var(--fb-text-secondary);
         }
         .status-pill {
           display: inline-block;
           padding: 2px 8px;
-          border-radius: 999px;
+          border-radius: var(--fb-radius-pill);
           font-size: 11px;
           font-weight: 600;
-          background: rgba(148, 163, 184, 0.2);
-          color: #e2e8f0;
+          background: var(--fb-pill-bg);
+          color: var(--fb-text-control);
+          flex-shrink: 0;
         }
         .status-pill.resolved {
-          background: rgba(16, 185, 129, 0.2);
-          color: #6ee7b7;
+          background: var(--fb-success-soft);
+          color: var(--fb-success);
         }
         .status-pill.duplicate,
         .status-pill.dismissed {
-          background: rgba(148, 163, 184, 0.22);
-          color: #cbd5e1;
+          background: var(--fb-pill-bg);
+          color: var(--fb-text-secondary);
         }
         .status-pill.flagged_injection,
         .status-pill.flagged_harassment,
         .status-pill.flagged_spam {
-          background: rgba(244, 63, 94, 0.22);
-          color: #fda4af;
+          background: var(--fb-danger-soft);
+          color: var(--fb-danger);
         }
         .status-pill.mixed {
-          background: rgba(56, 189, 248, 0.2);
-          color: #7dd3fc;
+          background: var(--fb-accent-soft);
+          color: var(--fb-accent);
         }
         .parts-summary {
           font-size: 11px;
-          color: #94a3b8;
+          color: var(--fb-text-muted);
           margin: 2px 0 6px;
         }
         .parts-list {
@@ -1573,9 +2080,9 @@ class FeedbackWidget extends HTMLElement {
         }
         .part-row {
           padding: 7px 8px;
-          border-radius: 8px;
-          border: 1px solid rgba(255, 255, 255, 0.08);
-          background: rgba(15, 23, 42, 0.52);
+          border-radius: var(--fb-radius-sm);
+          border: 1px solid var(--fb-border-faint);
+          background: var(--fb-surface-subtle);
         }
         .part-head {
           display: flex;
@@ -1583,15 +2090,15 @@ class FeedbackWidget extends HTMLElement {
           justify-content: space-between;
           gap: 6px;
           font-size: 11px;
-          color: #cbd5e1;
+          color: var(--fb-text-secondary);
         }
         .part-label {
-          font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-          color: #cbd5e1;
+          font-family: var(--fb-font-mono);
+          color: var(--fb-text-secondary);
         }
         .part-summary {
           font-size: 12px;
-          color: #e2e8f0;
+          color: var(--fb-text-control);
           margin: 4px 0 2px;
           line-height: 1.35;
           word-break: break-word;
@@ -1605,16 +2112,16 @@ class FeedbackWidget extends HTMLElement {
         }
         .status-note {
           font-size: 11px;
-          color: #cbd5e1;
+          color: var(--fb-text-secondary);
           margin: 4px 0 6px;
           line-height: 1.35;
         }
         .status-note.flagged {
-          color: #fda4af;
+          color: var(--fb-danger);
         }
         .history-text {
           font-size: 13px;
-          color: #f1f5f9;
+          color: var(--fb-text);
           white-space: pre-wrap;
           word-break: break-word;
           margin: 6px 0 8px;
@@ -1630,28 +2137,28 @@ class FeedbackWidget extends HTMLElement {
         .dispute-submitted {
           font-size: 11px;
           font-weight: 600;
-          color: #38bdf8;
+          color: var(--fb-accent);
         }
         .history-btn {
           min-height: 28px;
           padding: 0 9px;
-          border-radius: 8px;
-          border: 1px solid rgba(255, 255, 255, 0.16);
-          background: rgba(15, 23, 42, 0.75);
-          color: #e2e8f0;
+          border-radius: var(--fb-radius-sm);
+          border: 1px solid var(--fb-border);
+          background: var(--fb-surface-btn);
+          color: var(--fb-text-control);
           font-size: 11px;
           font-weight: 600;
           cursor: pointer;
           touch-action: manipulation;
         }
         .history-btn.danger {
-          border-color: rgba(248, 113, 113, 0.35);
-          color: #fecaca;
+          border-color: var(--fb-danger-border);
+          color: var(--fb-danger-text);
         }
         .dispute-box {
           margin-top: 8px;
           padding-top: 8px;
-          border-top: 1px solid rgba(255, 255, 255, 0.1);
+          border-top: 1px solid var(--fb-border-subtle);
         }
         .dispute-box textarea {
           min-height: 64px;
@@ -1670,10 +2177,10 @@ class FeedbackWidget extends HTMLElement {
           gap: 5px;
           min-height: 26px;
           padding: 0 9px;
-          border-radius: 999px;
-          border: 1px solid rgba(56, 189, 248, 0.38);
-          background: rgba(15, 23, 42, 0.72);
-          color: #cbd5e1;
+          border-radius: var(--fb-radius-pill);
+          border: 1px solid var(--fb-accent-border);
+          background: var(--fb-surface-btn);
+          color: var(--fb-text-secondary);
           font-size: 11px;
           font-weight: 600;
           cursor: pointer;
@@ -1683,9 +2190,9 @@ class FeedbackWidget extends HTMLElement {
           display: inline-flex;
         }
         .voice-btn.listening {
-          border-color: rgba(248, 113, 113, 0.75);
-          background: rgba(127, 29, 29, 0.45);
-          color: #fecaca;
+          border-color: var(--fb-danger-border);
+          background: var(--fb-danger-bg);
+          color: var(--fb-danger-text);
         }
         .voice-dot {
           width: 7px;
@@ -1695,7 +2202,7 @@ class FeedbackWidget extends HTMLElement {
           flex-shrink: 0;
         }
         .voice-btn.listening .voice-dot {
-          background: #f87171;
+          background: var(--fb-danger-strong);
           animation: fb-voice-pulse 1s ease-in-out infinite;
         }
         @keyframes fb-voice-pulse {
@@ -1705,7 +2212,7 @@ class FeedbackWidget extends HTMLElement {
         .voice-status {
           display: none;
           font-size: 11px;
-          color: #fca5a5;
+          color: var(--fb-danger);
           margin-top: 4px;
         }
         .voice-status.visible {
@@ -1721,34 +2228,34 @@ class FeedbackWidget extends HTMLElement {
           white-space: normal;
           text-align: center;
           padding: 10px 16px;
-          border-radius: 12px;
-          background: rgba(15, 23, 42, 0.95);
-          -webkit-backdrop-filter: blur(12px);
-          backdrop-filter: blur(12px);
-          border: 1px solid rgba(255, 255, 255, 0.16);
+          border-radius: var(--fb-radius-card);
+          background: var(--fb-bg-toast);
+          -webkit-backdrop-filter: var(--fb-backdrop-filter-sm);
+          backdrop-filter: var(--fb-backdrop-filter-sm);
+          border: 1px solid var(--fb-border);
           color: #f8fafc;
           font-size: 13px;
-          z-index: 10000;
+          z-index: calc(var(--fb-z-index) + 1);
           display: none;
         }
         .toast.visible {
           display: block;
         }
       </style>
-      <button class="fab" type="button" aria-label="Send feedback">Feedback<span class="fab-badge" aria-hidden="true"></span></button>
-      <button class="restore-tab right" type="button" aria-label="Show feedback button" title="Show feedback button">&lsaquo;</button>
-      <div class="panel" role="dialog" aria-label="Send feedback">
-        <div class="header">
-          <span class="title">Send Feedback</span>
+      <button class="fab" part="fab" type="button" aria-label="Send feedback">Feedback<span class="fab-badge" part="badge" aria-hidden="true"></span></button>
+      <button class="restore-tab right" part="restore-tab" type="button" aria-label="Show feedback button" title="Show feedback button">&lsaquo;</button>
+      <div class="panel" part="panel" role="dialog" aria-label="Send feedback">
+        <div class="header" part="header">
+          <span class="title" part="title">Send Feedback</span>
           <div class="header-actions">
             <button class="expand-btn" id="expandBtn" type="button" aria-label="Expand feedback form" aria-pressed="false" title="Expand feedback form">Expand</button>
             <button class="hide-btn" type="button" aria-label="Hide feedback button">Hide</button>
             <button class="close" type="button" aria-label="Close">&times;</button>
           </div>
         </div>
-        <div class="tabs" role="tablist">
-          <button class="tab-btn active" id="tabNew" type="button" role="tab" aria-selected="true">New Feedback</button>
-          <button class="tab-btn" id="tabHistory" type="button" role="tab" aria-selected="false">History (0)</button>
+        <div class="tabs" part="tabs" role="tablist">
+          <button class="tab-btn active" part="tab" id="tabNew" type="button" role="tab" aria-selected="true">New Feedback</button>
+          <button class="tab-btn" part="tab" id="tabHistory" type="button" role="tab" aria-selected="false">History (0)</button>
         </div>
         <div class="tab-panel active" id="panelNew" role="tabpanel">
         <form>
@@ -1779,7 +2286,7 @@ class FeedbackWidget extends HTMLElement {
             </div>
           </div>
 
-          <button class="submit" type="submit">Submit Feedback</button>
+          <button class="submit" part="submit" type="submit">Submit Feedback</button>
         </form>
         <div class="confirmation" id="confirmation" role="status" aria-live="polite">
           <div class="confirm-title">Thanks! Feedback received.</div>
@@ -1793,18 +2300,55 @@ class FeedbackWidget extends HTMLElement {
         </div>
         <div class="tab-panel" id="panelHistory" role="tabpanel">
           <div class="history-privacy">Your feedback history is stored only on this device.</div>
-          <div class="history-toolbar">
+          <div class="history-toolbar" part="history-toolbar">
             <div class="history-actions">
               <button class="history-ctrl-btn" id="historyRefreshBtn" type="button">Refresh</button>
               <button class="history-ctrl-btn" id="historyClearFixedBtn" type="button" style="display:none">Clear Fixed</button>
             </div>
           </div>
-          <div class="history-list" id="historyList"></div>
+          <div class="history-controls" id="historyControls">
+            <div class="history-search-wrap" part="history-search">
+              <label class="sr-only" for="historySearch">Search feedback history</label>
+              <input class="history-search-input" id="historySearch" type="search" placeholder="Search feedback, ID, or status..." aria-label="Search feedback history" autocomplete="off" />
+              <button class="history-search-clear" id="historySearchClear" type="button" aria-label="Clear search" title="Clear search">&times;</button>
+            </div>
+            <div class="history-filters" part="history-filters">
+              <label class="sr-only" for="historyStatusFilter">Filter by status</label>
+              <select class="history-filter-select" id="historyStatusFilter" aria-label="Filter by status">
+                <option value="all">All statuses</option>
+                <option value="submitted">Submitted</option>
+                <option value="open">Open</option>
+                <option value="needs_info">Needs Info</option>
+                <option value="resolved">Fixed</option>
+                <option value="duplicate">Duplicate</option>
+                <option value="dismissed">Dismissed</option>
+                <option value="flagged">Flagged</option>
+                <option value="truncated">Truncated</option>
+                <option value="mixed">Mixed</option>
+              </select>
+              <label class="sr-only" for="historyCategoryFilter">Filter by category</label>
+              <select class="history-filter-select" id="historyCategoryFilter" aria-label="Filter by category" style="display:none">
+                <option value="all">All types</option>
+              </select>
+              <label class="sr-only" for="historyDateFilter">Filter by date range</label>
+              <select class="history-filter-select" id="historyDateFilter" aria-label="Filter by date range">
+                <option value="all">Any time</option>
+                <option value="7d">Last 7 days</option>
+                <option value="30d">Last 30 days</option>
+                <option value="90d">Last 90 days</option>
+              </select>
+            </div>
+            <div class="history-result-bar">
+              <span id="historyResultCount" aria-live="polite"></span>
+              <button class="history-reset-btn" id="historyResetFiltersBtn" type="button" style="display:none">Clear filters</button>
+            </div>
+          </div>
+          <div class="history-list" part="history-list" id="historyList"></div>
         </div>
       </div>
-      <div class="toast" role="status" aria-live="polite"></div>
+      <div class="toast" part="toast" role="status" aria-live="polite"></div>
       <div class="annotator-backdrop" id="annotatorModal" role="dialog" aria-modal="true" aria-label="Annotate snapshot">
-        <div class="annotator-dialog">
+        <div class="annotator-dialog" part="annotator-dialog">
           <div class="annotator-head">
             <span class="annotator-title">Annotate Snapshot</span>
             <button class="close" id="annotatorClose" type="button" aria-label="Close annotator">&times;</button>
@@ -2045,6 +2589,7 @@ class FeedbackWidget extends HTMLElement {
     closeBtn.addEventListener("click", () => this._toggle(false));
     textarea.addEventListener("input", () => {
       charCount.textContent = `${textarea.value.length} / ${MAX_RAW_TEXT}`;
+      this._saveDraft(textarea.value);
     });
     const snapshotBtn = this.shadowRoot.querySelector("#snapshotBtn");
     const voiceBtn = this.shadowRoot.querySelector("#voiceBtn");
@@ -2109,6 +2654,12 @@ class FeedbackWidget extends HTMLElement {
     const tabHistory = this.shadowRoot.querySelector("#tabHistory");
     const refreshBtn = this.shadowRoot.querySelector("#historyRefreshBtn");
     const clearFixedBtn = this.shadowRoot.querySelector("#historyClearFixedBtn");
+    const historySearch = this.shadowRoot.querySelector("#historySearch");
+    const historySearchClear = this.shadowRoot.querySelector("#historySearchClear");
+    const historyStatusFilter = this.shadowRoot.querySelector("#historyStatusFilter");
+    const historyCategoryFilter = this.shadowRoot.querySelector("#historyCategoryFilter");
+    const historyDateFilter = this.shadowRoot.querySelector("#historyDateFilter");
+    const historyResetFiltersBtn = this.shadowRoot.querySelector("#historyResetFiltersBtn");
     const historyList = this.shadowRoot.querySelector("#historyList");
     if (tabNew) {
       tabNew.addEventListener("click", () => this._switchTab("new"));
@@ -2122,6 +2673,43 @@ class FeedbackWidget extends HTMLElement {
     if (clearFixedBtn) {
       clearFixedBtn.addEventListener("click", () => this._clearResolvedHistory());
     }
+    if (historySearch) {
+      historySearch.addEventListener("input", () => {
+        this._historySearch = historySearch.value;
+        this._renderHistory();
+      });
+    }
+    if (historySearchClear) {
+      historySearchClear.addEventListener("click", () => {
+        this._historySearch = "";
+        if (historySearch) {
+          historySearch.value = "";
+          if (typeof historySearch.focus === "function") historySearch.focus();
+        }
+        this._renderHistory();
+      });
+    }
+    if (historyStatusFilter) {
+      historyStatusFilter.addEventListener("change", () => {
+        this._historyStatusFilter = historyStatusFilter.value || "all";
+        this._renderHistory();
+      });
+    }
+    if (historyCategoryFilter) {
+      historyCategoryFilter.addEventListener("change", () => {
+        this._historyCategoryFilter = historyCategoryFilter.value || "all";
+        this._renderHistory();
+      });
+    }
+    if (historyDateFilter) {
+      historyDateFilter.addEventListener("change", () => {
+        this._historyDateFilter = historyDateFilter.value || "all";
+        this._renderHistory();
+      });
+    }
+    if (historyResetFiltersBtn) {
+      historyResetFiltersBtn.addEventListener("click", () => this._resetHistoryFilters());
+    }
     if (historyList) {
       historyList.addEventListener("click", (e) => {
         const target = e.target && e.target.closest ? e.target.closest("button[data-action]") : null;
@@ -2132,6 +2720,8 @@ class FeedbackWidget extends HTMLElement {
         const expandKey = partKey ? `${entryId}::${partKey}` : entryId;
         if (action === "delete") {
           this._deleteHistoryEntry(entryId);
+        } else if (action === "reset-filters") {
+          this._resetHistoryFilters();
         } else if (action === "dispute-toggle") {
           this._expandedDisputeId = this._expandedDisputeId === expandKey ? null : expandKey;
           this._renderHistory();
@@ -2206,13 +2796,45 @@ class FeedbackWidget extends HTMLElement {
     this._renderHistory();
   }
 
+  _hasActiveHistoryFilters() {
+    return Boolean(
+      String(this._historySearch || "").trim() ||
+        (this._historyStatusFilter && this._historyStatusFilter !== "all") ||
+        (this._historyCategoryFilter && this._historyCategoryFilter !== "all") ||
+        (this._historyDateFilter && this._historyDateFilter !== "all")
+    );
+  }
+
+  _resetHistoryFilters() {
+    this._historySearch = "";
+    this._historyStatusFilter = "all";
+    this._historyCategoryFilter = "all";
+    this._historyDateFilter = "all";
+    const searchEl = this.shadowRoot && this.shadowRoot.querySelector("#historySearch");
+    const statusEl = this.shadowRoot && this.shadowRoot.querySelector("#historyStatusFilter");
+    const catEl = this.shadowRoot && this.shadowRoot.querySelector("#historyCategoryFilter");
+    const dateEl = this.shadowRoot && this.shadowRoot.querySelector("#historyDateFilter");
+    if (searchEl) searchEl.value = "";
+    if (statusEl) statusEl.value = "all";
+    if (catEl) catEl.value = "all";
+    if (dateEl) dateEl.value = "all";
+    this._renderHistory();
+  }
+
   _renderHistory() {
     const list = this.shadowRoot && this.shadowRoot.querySelector("#historyList");
     const clearFixedBtn = this.shadowRoot && this.shadowRoot.querySelector("#historyClearFixedBtn");
     const refreshBtn = this.shadowRoot && this.shadowRoot.querySelector("#historyRefreshBtn");
     const tabHistory = this.shadowRoot && this.shadowRoot.querySelector("#tabHistory");
+    const controlsEl = this.shadowRoot && this.shadowRoot.querySelector("#historyControls");
+    const searchClearBtn = this.shadowRoot && this.shadowRoot.querySelector("#historySearchClear");
+    const catSelect = this.shadowRoot && this.shadowRoot.querySelector("#historyCategoryFilter");
+    const resultCountEl = this.shadowRoot && this.shadowRoot.querySelector("#historyResultCount");
+    const resetBtn = this.shadowRoot && this.shadowRoot.querySelector("#historyResetFiltersBtn");
+
+    const totalCount = this._history.length;
     if (tabHistory) {
-      tabHistory.textContent = `History (${this._history.length})`;
+      tabHistory.textContent = `History (${totalCount})`;
     }
     if (refreshBtn) {
       refreshBtn.disabled = this._isRefreshingStatus;
@@ -2222,16 +2844,89 @@ class FeedbackWidget extends HTMLElement {
       const hasResolved = this._history.some((entry) => entry.status === "resolved");
       clearFixedBtn.style.display = hasResolved ? "" : "none";
     }
+    if (controlsEl) {
+      controlsEl.style.display = totalCount > 0 ? "" : "none";
+    }
+    if (searchClearBtn) {
+      searchClearBtn.classList.toggle("visible", Boolean(String(this._historySearch || "").length));
+    }
+
+    // Populate category filter dynamically only when entries actually have categories.
+    const categories = Array.from(
+      new Set(
+        this._history
+          .map((e) => (e && e.category ? String(e.category).trim().toLowerCase() : ""))
+          .filter(Boolean)
+      )
+    ).sort();
+    if (catSelect) {
+      if (categories.length > 0) {
+        catSelect.style.display = "";
+        const selected = this._historyCategoryFilter;
+        const optionsHtml = [`<option value="all">All types</option>`]
+          .concat(
+            categories.map((cat) => {
+              const label = cat.charAt(0).toUpperCase() + cat.slice(1);
+              return `<option value="${escapeHtml(cat)}">${escapeHtml(label)}</option>`;
+            })
+          )
+          .join("");
+        catSelect.innerHTML = optionsHtml;
+        catSelect.value = categories.includes(selected) ? selected : "all";
+        if (catSelect.value !== selected) {
+          this._historyCategoryFilter = "all";
+        }
+      } else {
+        catSelect.style.display = "none";
+        this._historyCategoryFilter = "all";
+      }
+    }
+
+    const isFiltered = this._hasActiveHistoryFilters();
+    const visibleEntries = filterAndSortHistory(this._history, {
+      search: this._historySearch,
+      status: this._historyStatusFilter,
+      category: this._historyCategoryFilter,
+      dateRange: this._historyDateFilter,
+    });
+
+    if (resetBtn) {
+      resetBtn.style.display = isFiltered ? "" : "none";
+    }
+    if (resultCountEl) {
+      if (totalCount > 0 && isFiltered) {
+        resultCountEl.textContent = `Showing ${visibleEntries.length} of ${totalCount}`;
+      } else {
+        resultCountEl.textContent = "";
+      }
+    }
+
     if (!list) return;
-    if (!this._history.length) {
+    if (!totalCount) {
       list.innerHTML = `<div class="history-empty">No feedback submitted on this device yet.</div>`;
       return;
     }
+    if (!visibleEntries.length) {
+      list.innerHTML = `<div class="history-empty"><span>No feedback matches your current search or filters.</span><button class="history-reset-btn" type="button" data-action="reset-filters">Clear filters</button></div>`;
+      return;
+    }
 
-    list.innerHTML = this._history
+    const renderTimestampHtml = (iso) => {
+      const ts = formatHistoryTimestamp(iso);
+      if (ts.dateTime) {
+        return `<time class="history-date" datetime="${escapeHtml(ts.dateTime)}" title="${escapeHtml(ts.title)}">${escapeHtml(ts.label)}</time>`;
+      }
+      return `<span class="history-date">${escapeHtml(ts.label)}</span>`;
+    };
+
+    list.innerHTML = visibleEntries
       .map((entry) => {
         const shortId = entry.id ? entry.id.slice(0, REF_ID_LEN) : "pending";
-        const dateStr = formatShortDate(entry.submittedAt);
+        const dateHtml = renderTimestampHtml(entry.submittedAt);
+        const categoryBadge =
+          entry.category && String(entry.category).trim()
+            ? `<span class="history-category">${escapeHtml(String(entry.category).trim())}</span>`
+            : "";
         const safeId = escapeHtml(entry.id);
         const hasMultipleParts = Array.isArray(entry.parts) && entry.parts.length > 1;
 
@@ -2277,7 +2972,7 @@ class FeedbackWidget extends HTMLElement {
             <div class="part-row" data-part-key="${safePartKey}">
               <div class="part-head">
                 <span class="part-label">Part ${safePartKey}${issueTag}</span>
-                <span class="status-pill ${escapeHtml(partStatus)}">${escapeHtml(getStatusPillLabel(partStatus))}</span>
+                <span class="status-pill ${escapeHtml(partStatus)}" part="status-pill">${escapeHtml(getStatusPillLabel(partStatus))}</span>
               </div>
               ${part.summary ? `<div class="part-summary">${escapeHtml(part.summary)}</div>` : ""}
               ${showPartNote ? `<div class="status-note${isPartFlagged ? " flagged" : ""}">${escapeHtml(partMsg)}</div>` : ""}
@@ -2288,10 +2983,10 @@ class FeedbackWidget extends HTMLElement {
             .join("");
 
           return `
-        <div class="history-item history-item-grouped" data-entry-id="${safeId}">
+        <div class="history-item history-item-grouped" part="history-item" data-entry-id="${safeId}">
           <div class="history-item-head">
-            <span>${escapeHtml(dateStr)} · <span class="history-ref">#${escapeHtml(shortId)}</span></span>
-            <span class="status-pill ${escapeHtml(agg.status)}">${escapeHtml(agg.pillLabel)}</span>
+            <span class="history-meta-line">${dateHtml} · <span class="history-ref">#${escapeHtml(shortId)}</span>${categoryBadge}</span>
+            <span class="status-pill ${escapeHtml(agg.status)}" part="status-pill">${escapeHtml(agg.pillLabel)}</span>
           </div>
           <div class="parts-summary">Split into ${entry.parts.length} items · ${escapeHtml(agg.summary)}</div>
           <div class="history-text">${escapeHtml(entry.text)}</div>
@@ -2333,10 +3028,10 @@ class FeedbackWidget extends HTMLElement {
             : "";
 
         return `
-        <div class="history-item" data-entry-id="${safeId}">
+        <div class="history-item" part="history-item" data-entry-id="${safeId}">
           <div class="history-item-head">
-            <span>${escapeHtml(dateStr)} · <span class="history-ref">#${escapeHtml(shortId)}</span></span>
-            <span class="status-pill ${escapeHtml(status)}">${escapeHtml(pillLabel)}</span>
+            <span class="history-meta-line">${dateHtml} · <span class="history-ref">#${escapeHtml(shortId)}</span>${categoryBadge}</span>
+            <span class="status-pill ${escapeHtml(status)}" part="status-pill">${escapeHtml(pillLabel)}</span>
           </div>
           ${showStatusNote ? `<div class="status-note${isFlagged ? " flagged" : ""}">${escapeHtml(statusMsg)}</div>` : ""}
           <div class="history-text">${escapeHtml(entry.text)}</div>
@@ -2422,9 +3117,7 @@ class FeedbackWidget extends HTMLElement {
         await this._appCheckMod.getToken(this._appCheck, true);
         docRef = await firestore.addDoc(firestore.collection(db, "feedback_items"), payload);
       }
-      try {
-        localStorage.removeItem(`fb_draft_${appSlug || "default"}`);
-      } catch {}
+      this._clearDraft();
       const rawId = docRef && typeof docRef.id === "string" ? docRef.id.trim() : "";
       if (targetPart) {
         targetPart.disputed = true;
@@ -2563,8 +3256,12 @@ class FeedbackWidget extends HTMLElement {
       }
       this._updateSnapshotVisibility();
       this._updateVoiceVisibility();
+      this._restoreDraft();
       this._positionPanel();
       this._pollStatusIfNeeded(false);
+      // Warm up Firebase + reCAPTCHA Enterprise when opening the panel so
+      // interaction signals are gathered before the user taps Submit.
+      Promise.resolve(this._ensureFirestore()).catch(() => {});
       if (this._activeTab === "history") {
         this._markNotificationsSeen();
         this._renderHistory();
@@ -2881,33 +3578,48 @@ class FeedbackWidget extends HTMLElement {
   async _encodeCanvasToSnapshot(sourceCanvas) {
     const srcW = Math.max(1, Math.round(sourceCanvas.width || 1));
     const srcH = Math.max(1, Math.round(sourceCanvas.height || 1));
-    const scale = Math.min(1, MAX_SNAPSHOT_EDGE / Math.max(srcW, srcH));
-    const targetW = Math.max(1, Math.round(srcW * scale));
-    const targetH = Math.max(1, Math.round(srcH * scale));
+    let scale = Math.min(1, MAX_SNAPSHOT_EDGE / Math.max(srcW, srcH));
+    let targetW = Math.max(1, Math.round(srcW * scale));
+    let targetH = Math.max(1, Math.round(srcH * scale));
     let workCanvas = sourceCanvas;
-    if (targetW !== srcW || targetH !== srcH) {
-      workCanvas = document.createElement("canvas");
-      workCanvas.width = targetW;
-      workCanvas.height = targetH;
-      const wctx = workCanvas.getContext("2d");
-      if (!wctx) {
-        this._setSnapshotStatus("Could not initialize snapshot canvas.");
-        return false;
-      }
-      wctx.drawImage(sourceCanvas, 0, 0, targetW, targetH);
-    }
-
     let blob = null;
     let mimeType = "image/webp";
-    for (const quality of SNAPSHOT_QUALITIES) {
-      blob = await this._canvasToBlob(workCanvas, "image/webp", quality);
-      if (!blob || blob.type !== "image/webp") {
-        mimeType = "image/jpeg";
-        blob = await this._canvasToBlob(workCanvas, "image/jpeg", quality);
+
+    for (let step = 0; step <= SNAPSHOT_DOWNSCALE_STEPS; step += 1) {
+      targetW = Math.max(1, Math.round(srcW * scale));
+      targetH = Math.max(1, Math.round(srcH * scale));
+      if (targetW !== srcW || targetH !== srcH) {
+        workCanvas = document.createElement("canvas");
+        workCanvas.width = targetW;
+        workCanvas.height = targetH;
+        const wctx = workCanvas.getContext("2d");
+        if (!wctx) {
+          this._setSnapshotStatus("Could not initialize snapshot canvas.");
+          return false;
+        }
+        wctx.drawImage(sourceCanvas, 0, 0, targetW, targetH);
       } else {
-        mimeType = "image/webp";
+        workCanvas = sourceCanvas;
       }
-      if (blob && blob.size <= MAX_SNAPSHOT_BYTES) break;
+
+      for (const quality of SNAPSHOT_QUALITIES) {
+        blob = await this._canvasToBlob(workCanvas, "image/webp", quality);
+        if (!blob || blob.type !== "image/webp") {
+          blob = await this._canvasToBlob(workCanvas, "image/jpeg", quality);
+          mimeType =
+            blob && (blob.type === "image/webp" || blob.type === "image/jpeg" || blob.type === "image/png")
+              ? blob.type
+              : "image/jpeg";
+        } else {
+          mimeType = "image/webp";
+        }
+        if (blob && blob.size > 0 && blob.size <= MAX_SNAPSHOT_BYTES) break;
+      }
+
+      if (blob && blob.size > 0 && blob.size <= MAX_SNAPSHOT_BYTES) break;
+      const nextEdge = Math.max(targetW, targetH) * SNAPSHOT_DOWNSCALE_FACTOR;
+      if (nextEdge < MIN_SNAPSHOT_EDGE) break;
+      scale *= SNAPSHOT_DOWNSCALE_FACTOR;
     }
 
     if (!blob || blob.size === 0) {
@@ -2920,6 +3632,10 @@ class FeedbackWidget extends HTMLElement {
     }
 
     const dataBase64 = await this._blobToBase64(blob);
+    if (!dataBase64 || dataBase64.length > MAX_SNAPSHOT_BASE64_LEN) {
+      this._setSnapshotStatus("Snapshot exceeds the 500 KB limit and was not attached.");
+      return false;
+    }
     this._clearScreenshot();
     this._screenshot = {
       mimeType,
@@ -3345,36 +4061,51 @@ class FeedbackWidget extends HTMLElement {
     if (this._db && this._firestoreMod) {
       return { db: this._db, firestore: this._firestoreMod };
     }
-    const configRaw = this.getAttribute("firebase-config");
-    const firebaseConfig = configRaw ? JSON.parse(configRaw) : DEFAULT_FIREBASE_CONFIG;
-    const appMod = await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js");
-    const firestoreMod = await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js");
+    if (this._firestorePromise) {
+      return this._firestorePromise;
+    }
+    const initPromise = (async () => {
+      const configRaw = this.getAttribute("firebase-config");
+      const hasCustomConfig = Boolean(configRaw && configRaw.trim());
+      const firebaseConfig = hasCustomConfig ? JSON.parse(configRaw) : DEFAULT_FIREBASE_CONFIG;
+      const appMod = await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js");
+      const firestoreMod = await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js");
 
-    const app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(firebaseConfig);
-    const recaptchaKey = (this.getAttribute("recaptcha-key") || "").trim();
-    if (recaptchaKey) {
-      try {
-        const appCheckMod = await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-app-check.js");
-        this._appCheckMod = appCheckMod;
-        this._appCheck = appCheckMod.initializeAppCheck(app, {
-          provider: new appCheckMod.ReCaptchaEnterpriseProvider(recaptchaKey),
-          isTokenAutoRefreshEnabled: true,
-        });
-      } catch (err) {
-        const code = String((err && err.code) || "");
-        const msg = String((err && err.message) || "");
-        if (!code.includes("already-initialized") && !msg.toLowerCase().includes("already initialized")) {
-          const wrapped = new Error("App Check initialization failed.");
-          wrapped.code = code || "app-check/init-failed";
-          wrapped.cause = err;
-          throw wrapped;
+      const app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(firebaseConfig);
+      const recaptchaAttr = (this.getAttribute("recaptcha-key") || "").trim();
+      const recaptchaKey = recaptchaAttr || (!hasCustomConfig ? DEFAULT_RECAPTCHA_SITE_KEY : "");
+      if (recaptchaKey) {
+        try {
+          const appCheckMod = await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-app-check.js");
+          this._appCheckMod = appCheckMod;
+          this._appCheck = appCheckMod.initializeAppCheck(app, {
+            provider: new appCheckMod.ReCaptchaEnterpriseProvider(recaptchaKey),
+            isTokenAutoRefreshEnabled: true,
+          });
+        } catch (err) {
+          const code = String((err && err.code) || "");
+          const msg = String((err && err.message) || "");
+          if (!code.includes("already-initialized") && !msg.toLowerCase().includes("already initialized")) {
+            const wrapped = new Error("App Check initialization failed.");
+            wrapped.code = code || "app-check/init-failed";
+            wrapped.cause = err;
+            throw wrapped;
+          }
         }
       }
-    }
 
-    this._db = firestoreMod.getFirestore(app);
-    this._firestoreMod = firestoreMod;
-    return { db: this._db, firestore: this._firestoreMod };
+      this._db = firestoreMod.getFirestore(app);
+      this._firestoreMod = firestoreMod;
+      return { db: this._db, firestore: this._firestoreMod };
+    })();
+
+    this._firestorePromise = initPromise;
+    try {
+      return await initPromise;
+    } catch (err) {
+      this._firestorePromise = null;
+      throw err;
+    }
   }
 
   _buildDebugState() {
@@ -3493,9 +4224,7 @@ class FeedbackWidget extends HTMLElement {
         await this._appCheckMod.getToken(this._appCheck, true);
         docRef = await firestore.addDoc(firestore.collection(db, "feedback_items"), payload);
       }
-      try {
-        localStorage.removeItem(`fb_draft_${hostAppSlug || "default"}`);
-      } catch {}
+      this._clearDraft();
       const rawId = docRef && typeof docRef.id === "string" ? docRef.id.trim() : "";
       const refId = rawId ? rawId.slice(0, REF_ID_LEN) : "";
       this._addHistoryEntry({
@@ -3524,15 +4253,19 @@ class FeedbackWidget extends HTMLElement {
       const isPermissionError =
         code.includes("permission-denied") ||
         code.includes("unauthenticated");
-      try {
-        localStorage.setItem(`fb_draft_${hostAppSlug || "default"}`, rawText);
-      } catch {}
+      const draftSaved = this._saveDraft(rawText);
+      const retryReload = draftSaved
+        ? "Draft saved — please reload and try again."
+        : "Please reload and try again.";
+      const retryPlain = draftSaved
+        ? "Draft saved — please try again."
+        : "Please try again.";
       this._showToast(
         isAppCheckError
-          ? "Verification failed. Draft saved — please reload and try again."
+          ? `Verification failed. ${retryReload}`
           : isPermissionError
-            ? "Submission blocked (permission denied). Draft saved — please reload and try again."
-            : "Could not submit feedback. Draft saved — please try again."
+            ? `Submission blocked (permission denied). ${retryReload}`
+            : `Could not submit feedback. ${retryPlain}`
       );
     } finally {
       this._isSubmitting = false;
