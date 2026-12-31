@@ -1004,10 +1004,6 @@ h2 {
     -webkit-backdrop-filter: none;
   }
 
-  .hud-desktop-actions {
-    display: none;
-  }
-
   .hud-drawer-btn {
     display: flex;
   }
@@ -1200,10 +1196,6 @@ h2 {
     min-width: 140px;
   }
 
-  .hud-desktop-actions {
-    display: none;
-  }
-
   .hud-drawer-btn {
     display: flex;
   }
@@ -1315,4 +1307,19 @@ body.reduced-transparency #synergy-toast {
   button:active:not(.on-cooldown):not(:disabled) {
     transform: none !important;
   }
+}
+
+/* Global Touch UI overrides */
+body.touch-ui .hud-desktop-actions {
+  display: none;
+}
+
+body.touch-ui .power-btn .pkey,
+body.touch-ui .power-btn .pname {
+  display: none;
+}
+
+body.touch-ui .power-btn .picon,
+body.touch-ui .power-btn .pshort {
+  display: block;
 }
