@@ -255,6 +255,12 @@
       flex-wrap: wrap;
       justify-content: flex-end;
     }
+    .zoom-hint {
+      font-size: 10px;
+      color: var(--text-dim);
+      margin-top: 4px;
+      text-align: right;
+    }
 
     .icon-btn {
       background: var(--panel-bg);
@@ -704,6 +710,8 @@
             </div>
           </div>
           <div class="hud-actions">
+            <button id="btn-zoom-in" class="icon-btn" title="Zoom In (Q)">+</button>
+            <button id="btn-zoom-out" class="icon-btn" title="Zoom Out (E)">-</button>
             <button id="btn-zenkai" class="icon-btn zenkai-btn" title="Trigger instant Zenkai Boost (+1 Death, 2× Power)">
               ⚡ <span class="btn-text">Zenkai (+1)</span>
             </button>
@@ -717,6 +725,7 @@
               ⏸
             </button>
           </div>
+          <div class="zoom-hint">Q/E to zoom</div>
         </div>
       </div>
 
@@ -813,7 +822,7 @@
     app="dragon-ballsy"
     version="1.0.0"
     data-app-version="1.0.0"
-    data-build-sha="49ec947"
+    data-build-sha="a2f9408"
     position="bottom-left"
     allow-screenshots="true"
     recaptcha-key="6Lce700uAAAAACgsMSaOfDg9O2-1D2WgZv5qIQl4"
