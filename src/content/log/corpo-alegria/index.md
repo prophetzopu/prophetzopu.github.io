@@ -27,6 +27,12 @@ The project is currently in its initial prototype phase. It features basic point
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@19c96b9 -->
+### site-latest (19c96b9, 2026-12-31)
+- 19c96b9 fix: [corpo-alegria] It’s annoying that I can’t play this game in landscape (#2)
+- f01c3dc fix: [corpo-alegria] The game needs a tutorial (#1)
+
+
 <!-- release-note:site-latest@f01c3dc -->
 ### site-latest (f01c3dc, 2026-12-31)
 - f01c3dc fix: [corpo-alegria] The game needs a tutorial (#1)

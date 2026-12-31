@@ -4,7 +4,7 @@
   "description": "Corporate Memphis (Alegria) arcade action-comedy game about surviving Q4 Crunch Week.",
   "start_url": "./",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#FAF7F2",
   "theme_color": "#FAF7F2",
   "icons": [
