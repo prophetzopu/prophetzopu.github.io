@@ -1,7 +1,7 @@
 ---
 title: Feedback Ops — Mobile Operations Dashboard
 date: 2026-12-30
-updated: 2026-12-30
+updated: 2026-12-31
 summary: I built a thumb-ergonomic mobile dashboard to triage project feedback directly from my phone via strict GitHub OAuth.
 tags:
   - tool
@@ -30,6 +30,11 @@ Managing distributed feedback systems shouldn't require a full desktop environme
 
 <details class="changelog">
 <summary>Changelog</summary>
+
+<!-- release-note:site-latest@773014d -->
+### site-latest (773014d, 2026-12-31)
+- 773014d feat(pr-conflicts): sync resolve-conflicts labels, markers, and 1-tap PR action
+
 
 <!-- release-note:site-latest@9ed1326 -->
 ### site-latest (9ed1326, 2026-12-30)
