@@ -638,6 +638,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "98cf55fe8dcc2a9030fc841588335a6da758d1da",
       "last_synced_at": "2026-12-31T03:20:17.542Z"
+    },
+    {
+      "slug": "corpo-alegria",
+      "log_slug": "corpo-alegria",
+      "title": "Corpo Alegria",
+      "repo": "prophet-zopu/corpo-alegria",
+      "site_path": "public/corpo-alegria",
+      "astro_page": "src/pages/corpo-alegria.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "977b8583452403c5f8ef39241b117cf535140699",
+      "last_synced_at": "2026-12-31T03:21:19.413Z"
     }
   ]
 }

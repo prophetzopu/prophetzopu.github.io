@@ -1,0 +1,245 @@
+---
+---
+
+<!DOCTYPE html>
+<html lang="en" data-handedness="right" data-reduced-transparency="false" data-idle-recede="false">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#FAF7F2" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Corpo Alegria" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/corpo-alegria/apple-touch-icon.png" />
+    <link rel="manifest" href="/corpo-alegria/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/corpo-alegria/icon.svg" />
+    <title>Corpo Alegria — Synergy Sprint</title>
+    <script is:inline type="module" crossorigin src="/corpo-alegria/assets/index-RdOZDBDf.js"></script>
+    <link rel="stylesheet" crossorigin href="/corpo-alegria/assets/index-CYG-5ZA9.css">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas" aria-label="Corpo Alegria open-office arena"></canvas>
+
+      <!-- Collapse-first HUD chrome (wrapper is pointer-events: none) -->
+      <div id="hud-layer" class="hud-layer hidden" aria-live="polite">
+        <!-- Top compact telemetry pill (Red Zone, <= 48px high hit target, tabular-nums) -->
+        <button
+          id="hud-top-pill"
+          class="hud-top-pill hud-recedable"
+          type="button"
+          aria-expanded="false"
+          aria-controls="control-sheet"
+          aria-label="Open status, settings, and glossary"
+        >
+          <span class="pill-day" id="hud-day">MON</span>
+          <span class="pill-clock" id="hud-clock">9:00A</span>
+          <span class="pill-sep" aria-hidden="true"></span>
+          <span class="pill-metric" title="KPIs shipped">
+            <span class="metric-dot dot-kpi" aria-hidden="true"></span>
+            <span id="hud-kpi">0/50</span>
+          </span>
+          <span class="pill-metric" title="Burnout">
+            <span class="metric-dot dot-burn" aria-hidden="true"></span>
+            <span id="hud-burnout">0%</span>
+          </span>
+          <span class="pill-streak hidden" id="hud-streak">x2</span>
+          <span class="pill-alert-dot hidden" id="hud-alert-dot" aria-label="High burnout warning"></span>
+          <span class="pill-chevron" aria-hidden="true">▾</span>
+        </button>
+
+        <!-- Compact non-interactive debug overlay (Show Debug Info toggle, default hidden) -->
+        <div id="debug-info-overlay" class="debug-info-overlay hidden" aria-hidden="true"></div>
+
+        <!-- Bottom left/right grabber bar (tucked cleanly in Green Zone) -->
+        <button
+          id="hud-sheet-trigger"
+          class="hud-sheet-trigger hud-recedable"
+          type="button"
+          aria-expanded="false"
+          aria-controls="control-sheet"
+          aria-label="Open drawer and settings"
+        >
+          <span class="grabber-bar" aria-hidden="true"></span>
+          <span class="grabber-label">Menu</span>
+        </button>
+
+        <!-- Primary Thumb Action Cluster (Green Zone, mirrors with data-handedness) -->
+        <div id="action-cluster" class="action-cluster">
+          <div class="action-slot">
+            <div class="cooldown-pip" id="dash-cooldown-pip" aria-hidden="true">
+              <div class="cooldown-pip-fill" id="dash-cooldown-fill"></div>
+            </div>
+            <button
+              id="btn-dash"
+              class="btn-secondary-action"
+              type="button"
+              aria-label="Circle Back Dash"
+            >
+              <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 12h11M12 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span class="btn-short-label">Dash</span>
+            </button>
+          </div>
+
+          <button
+            id="btn-align"
+            class="btn-primary-fab"
+            type="button"
+            aria-label="Align High-Five Wave"
+          >
+            <svg class="btn-icon-lg" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 13V6.5a1.5 1.5 0 0 1 3 0V11m0-5.5a1.5 1.5 0 0 1 3 0V11m0-4.5a1.5 1.5 0 0 1 3 0V12m0-3.5a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-2a6 6 0 0 1-6-6v-2a1.5 1.5 0 0 1 3 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span class="btn-short-label">Align</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Floating Virtual Joystick (dynamic touch anchor; fades/hides on release) -->
+      <div id="floating-joystick" class="floating-joystick" aria-hidden="true">
+        <div class="joystick-ring">
+          <div id="floating-joystick-knob" class="joystick-knob"></div>
+        </div>
+      </div>
+
+      <!-- Elevation 0 Backdrop Scrim (visible only when bottom sheet is expanded) -->
+      <div id="sheet-scrim" class="sheet-scrim hidden" aria-hidden="true"></div>
+
+      <!-- 3-Detent Progressive Disclosure Bottom Sheet (collapsed / peek / expanded) -->
+      <section
+        id="control-sheet"
+        class="control-sheet"
+        data-detent="collapsed"
+        aria-label="Shift dashboard, controls, and culture glossary"
+        aria-hidden="true"
+      >
+        <div id="sheet-drag-handle" class="sheet-drag-handle" role="presentation">
+          <span class="sheet-grabber-pill"></span>
+        </div>
+
+        <div class="sheet-header">
+          <div class="sheet-title-group">
+            <span class="sheet-eyebrow" id="sheet-day-theme">DAY 1 · CULTURE KICKOFF</span>
+            <h2 class="sheet-heading" id="sheet-title">Q4 Synergy Dashboard</h2>
+          </div>
+          <button
+            id="btn-sheet-close"
+            class="sheet-close-btn"
+            type="button"
+            aria-label="Collapse panel"
+          >
+            <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="sheet-scroll-body">
+          <!-- Peek summary (always visible in peek + expanded) -->
+          <div class="sheet-peek-grid">
+            <div class="peek-card">
+              <span class="peek-label">KPIs</span>
+              <span class="peek-value" id="sheet-kpi">0 / 50</span>
+            </div>
+            <div class="peek-card">
+              <span class="peek-label">Burnout</span>
+              <span class="peek-value" id="sheet-burnout">0%</span>
+            </div>
+            <div class="peek-card">
+              <span class="peek-label">Score</span>
+              <span class="peek-value" id="sheet-score">0</span>
+            </div>
+          </div>
+
+          <div class="sheet-quick-actions">
+            <button id="btn-sheet-pause" class="sheet-chip-btn" type="button">Pause</button>
+            <button id="btn-sheet-mute" class="sheet-chip-btn" type="button">Audio: On</button>
+            <button id="btn-sheet-restart" class="sheet-chip-btn btn-destructive" type="button">Restart</button>
+          </div>
+
+          <!-- Expanded settings & glossary -->
+          <div class="sheet-expanded-section">
+            <div class="sheet-section">
+              <h3 class="sheet-section-title">Active Perks</h3>
+              <div id="sheet-perks" class="chip-wrap"></div>
+            </div>
+
+            <div class="sheet-section">
+              <h3 class="sheet-section-title">Look-Dev Palette</h3>
+              <div class="segmented-row" id="palette-selector">
+                <button class="seg-btn" data-palette="canonical" type="button">Canonical</button>
+                <button class="seg-btn" data-palette="risograph" type="button">Risograph</button>
+                <button class="seg-btn" data-palette="darkSaas" type="button">Dark SaaS</button>
+              </div>
+            </div>
+
+            <div class="sheet-section">
+              <h3 class="sheet-section-title">Alegria Archetype</h3>
+              <div class="swatch-row" id="sheet-skin-selector"></div>
+            </div>
+
+            <div class="sheet-section settings-list">
+              <div class="setting-row">
+                <span class="setting-label">Handedness</span>
+                <button id="btn-toggle-handedness" class="sheet-chip-btn" type="button">Right</button>
+              </div>
+              <div class="setting-row">
+                <span class="setting-label">FPS Cap</span>
+                <div class="segmented-row compact" id="fps-selector">
+                  <button class="seg-btn" data-fps="auto" type="button">Auto</button>
+                  <button class="seg-btn" data-fps="60" type="button">60</button>
+                  <button class="seg-btn" data-fps="30" type="button">30</button>
+                </div>
+              </div>
+              <div class="setting-row">
+                <span class="setting-label">Chrome Finish</span>
+                <button id="btn-toggle-transparency" class="sheet-chip-btn" type="button">Frosted</button>
+              </div>
+              <div class="setting-row">
+                <span class="setting-label">Show Debug Info</span>
+                <button id="btn-toggle-debug" class="sheet-chip-btn" type="button">Off</button>
+              </div>
+            </div>
+
+            <div class="sheet-section">
+              <h3 class="sheet-section-title">Culture Glossary <span id="glossary-progress" class="section-meta">0/18</span></h3>
+              <div id="glossary-list" class="glossary-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Toast container (mobile wrap-safe) -->
+      <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+      <!-- Modal Root (Title / Perk Draft / Day Summary / PIP / Victory) -->
+      <div id="modal-root" class="modal-root hidden"></div>
+
+      <!-- Portrait Orientation Guard for narrow short touch screens -->
+      <div id="rotate-overlay" class="rotate-overlay" aria-hidden="true">
+        <div class="rotate-card">
+          <div class="rotate-title">Rotate to Portrait</div>
+          <p class="rotate-desc">Please rotate your phone upright to keep thumb controls aligned with the synergy floor.</p>
+        </div>
+      </div>
+    </div>
+
+    <script is:inline type="module" src="https://prophetzopu.github.io/shared/feedback-widget.v1.js"></script>
+    <feedback-widget
+      app="corpo-alegria"
+      version="1.0.0"
+      data-app-version="1.0.0"
+      data-build-sha="977b858"
+      position="bottom-left"
+      allow-screenshots="true"
+      data-allow-screenshots="true"
+      recaptcha-key="6Lce700uAAAAACgsMSaOfDg9O2-1D2WgZv5qIQl4"
+    ></feedback-widget>
+  </body>
+</html>

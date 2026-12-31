@@ -1,0 +1,24 @@
+---
+title: Corpo Alegria
+date: 2026-12-31
+summary: A satirical clicker game exploring the aesthetic of Corporate Memphis through a mobile-first interface.
+tags:
+  - game
+  - game-dev
+  - prototype
+---
+
+Corpo Alegria is a satirical prototype built to explore the hollow nature of "Corporate Memphis" art styles and the mindless feedback loops of modern mobile productivity apps. The core loop involves tapping through task-management UI elements to generate "Synergy Points," which are then used to purchase increasingly vague corporate perks.
+
+I built this to experiment with UI-driven gameplay, where the "game" is indistinguishable from the bloatware often found on company-issued devices.
+
+## Technical approach
+* **Responsive Layout:** Designed specifically for mobile viewports, using CSS Flexbox to ensure the corporate aesthetic remains consistent across various screen sizes.
+* **State Management:** Handled via a centralized reactive object that tracks point accumulation and unlockable progression tiers.
+* **Minimalist Asset Pipeline:** Used vector-based CSS shapes to mimic the flat, geometric character designs synonymous with the Corporate Memphis style.
+* **Performance:** Kept the engine lightweight by avoiding heavy framework overhead, favoring vanilla logic for event handling and DOM manipulation.
+
+## Current status
+The project is currently in its initial prototype phase. It features basic point accumulation, a progress-bar-based task system, and the initial set of "corporate values" upgrades. The goal is to eventually introduce a "burnout" mechanic where the UI begins to degrade as you play for longer sessions.
+
+[Play Corpo Alegria →](/corpo-alegria)
