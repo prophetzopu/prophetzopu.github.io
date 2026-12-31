@@ -31,6 +31,13 @@ Managing distributed feedback systems shouldn't require a full desktop environme
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@96d2b76 -->
+### site-latest (96d2b76, 2026-12-31)
+- 96d2b76 feat(ui): add mobile pull-to-refresh on feed scroll
+- caa2b8c feat(markers): sync word-boundary revival title formatter
+- 6c4740d fix: preserve global receiver when invoking Window.fetch
+
+
 <!-- release-note:site-latest@caa2b8c -->
 ### site-latest (caa2b8c, 2026-12-31)
 - caa2b8c feat(markers): sync word-boundary revival title formatter

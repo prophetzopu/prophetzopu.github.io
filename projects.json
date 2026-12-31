@@ -636,8 +636,8 @@
       "build_command": "VITE_GITHUB_OAUTH_CLIENT_ID='Ov23liboHfZTT3TrH0kq' VITE_GITHUB_OAUTH_PROXY_URL='https://feedback-ops-oauth-proxy.george-austin-miller.workers.dev' npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "caa2b8cffb24a5ff31ed3062bbfc2904f15382a3",
-      "last_synced_at": "2026-12-31T02:28:53.093Z"
+      "last_release_sha": "96d2b765610c368cca3e025f34e76fc743db7644",
+      "last_synced_at": "2026-12-31T02:48:06.607Z"
     }
   ]
 }
