@@ -633,11 +633,11 @@
       "repo": "prophet-zopu/feedback-ops",
       "site_path": "public/feedback-ops",
       "astro_page": "src/pages/feedback-ops.astro",
-      "build_command": "VITE_GITHUB_OAUTH_CLIENT_ID='Ov23liboHfZTT3TrH0kq' VITE_GITHUB_OAUTH_PROXY_URL='' npm run build",
+      "build_command": "VITE_GITHUB_OAUTH_CLIENT_ID='Ov23liboHfZTT3TrH0kq' VITE_GITHUB_OAUTH_PROXY_URL='https://feedback-ops-oauth-proxy.george-austin-miller.workers.dev' npm run build",
       "dist_dir": "dist",
-      "last_release_tag": "site-latest",
+      "last_release_tag": "v2026.12.31-773014d",
       "last_release_sha": "773014d0509a7df98c0f3f80601b8353dac2e688",
-      "last_synced_at": "2026-12-31T00:58:52.180Z"
+      "last_synced_at": "2026-12-31T01:45:19.598Z"
     }
   ]
 }
