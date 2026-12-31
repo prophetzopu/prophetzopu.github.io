@@ -677,6 +677,19 @@
       "last_release_tag": "site-latest",
       "last_release_sha": "971c20a43644d1c098260b1dc9550e09a281f828",
       "last_synced_at": "2026-12-31T17:30:41.289Z"
+    },
+    {
+      "slug": "echo-tide",
+      "log_slug": "echo-tide",
+      "title": "Echo Tide",
+      "repo": "prophet-zopu/echo-tide",
+      "site_path": "public/echo-tide",
+      "astro_page": "src/pages/echo-tide.astro",
+      "build_command": "npm run build",
+      "dist_dir": "dist",
+      "last_release_tag": "site-latest",
+      "last_release_sha": "1b7d5dcfcac73cd10d1dadf59474bf0536dcd6ae",
+      "last_synced_at": "2026-12-31T17:42:06.456Z"
     }
   ]
 }

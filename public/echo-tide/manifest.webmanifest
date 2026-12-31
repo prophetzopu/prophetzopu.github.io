@@ -1,0 +1,22 @@
+{
+  "name": "Echo Tide",
+  "short_name": "Echo Tide",
+  "description": "One-thumb sonar-sculpting deep-sea drift and acoustic-stealth game.",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#060D18",
+  "theme_color": "#060D18",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

@@ -1,0 +1,145 @@
+---
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#060D18" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Echo Tide" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/echo-tide/apple-touch-icon.png" />
+  <link rel="manifest" href="/echo-tide/manifest.webmanifest" />
+  <title>Echo Tide — One-Thumb Sonar-Sculpting Deep-Sea Drift</title>
+  <script is:inline type="module" crossorigin src="/echo-tide/assets/index-DAYG7oWU.js"></script>
+  <link rel="stylesheet" crossorigin href="/echo-tide/assets/index-C-uWrBlM.css">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+</head>
+<body>
+  <div id="game-shell">
+    <div id="backdrop-test-layer"></div>
+    <canvas id="gl-canvas" class="game-canvas" aria-label="Echo Tide Abyssal Sonar Canvas"></canvas>
+    <canvas id="fx-canvas" class="game-canvas" aria-hidden="true"></canvas>
+
+    <!-- Minimal Resting HUD (<= 10% Viewport Coverage target, <= 15% budget) -->
+    <div id="hud-layer">
+      <div id="top-bar">
+        <div class="telemetry-pill frosted-e1" id="telemetry-pill" aria-live="polite">
+          <span class="stratum-dot" id="stratum-dot"></span>
+          <div class="depth-readout">
+            <span id="hud-depth">0</span><span class="depth-unit">m</span>
+          </div>
+          <div class="pip-cluster" id="hull-pips" aria-label="Hull integrity">
+            <span class="hull-pip"></span>
+            <span class="hull-pip"></span>
+            <span class="hull-pip"></span>
+          </div>
+          <div class="pip-cluster" id="air-pips" aria-label="Compressed air">
+            <span class="air-pip"></span>
+            <span class="air-pip"></span>
+            <span class="air-pip"></span>
+          </div>
+          <div class="sample-chip" id="hud-samples" aria-label="Abyssal samples">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><polygon points="8,1 14,8 8,15 2,8"/></svg>
+            <span id="sample-count">0</span>
+          </div>
+        </div>
+
+        <button class="ctrl-btn frosted-e1" id="btn-pause" type="button" aria-label="Pause and Settings" aria-expanded="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="8" y1="6" x2="8" y2="18"></line>
+            <line x1="16" y1="6" x2="16" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Bottom Green-Zone Controls (Visible during active dive) -->
+      <div id="bottom-hud" class="bottom-hud-hidden">
+        <div class="action-cluster dash-cluster">
+          <button class="ctrl-btn pill" id="btn-dash-pill" type="button" aria-label="Hydro-Dash">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14M13 5l7 7-7 7"/>
+            </svg>
+          </button>
+        </div>
+        <div class="action-cluster sonar-cluster">
+          <button class="ctrl-btn" id="btn-sonar-fab" type="button" aria-label="Tap Whisper Ping or Hold Sculpt Pulse">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M12 5a7 7 0 0 1 7 7M12 19a7 7 0 0 1-7-7"/>
+              <path d="M12 2a10 10 0 0 1 10 10M12 22A10 10 0 0 1 2 12" opacity="0.55"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Title Overlay -->
+    <div id="title-overlay">
+      <div class="title-header">
+        <div class="title-kicker">Abyssal Sonar Cartography</div>
+        <h1 class="title-main">ECHO TIDE</h1>
+        <p class="title-sub">Paint the pitch-black trench with sound. Lure the blind abyssal choir.</p>
+      </div>
+
+      <div class="title-dock frosted-e3">
+        <button class="ctrl-btn primary" id="btn-start-dive" type="button">Begin Descent</button>
+        <div class="title-row">
+          <button class="ctrl-btn" id="btn-daily-dive" type="button">Daily Trench</button>
+          <button class="ctrl-btn" id="btn-chassis-open" type="button">Hull Chassis</button>
+        </div>
+        <p class="gesture-hint">Drag anywhere to drift · Tap to whisper · Hold to sculpt · Flick to dash</p>
+      </div>
+    </div>
+
+    <!-- Toast & Debug Overlays -->
+    <div id="toast-container" aria-live="polite"></div>
+    <div id="perf-debug-overlay" class="frosted-e1"></div>
+
+    <!-- Bottom Sheet Scrim + 3-Detent Sheet -->
+    <div id="sheet-scrim"></div>
+    <div id="bottom-sheet" class="frosted-e3 state-collapsed" role="dialog" aria-modal="true" aria-labelledby="sheet-title-text">
+      <div class="sheet-grabber-hit" id="sheet-grabber" aria-label="Drag to dismiss">
+        <div class="sheet-grabber"></div>
+      </div>
+      <div class="sheet-header">
+        <h2 class="sheet-title" id="sheet-title-text">Dive Console</h2>
+        <button class="ctrl-btn pill close-chip" id="btn-sheet-close" type="button" aria-label="Close panel">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="sheet-scroll" id="sheet-body"></div>
+    </div>
+
+    <!-- __uiDebug Overlays -->
+    <div id="thumb-zone-overlay">
+      <div class="tz-red"></div>
+      <div class="tz-yellow"></div>
+      <div class="tz-green"></div>
+    </div>
+    <div id="hitbox-overlay"></div>
+
+    <!-- Landscape Phone Guard -->
+    <div id="rotate-overlay">
+      <div>
+        <div class="rotate-title">Rotate to Portrait</div>
+        <div class="rotate-sub">Echo Tide is crafted for one-thumb vertical descent.</div>
+      </div>
+    </div>
+  </div>
+
+  <script is:inline type="module" src="https://prophetzopu.github.io/shared/feedback-widget.v1.js"></script>
+  <feedback-widget
+    app="echo-tide"
+    version="1.0.0"
+    position="bottom-left"
+    allow-screenshots="true"
+    data-allow-screenshots="true"
+  ></feedback-widget>
+</body>
+</html>
