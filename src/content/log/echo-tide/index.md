@@ -1,6 +1,7 @@
 ---
 title: Echo Tide
 date: 2026-12-31
+updated: 2026-12-31
 summary: Echo Tide is a minimalist web-based experience focused on rhythmic navigation through an abstract, shifting environment.
 tags:
   - game
@@ -23,3 +24,12 @@ I built Echo Tide to explore how simple timing mechanics can create a sense of m
 *   **State Management:** The game uses a straightforward tick-based state machine to track player position and object collisions, preventing drift during long play sessions.
 
 [Play Echo Tide →](/echo-tide)
+
+<details class="changelog">
+<summary>Changelog</summary>
+
+<!-- release-note:site-latest@58f7663 -->
+### site-latest (58f7663, 2026-12-31)
+- 58f7663 fix(ui): add svg favicon link and stack FPS cap segmented row on mobile
+
+</details>

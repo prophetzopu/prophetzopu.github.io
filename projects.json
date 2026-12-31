@@ -688,8 +688,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "1b7d5dcfcac73cd10d1dadf59474bf0536dcd6ae",
-      "last_synced_at": "2026-12-31T17:42:06.456Z"
+      "last_release_sha": "58f76636b5725db7f503937ef26f91445754d016",
+      "last_synced_at": "2026-12-31T17:46:24.931Z"
     },
     {
       "slug": "foldline-express",
