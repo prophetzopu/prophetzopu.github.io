@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "appSlug": "bizcorp",
-  "generatedAt": "2026-12-30T21:35:39Z",
+  "generatedAt": "2026-12-31T06:30:55Z",
   "items": {
     "B4hubKqmBQEPXqQGhN7J": {
       "status": "triaged",
       "issueNumber": 1
     },
     "QHvmijtOkTd3FZN3QgtN": {
-      "status": "triaged",
+      "status": "resolved",
       "issueNumber": 2
     }
   }
