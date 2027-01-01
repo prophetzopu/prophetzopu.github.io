@@ -636,8 +636,8 @@
       "build_command": "VITE_GITHUB_OAUTH_CLIENT_ID='Ov23liboHfZTT3TrH0kq' VITE_GITHUB_OAUTH_PROXY_URL='https://feedback-ops-oauth-proxy.george-austin-miller.workers.dev' npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "6b8ea1a1b1238e35df8f08c64009a19b5aee2985",
-      "last_synced_at": "2026-12-31T06:19:57.159Z"
+      "last_release_sha": "d0c3670db76cf2e4a4f5b67dc6fc550fe53e59d4",
+      "last_synced_at": "2027-01-01T16:40:15.229Z"
     },
     {
       "slug": "corpo-alegria",
