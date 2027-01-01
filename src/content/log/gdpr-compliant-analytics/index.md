@@ -3,6 +3,8 @@ title: Gdpr Compliant Analytics
 date: 2026-12-29
 updated: 2026-12-30
 summary: I added a cross-project feedback widget and live debug telemetry to Gdpr Compliant Analytics for better user insight.
+type: reference
+topic: Web & Privacy
 tags:
   - site
   - meta

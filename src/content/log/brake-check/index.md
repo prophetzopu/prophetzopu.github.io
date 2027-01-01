@@ -3,6 +3,7 @@ title: Brake Check — Prototype Implementation
 date: 2026-12-28
 updated: 2026-12-29
 summary: I built a simple prototype game focused on timing and reaction.
+type: game
 tags: [game, prototype, action, typescript]
 ---
 

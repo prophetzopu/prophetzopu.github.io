@@ -3,6 +3,7 @@ title: Improv — Feedback Loop Prototype
 date: 2026-12-28
 updated: 2026-12-29
 summary: I built a prototype for a cross-project feedback widget with live debug telemetry.
+type: tool
 tags: [tool, prototype, site, workflow]
 ---
 

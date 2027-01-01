@@ -3,6 +3,7 @@ title: A RuneScape-Like Experience — Build & Deploy
 date: 2026-12-10
 updated: 2026-12-29
 summary: A tiny browser RPG prototype inspired by classic RuneScape, with point-and-click movement, skills, combat, and a small quest.
+type: game
 tags:
   - game
   - threejs

@@ -3,6 +3,7 @@ title: Hearthcraft — Build & Deploy
 date: 2026-12-15
 updated: 2026-12-29
 summary: I built a physics-driven destruction and construction simulator featuring dynamic debris and multi-floor architecture.
+type: game
 tags:
   - game-dev
   - threejs

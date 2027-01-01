@@ -3,6 +3,7 @@ title: Prism Cascade
 date: 2026-12-28
 updated: 2026-12-31
 summary: Scaffolded a new static site and custom icon for Prism Cascade.
+type: game
 tags:
   - site
   - prototype

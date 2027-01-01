@@ -2,6 +2,7 @@
 title: Why Slop Garden?
 date: 2026-06-20
 summary: The thinking behind this site — why I built it, the philosophy I'm running on, and what you'll find here.
+type: post
 tags:
   - meta
   - site

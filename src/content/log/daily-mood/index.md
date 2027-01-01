@@ -3,6 +3,7 @@ title: Daily Mood
 date: 2026-12-21
 updated: 2026-12-29
 summary: A straightforward daily mood tracker for logging and reviewing emotional states over time.
+type: tool
 tags:
   - site
   - tool

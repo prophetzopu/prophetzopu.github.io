@@ -8,6 +8,8 @@ const log = defineCollection({
     date: z.date(),
     updated: z.date().optional(),
     summary: z.string(),
+    type: z.enum(['game', 'tool', 'reference', 'post']),
+    topic: z.string().optional(),
     tags: z.array(z.string()).optional(),
     versionOf: z.string().optional(),
     cover: z.string().optional(),

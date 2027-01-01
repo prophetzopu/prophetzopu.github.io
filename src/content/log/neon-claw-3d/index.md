@@ -3,6 +3,7 @@ title: Neon Claw 3d — Initial Build
 date: 2026-12-27
 updated: 2026-12-30
 summary: I built Neon Claw 3D, a prototype focusing on stealth and action mechanics.
+type: game
 tags: [game, game-dev, threejs, prototype]
 ---
 

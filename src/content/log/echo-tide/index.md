@@ -3,6 +3,7 @@ title: Echo Tide
 date: 2026-12-31
 updated: 2026-12-31
 summary: Echo Tide is a minimalist web-based experience focused on rhythmic navigation through an abstract, shifting environment.
+type: game
 tags:
   - game
   - typescript

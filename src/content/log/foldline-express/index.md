@@ -3,6 +3,7 @@ title: Foldline Express
 date: 2026-12-31
 updated: 2026-12-31
 summary: A paper-folding puzzle game featuring a custom Three.js shader for realistic geometry manipulation.
+type: game
 tags:
   - game
   - threejs

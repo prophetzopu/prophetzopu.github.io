@@ -3,6 +3,7 @@ title: Ironbrute — Prototype
 date: 2026-12-28
 updated: 2026-12-29
 summary: I built Ironbrute, a top-down stealth action game prototype focusing on resource management and environmental interaction.
+type: game
 tags: [prototype, action, stealth, typescript]
 ---
 

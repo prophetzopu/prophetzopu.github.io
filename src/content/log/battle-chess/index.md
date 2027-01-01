@@ -3,6 +3,7 @@ title: Battle Chess
 date: 2026-12-19
 updated: 2026-12-29
 summary: I built a digital adaptation of Battle Chess featuring classic piece movements and automated tactical combat encounters.
+type: game
 tags:
   - game
   - game-dev

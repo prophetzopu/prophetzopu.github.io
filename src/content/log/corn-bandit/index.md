@@ -2,6 +2,7 @@
 title: The Corn Bandit — Build & Deploy
 date: 2026-12-10
 summary: A cartoony stealth-heist prototype about stealing buttered corn, dodging scarecrow guards, and feeding hungry sprouts.
+type: game
 tags:
   - game
   - canvas

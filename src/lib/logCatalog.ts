@@ -2,11 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { getCollection, type CollectionEntry } from 'astro:content';
 import type { ImageMetadata } from 'astro';
+import { FEATURED_SLUGS } from '../data/featured';
 
-export type CategoryId = 'games' | 'sandboxes' | 'tools' | 'writing';
+export type EntryType = 'game' | 'tool' | 'reference' | 'post';
 
-export interface CategoryMeta {
-  id: CategoryId;
+export interface TypeMeta {
+  id: EntryType;
   label: string;
   count: number;
 }
@@ -16,14 +17,22 @@ export interface CatalogItem {
   title: string;
   displayTitle: string;
   summary: string;
-  category: CategoryId;
+  type: EntryType;
+  typeLabel: string;
+  /** Backwards-compatible alias for `type` */
+  category: EntryType;
   categoryLabel: string;
+  topic: string | null;
   tags: string[];
   date: string;
   shortDate: string;
   fullDate: string;
   updated: string | null;
+  updatedShortDate: string | null;
+  updatedFullDate: string | null;
   activityDate: string;
+  activityShortDate: string;
+  activityFullDate: string;
   playUrl: string | null;
   playLabel: string;
   previewUrl: string | null;
@@ -36,10 +45,28 @@ export interface TagCount {
   count: number;
 }
 
+export interface SearchIndexItem {
+  slug: string;
+  title: string;
+  summary: string;
+  type: EntryType;
+  typeLabel: string;
+  tags: string[];
+  playUrl: string | null;
+  postUrl: string;
+}
+
 export interface CatalogData {
   items: CatalogItem[];
-  categories: CategoryMeta[];
+  games: CatalogItem[];
+  tools: CatalogItem[];
+  references: CatalogItem[];
+  posts: CatalogItem[];
+  featured: CatalogItem[];
+  latestPosts: CatalogItem[];
+  types: TypeMeta[];
   tagCounts: TagCount[];
+  searchIndex: SearchIndexItem[];
   playableCount: number;
   writingCount: number;
 }
@@ -51,34 +78,26 @@ interface ProjectRecord {
   last_release_tag?: string | null;
 }
 
-export const CATEGORY_DEFINITIONS: { id: CategoryId; label: string }[] = [
-  { id: 'games', label: 'Games' },
-  { id: 'sandboxes', label: 'Sandboxes & 3D' },
-  { id: 'tools', label: 'Tools & Trivia' },
-  { id: 'writing', label: 'Writing' },
+export const TYPE_DEFINITIONS: { id: EntryType; label: string; plural: string; href: string }[] = [
+  { id: 'game', label: 'Game', plural: 'Games', href: '/games' },
+  { id: 'tool', label: 'Tool', plural: 'Tools', href: '/tools' },
+  { id: 'reference', label: 'Reference', plural: 'Reference', href: '/reference' },
+  { id: 'post', label: 'Post', plural: 'Blog', href: '/blog' },
 ];
 
-const CATEGORY_LABELS: Record<CategoryId, string> = {
-  games: 'Games',
-  sandboxes: 'Sandboxes & 3D',
-  tools: 'Tools & Trivia',
-  writing: 'Writing',
+export const TYPE_LABELS: Record<EntryType, string> = {
+  game: 'Game',
+  tool: 'Tool',
+  reference: 'Reference',
+  post: 'Post',
 };
 
-const SANDBOX_SLUGS = new Set([
-  'hearthcraft',
-  'bad-weather',
-  'lava-lamp',
-  'mercer-v',
-]);
-
-const TOOL_SLUGS = new Set([
-  'daily-mood',
-  'heartrate-calculator',
-  'sports-fluency',
-  'stonks',
-  'procrasti',
-]);
+export const TYPE_ROUTES: Record<EntryType, { href: string; label: string }> = {
+  game: { href: '/games', label: 'Games' },
+  tool: { href: '/tools', label: 'Tools' },
+  reference: { href: '/reference', label: 'Reference' },
+  post: { href: '/blog', label: 'Blog' },
+};
 
 const BUILD_SUFFIX_RE = /\s*[—–-]\s*(?:Resonant Edition\s*)?Build & Deploy$/i;
 const PLAY_LINK_RE = /^\[((?:Play|Use|Launch|Try)[^\]]*?)\]\((\/[a-z0-9/_-]+)\)/im;
@@ -96,13 +115,6 @@ export function entrySlug(entry: { id: string }): string {
 
 export function cleanDisplayTitle(rawTitle: string): string {
   return rawTitle.replace(BUILD_SUFFIX_RE, '').trim();
-}
-
-export function resolveCategory(slug: string, playUrl: string | null): CategoryId {
-  if (!playUrl) return 'writing';
-  if (SANDBOX_SLUGS.has(slug)) return 'sandboxes';
-  if (TOOL_SLUGS.has(slug)) return 'tools';
-  return 'games';
 }
 
 function formatShortDate(date: Date): string {
@@ -198,7 +210,6 @@ function extractModalHtml(
   if (changelogMatch) {
     const inner = changelogMatch[1]
       .replace(/<summary>[\s\S]*?<\/summary>/i, '')
-      // Strip raw HTML comments and noisy "site-latest (hash, date)" prefixes
       .replace(/<!--[\s\S]*?-->/g, '')
       .replace(/<h3[^>]*>\s*site-latest\s*\(([^)]+)\)\s*<\/h3>/gi, '<h4>Build $1</h4>')
       .trim();
@@ -279,7 +290,8 @@ export async function getCatalogData(): Promise<CatalogData> {
   const items: CatalogItem[] = entries.map((entry) => {
     const meta = resolveEntryMeta(entry, projectsByLogSlug);
     const activity = entry.data.updated ?? entry.data.date;
-    const category = resolveCategory(meta.slug, meta.playUrl);
+    const type: EntryType = entry.data.type;
+    const typeLabel = TYPE_LABELS[type];
     const displayTitle = cleanDisplayTitle(entry.data.title);
     const { bodyHtml, changelogHtml } = extractModalHtml(entry, meta.slug, meta.playUrl);
 
@@ -288,14 +300,21 @@ export async function getCatalogData(): Promise<CatalogData> {
       title: entry.data.title,
       displayTitle,
       summary: entry.data.summary,
-      category,
-      categoryLabel: CATEGORY_LABELS[category],
+      type,
+      typeLabel,
+      category: type,
+      categoryLabel: typeLabel,
+      topic: entry.data.topic ?? null,
       tags: entry.data.tags ?? [],
       date: entry.data.date.toISOString(),
       shortDate: formatShortDate(entry.data.date),
       fullDate: formatFullDate(entry.data.date),
       updated: entry.data.updated?.toISOString() ?? null,
+      updatedShortDate: entry.data.updated ? formatShortDate(entry.data.updated) : null,
+      updatedFullDate: entry.data.updated ? formatFullDate(entry.data.updated) : null,
       activityDate: activity.toISOString(),
+      activityShortDate: formatShortDate(activity),
+      activityFullDate: formatFullDate(activity),
       playUrl: meta.playUrl,
       playLabel: meta.playLabel,
       previewUrl: meta.previewUrl,
@@ -304,36 +323,77 @@ export async function getCatalogData(): Promise<CatalogData> {
     };
   });
 
-  // Sort by original publish date descending (deterministic tie-break)
+  // Sort reverse-chronologically by activityDate (updated ?? date), deterministic tie-break
   items.sort(
     (a, b) =>
-      b.date.localeCompare(a.date) ||
       b.activityDate.localeCompare(a.activityDate) ||
+      b.date.localeCompare(a.date) ||
       a.displayTitle.localeCompare(b.displayTitle)
   );
 
-  const categoryCounts = new Map<CategoryId, number>();
+  const itemBySlug = new Map(items.map((item) => [item.slug, item]));
+
+  const games = items.filter((item) => item.type === 'game');
+  const tools = items.filter((item) => item.type === 'tool');
+  const references = items
+    .filter((item) => item.type === 'reference')
+    .sort((a, b) => a.displayTitle.localeCompare(b.displayTitle));
+  const posts = items.filter((item) => item.type === 'post');
+
+  // Home Showcase curated picks in the exact order defined in src/data/featured.ts
+  const featured = FEATURED_SLUGS
+    .map((slug) => itemBySlug.get(slug))
+    .filter((item): item is CatalogItem => Boolean(item));
+
+  // Compact "Latest Posts" strip on Home (most recently published/updated write-ups)
+  const latestPosts = items.slice(0, 6);
+
+  const typeCounts = new Map<EntryType, number>();
   const tagCountsMap = new Map<string, number>();
 
   for (const item of items) {
-    categoryCounts.set(item.category, (categoryCounts.get(item.category) ?? 0) + 1);
+    typeCounts.set(item.type, (typeCounts.get(item.type) ?? 0) + 1);
     for (const tag of item.tags) {
       tagCountsMap.set(tag, (tagCountsMap.get(tag) ?? 0) + 1);
     }
   }
 
-  const categories: CategoryMeta[] = CATEGORY_DEFINITIONS.map((def) => ({
+  const types: TypeMeta[] = TYPE_DEFINITIONS.map((def) => ({
     id: def.id,
-    label: def.label,
-    count: categoryCounts.get(def.id) ?? 0,
+    label: def.plural,
+    count: typeCounts.get(def.id) ?? 0,
   }));
 
   const tagCounts: TagCount[] = Array.from(tagCountsMap.entries())
     .map(([tag, count]) => ({ tag, count }))
     .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
 
-  const playableCount = items.filter((item) => item.playUrl !== null).length;
-  const writingCount = items.length - playableCount;
+  const searchIndex: SearchIndexItem[] = items.map((item) => ({
+    slug: item.slug,
+    title: item.displayTitle,
+    summary: item.summary,
+    type: item.type,
+    typeLabel: item.typeLabel,
+    tags: item.tags,
+    playUrl: item.playUrl,
+    postUrl: `/log/${item.slug}`,
+  }));
 
-  return { items, categories, tagCounts, playableCount, writingCount };
+  const playableCount = items.filter((item) => item.playUrl !== null).length;
+  const writingCount = posts.length;
+
+  return {
+    items,
+    games,
+    tools,
+    references,
+    posts,
+    featured,
+    latestPosts,
+    types,
+    tagCounts,
+    searchIndex,
+    playableCount,
+    writingCount,
+  };
 }

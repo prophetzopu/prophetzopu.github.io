@@ -1,28 +1,71 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import LogGallery from '../components/LogGallery.astro';
+import ProjectCard from '../components/ProjectCard.astro';
 import { getCatalogData } from '../lib/logCatalog';
 
-const { items, categories, playableCount, writingCount } = await getCatalogData();
+const { featured, latestPosts } = await getCatalogData();
 ---
 
-<Layout title="Slop Garden — Projects, Games &amp; Log">
-  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-5 space-y-4">
-    <!-- Compact 1-line intro strip (no giant hero spotlight) -->
-    <section class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
-      <p class="text-sm text-[var(--text-muted)] leading-snug">
-        Games, 3D sandboxes, small tools, and dev notes — built fast by George Miller with zero ads.
-      </p>
-      <div class="flex items-center gap-2 text-xs font-semibold tabular-nums shrink-0">
-        <span class="px-2.5 py-1 rounded-full bg-[var(--surface-control)] border border-[var(--border-subtle)] text-[var(--text-primary)]">
-          {playableCount} playable
-        </span>
-        <span class="px-2.5 py-1 rounded-full bg-[var(--surface-control)] border border-[var(--border-subtle)] text-[var(--text-muted)]">
-          {writingCount} notes
-        </span>
+<Layout title="Slop Garden — Games, Tools &amp; Notes">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-10">
+    <!-- Home Showcase: 6–8 curated picks from src/data/featured.ts -->
+    <section class="space-y-4" aria-labelledby="showcase-heading">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div class="space-y-1">
+          <h1 id="showcase-heading" class="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
+            Featured
+          </h1>
+          <p class="text-sm text-[var(--text-muted)]">
+            Hand-picked games and small tools built by George Miller. Zero ads, zero tracking.
+          </p>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <a href="/games" class="hw-btn min-h-[36px] px-3 text-xs">All Games →</a>
+          <a href="/tools" class="hw-btn min-h-[36px] px-3 text-xs">Tools →</a>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+        {featured.map((item) => (
+          <ProjectCard item={item} showTypeBadge={true} compactSummary={true} />
+        ))}
       </div>
     </section>
 
-    <LogGallery items={items} categories={categories} />
+    <!-- Compact Latest Posts Strip -->
+    <section class="space-y-3" aria-labelledby="latest-posts-heading">
+      <div class="flex items-center justify-between gap-3">
+        <h2 id="latest-posts-heading" class="text-lg font-bold tracking-tight text-[var(--text-primary)]">
+          Latest Posts
+        </h2>
+        <a href="/blog" class="text-xs font-semibold text-[var(--accent-hover)] hover:underline">
+          View all posts →
+        </a>
+      </div>
+
+      <div class="sg-panel divide-y divide-[var(--border-subtle)] overflow-hidden">
+        {latestPosts.map((post) => (
+          <a
+            href={`/log/${post.slug}`}
+            class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-4 px-4 py-3 hover:bg-[var(--surface-control-active)] transition-colors group"
+          >
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class:list={['sg-badge shrink-0', post.type === 'game' || post.type === 'tool' ? 'sg-badge-accent' : '']}>
+                {post.typeLabel}
+              </span>
+              <span class="text-sm font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-hover)] truncate">
+                {post.displayTitle}
+              </span>
+            </div>
+            <time
+              datetime={post.activityDate}
+              class="text-xs text-[var(--text-muted)] tabular-nums shrink-0"
+            >
+              {post.updated ? `Updated ${post.activityShortDate}` : post.shortDate}
+            </time>
+          </a>
+        ))}
+      </div>
+    </section>
   </div>
 </Layout>

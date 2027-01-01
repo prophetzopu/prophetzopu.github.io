@@ -2,6 +2,7 @@
 title: Cleaver to Clover — Build & Deploy
 date: 2026-12-10
 summary: A short story-driven prototype about a robot butcher who glitches, escapes the deli, and tries farm life instead.
+type: game
 tags:
   - game
   - threejs

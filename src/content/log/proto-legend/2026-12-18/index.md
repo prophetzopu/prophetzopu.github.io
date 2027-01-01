@@ -2,6 +2,7 @@
 title: Proto Legend
 date: 2026-12-18
 summary: I built Proto Legend to experiment with rapid prototyping mechanics and classic action-adventure systems.
+type: game
 tags:
   - game
   - game-dev

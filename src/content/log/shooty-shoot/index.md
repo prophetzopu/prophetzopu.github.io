@@ -3,6 +3,7 @@ title: Shooty Shoot — Build & Deploy
 date: 2026-12-16
 updated: 2026-12-29
 summary: I built and shipped Shooty Shoot, a new interactive prototype focused on fast-paced action mechanics.
+type: game
 tags:
   - game
   - action

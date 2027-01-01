@@ -3,6 +3,7 @@ title: Rowing Game — Build & Deploy
 date: 2026-12-28
 updated: 2026-12-29
 summary: I built a simple rowing game using Three.js and a canvas for physics simulation.
+type: game
 tags:
   - game
   - threejs

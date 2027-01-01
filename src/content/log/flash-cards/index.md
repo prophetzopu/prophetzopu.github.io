@@ -3,6 +3,8 @@ title: Flash Cards
 date: 2026-12-29
 updated: 2026-12-29
 summary: I built Flash Cards as a Design Pattern Master web app featuring an interactive pattern library and dedicated study games.
+type: reference
+topic: Architecture & Patterns
 tags:
   - react
   - typescript

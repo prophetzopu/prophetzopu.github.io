@@ -1,0 +1,191 @@
+---
+import type { SearchIndexItem } from '../lib/logCatalog';
+
+export interface Props {
+  items: SearchIndexItem[];
+}
+
+const { items } = Astro.props;
+const serialized = JSON.stringify(items).replace(/</g, '\\u003c');
+---
+
+<div
+  id="global-search-modal"
+  class="hidden fixed inset-0 z-50 flex items-start justify-center p-3 sm:p-6 pt-[10vh] sm:pt-[12vh]"
+  style="background: var(--surface-backdrop); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="global-search-label"
+>
+  <div
+    id="global-search-panel"
+    class="hw-sheet w-full max-w-xl rounded-2xl overflow-hidden flex flex-col max-h-[76dvh]"
+  >
+    <div class="flex items-center gap-2.5 px-4 py-3 border-b border-[var(--border-subtle)] shrink-0">
+      <svg
+        class="w-4 h-4 text-[var(--text-muted)] shrink-0"
+        viewBox="0 0 20 20"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path
+          fill-rule="evenodd"
+          d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z"
+          clip-rule="evenodd"
+        />
+      </svg>
+      <label id="global-search-label" for="global-search-input" class="sr-only">
+        Search Slop Garden
+      </label>
+      <input
+        id="global-search-input"
+        type="search"
+        placeholder="Search games, tools, reference, blog…"
+        autocomplete="off"
+        spellcheck="false"
+        class="flex-1 bg-transparent text-[var(--text-primary)] placeholder:text-[var(--text-muted)] text-[16px] sm:text-sm focus:outline-none min-h-[36px]"
+      />
+      <button
+        type="button"
+        id="global-search-close"
+        aria-label="Close search"
+        class="hw-btn-ghost text-xs px-2.5 min-h-[34px] shrink-0"
+      >
+        Esc
+      </button>
+    </div>
+
+    <div
+      id="global-search-results"
+      class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-2 space-y-1"
+      style="-webkit-overflow-scrolling: touch;"
+      role="list"
+    ></div>
+
+    <div class="px-4 py-2 border-t border-[var(--border-subtle)] flex items-center justify-between text-[11px] text-[var(--text-muted)] shrink-0 bg-[var(--surface-well)]">
+      <span id="global-search-count" class="tabular-nums">{items.length} entries</span>
+      <span class="hidden sm:inline">Press <kbd class="px-1.5 py-0.5 rounded border border-[var(--border-subtle)] bg-[var(--surface-control)] text-[10px]">⌘K</kbd> or <kbd class="px-1.5 py-0.5 rounded border border-[var(--border-subtle)] bg-[var(--surface-control)] text-[10px]">Ctrl+K</kbd></span>
+    </div>
+  </div>
+</div>
+
+<script type="application/json" id="global-search-data" set:html={serialized} />
+
+<script>
+  interface SearchEntry {
+    slug: string;
+    title: string;
+    summary: string;
+    type: 'game' | 'tool' | 'reference' | 'post';
+    typeLabel: string;
+    tags: string[];
+    playUrl: string | null;
+    postUrl: string;
+  }
+
+  const modal = document.getElementById('global-search-modal');
+  const panel = document.getElementById('global-search-panel');
+  const input = document.getElementById('global-search-input') as HTMLInputElement | null;
+  const closeBtn = document.getElementById('global-search-close');
+  const resultsEl = document.getElementById('global-search-results');
+  const countEl = document.getElementById('global-search-count');
+  const dataEl = document.getElementById('global-search-data');
+
+  if (modal && input && resultsEl && dataEl) {
+    const entries: SearchEntry[] = JSON.parse(dataEl.textContent || '[]');
+    let lastFocus: HTMLElement | null = null;
+
+    function escapeHtml(str: string): string {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function render(query: string) {
+      const q = query.trim().toLowerCase();
+      const matches = q
+        ? entries.filter((item) => {
+            const hay = `${item.title} ${item.summary} ${item.type} ${item.typeLabel} ${item.tags.join(' ')}`.toLowerCase();
+            return hay.includes(q);
+          })
+        : entries.slice(0, 14);
+
+      if (countEl) {
+        countEl.textContent = q
+          ? `${matches.length} ${matches.length === 1 ? 'result' : 'results'}`
+          : `Showing ${matches.length} of ${entries.length}`;
+      }
+
+      if (matches.length === 0) {
+        resultsEl.innerHTML = `<div class="py-10 px-4 text-center text-sm text-[var(--text-muted)]">No matches for "${escapeHtml(query.trim())}".</div>`;
+        return;
+      }
+
+      resultsEl.innerHTML = matches
+        .slice(0, 40)
+        .map((item) => {
+          const targetHref = item.playUrl || item.postUrl;
+          const secondaryHref = item.playUrl ? item.postUrl : '';
+          const badgeCls = item.type === 'game' || item.type === 'tool' ? 'sg-badge sg-badge-accent' : 'sg-badge';
+          const launchLabel = item.type === 'game' ? 'Play' : item.type === 'tool' ? 'Open' : item.type === 'reference' ? 'Open' : 'Read';
+          return `
+            <div role="listitem" class="flex items-start justify-between gap-3 rounded-xl px-3 py-2.5 hover:bg-[var(--surface-control-active)] transition-colors">
+              <a href="${escapeHtml(targetHref)}" class="min-w-0 flex-1 group">
+                <div class="flex items-center gap-2 mb-0.5">
+                  <span class="text-sm font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-hover)] truncate">${escapeHtml(item.title)}</span>
+                  <span class="${badgeCls} shrink-0">${escapeHtml(item.typeLabel)}</span>
+                </div>
+                <p class="text-xs text-[var(--text-muted)] line-clamp-1">${escapeHtml(item.summary)}</p>
+              </a>
+              <div class="flex items-center gap-1.5 shrink-0 pt-0.5">
+                ${secondaryHref ? `<a href="${escapeHtml(secondaryHref)}" class="hw-btn-ghost text-[11px] px-2 min-h-[30px]">Post</a>` : ''}
+                <a href="${escapeHtml(targetHref)}" class="hw-btn text-[11px] px-2.5 min-h-[30px]">${escapeHtml(launchLabel)}</a>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function openSearch() {
+      if (!modal.classList.contains('hidden')) return;
+      lastFocus = document.activeElement as HTMLElement | null;
+      modal.classList.remove('hidden');
+      render(input.value);
+      setTimeout(() => input.focus(), 10);
+    }
+
+    function closeSearch() {
+      if (modal.classList.contains('hidden')) return;
+      modal.classList.add('hidden');
+      if (lastFocus && document.contains(lastFocus)) {
+        lastFocus.focus();
+      }
+      lastFocus = null;
+    }
+
+    input.addEventListener('input', () => render(input.value));
+    closeBtn?.addEventListener('click', closeSearch);
+    modal.addEventListener('click', (e) => {
+      if (panel && !panel.contains(e.target as Node)) closeSearch();
+    });
+
+    document.querySelectorAll('[data-open-search]').forEach((btn) => {
+      btn.addEventListener('click', openSearch);
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (modal.classList.contains('hidden')) openSearch();
+        else closeSearch();
+      } else if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+        e.preventDefault();
+        closeSearch();
+      }
+    });
+  }
+</script>

@@ -3,6 +3,7 @@ title: Proto Legend
 date: 2026-12-18
 updated: 2026-12-29
 summary: I cleaned up the in-game HUD and collapsed non-essential controls to streamline the core interface.
+type: game
 tags:
   - game
   - game-dev

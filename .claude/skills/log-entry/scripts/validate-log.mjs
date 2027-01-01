@@ -10,6 +10,7 @@ import {
   CONTENT_DIR,
   DATE_PATTERN,
   TAG_PATTERN,
+  VALID_TYPES,
   getField,
   getList,
   isValidDate,
@@ -150,12 +151,16 @@ for (const entry of entries) {
   const title = getField(frontmatter, 'title');
   const date = getField(frontmatter, 'date');
   const summary = getField(frontmatter, 'summary');
+  const type = getField(frontmatter, 'type');
   const updated = getField(frontmatter, 'updated');
   const versionOf = getField(frontmatter, 'versionOf');
   const tags = getList(frontmatter, 'tags');
 
   if (!title || !title.trim()) add(file, 'error', 'Missing required frontmatter field: title.');
   if (!summary || !summary.trim()) add(file, 'error', 'Missing required frontmatter field: summary.');
+  if (!type || !VALID_TYPES.includes(type)) {
+    add(file, 'error', `Missing or invalid required frontmatter field: type (expected one of: ${VALID_TYPES.join(', ')}).`);
+  }
   if (!date) {
     add(file, 'error', 'Missing required frontmatter field: date.');
   } else if (!isValidDate(date)) {

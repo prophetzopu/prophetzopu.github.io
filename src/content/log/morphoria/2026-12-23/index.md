@@ -2,6 +2,7 @@
 title: Morphoria
 date: 2026-12-23
 summary: I built Morphoria as a prototype to explore dynamic state changes and interactive mechanics.
+type: game
 tags:
   - prototype
   - game-dev

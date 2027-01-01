@@ -2,6 +2,7 @@
 title: Threadbare — Build & Deploy
 date: 2026-12-31
 summary: I built a mobile-first stealth game prototype focused on resource management and tight movement mechanics.
+type: game
 tags:
   - game-dev
   - prototype

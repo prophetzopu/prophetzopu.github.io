@@ -34,6 +34,7 @@ New essay:
 title: So Much for Only Using Free AI
 date: 2026-12-10
 summary: I caved and bought a month of Google AI Pro to prototype game ideas — and ended up with five playable experiments in about an hour.
+type: post
 tags:
   - ai
   - game-dev
@@ -50,6 +51,7 @@ title: Flyborg — Build & Deploy
 date: 2026-06-20
 updated: 2026-06-25
 summary: A dark absurdist cyberpunk bullet-hell game about a cybernetic fly purging biological deviants (frogs) from the marsh.
+type: game
 tags:
   - game-dev
   - phaser
@@ -64,6 +66,7 @@ Archived version:
 title: Flyborg — Build & Deploy
 date: 2026-06-20
 summary: Built and deployed a Phaser 3 bullet-hell game about a cybernetic fly fighting mutant frogs.
+type: game
 tags:
   - game-dev
   - phaser
@@ -81,9 +84,15 @@ Notes:
 - A root entry must not have `versionOf`.
 - `versionOf` must equal the root directory name, not a nested path.
 
-## Writing the body
+## Writing the body — 3 post formats
 
-Match the existing style:
+Pick the format that best matches the entry so posts do not all feel identical:
+
+1. **Build Log** — full project walkthrough: what it is, core loop or feature bullets, notable technical choices, honest rough edges, and a launch link.
+2. **Field Note / Quick Ship** — brief 2–3 paragraph update with a screenshot or preview, explaining what shipped or changed and why.
+3. **Architecture / Deep Dive** — zooms in on a single technical problem, trade-off, or system design choice and walks through the solution with concrete details.
+
+General guidelines:
 
 - Open with the concrete thing: what was built, what happened, or the point.
 - Use `##` headings to break up long pieces; avoid `#`.

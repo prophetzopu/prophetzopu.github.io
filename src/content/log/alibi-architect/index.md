@@ -2,6 +2,7 @@
 title: Alibi Architect
 date: 2026-12-31
 summary: A simulation tool designed to help players fabricate coherent alibis for mystery investigations.
+type: tool
 tags:
   - game
   - prototype

@@ -3,6 +3,7 @@ title: Corpo — Build & Deploy
 date: 2026-12-15
 updated: 2026-12-29
 summary: I built Corpo to explore tactical stealth mechanics and fast iteration loops.
+type: game
 tags:
   - game
   - stealth

@@ -3,6 +3,7 @@ title: Flyborg 3D — Resonant Edition Build & Deploy
 date: 2026-12-10
 updated: 2026-12-29
 summary: A 3D reimagining of Flyborg — a neon fly-mech action prototype with sector-based progression, upgrades, and boss fights.
+type: game
 tags:
   - game
   - threejs

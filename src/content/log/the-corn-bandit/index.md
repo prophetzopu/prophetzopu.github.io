@@ -3,6 +3,7 @@ title: The Corn Bandit
 date: 2026-12-10
 updated: 2026-12-29
 summary: A cartoony 2D stealth-heist game about stealing buttered corn, dodging scarecrow guards, and feeding the Root Village.
+type: game
 tags:
   - game
   - canvas

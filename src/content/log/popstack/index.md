@@ -3,6 +3,7 @@ title: Popstack — A Minimalist Stealth Prototype
 date: 2026-12-28
 updated: 2026-12-29
 summary: I built a minimalist stealth prototype where the core loop involves navigating a grid environment while managing visibility.
+type: game
 tags:
   - stealth
   - prototype

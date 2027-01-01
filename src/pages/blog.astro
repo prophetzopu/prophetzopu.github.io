@@ -1,0 +1,108 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { getCatalogData } from '../lib/logCatalog';
+
+const { items, posts } = await getCatalogData();
+---
+
+<Layout title="Blog — Slop Garden" description="Technical build logs, field notes, essays, and deep dives.">
+  <div class="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+    <header class="pb-4 border-b border-[var(--border-subtle)] flex flex-wrap items-end justify-between gap-4">
+      <div class="space-y-1">
+        <div class="flex items-center gap-2.5">
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">Blog</h1>
+          <span class="sg-badge tabular-nums" id="blog-count-badge">{items.length}</span>
+        </div>
+        <p class="text-sm text-[var(--text-muted)]">
+          Reverse-chronological feed of build logs, essays, and technical write-ups.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2" role="group" aria-label="Filter posts">
+        <button
+          type="button"
+          data-blog-filter="all"
+          aria-pressed="true"
+          data-active="true"
+          class="hw-btn hw-btn-pill min-h-[38px] px-3.5 text-xs"
+        >
+          All ({items.length})
+        </button>
+        <button
+          type="button"
+          data-blog-filter="post"
+          aria-pressed="false"
+          data-active="false"
+          class="hw-btn hw-btn-pill min-h-[38px] px-3.5 text-xs"
+        >
+          Essays &amp; Guides ({posts.length})
+        </button>
+      </div>
+    </header>
+
+    <div class="sg-panel divide-y divide-[var(--border-subtle)] overflow-hidden" id="blog-feed">
+      {items.map((item) => (
+        <article
+          data-blog-item
+          data-type={item.type}
+          class="px-4 sm:px-5 py-4 hover:bg-[var(--surface-control-active)] transition-colors"
+        >
+          <a href={`/log/${item.slug}`} class="block space-y-1.5 group">
+            <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)] tabular-nums">
+              <time datetime={item.date}>{item.fullDate}</time>
+              {item.updated && (
+                <span class="sg-badge">Updated {item.updatedShortDate}</span>
+              )}
+              <span class:list={['sg-badge', item.type === 'game' || item.type === 'tool' ? 'sg-badge-accent' : '']}>
+                {item.typeLabel}
+              </span>
+            </div>
+
+            <h2 class="text-base sm:text-lg font-bold text-[var(--text-primary)] group-hover:text-[var(--accent-hover)] transition-colors leading-snug">
+              {item.displayTitle}
+            </h2>
+
+            <p class="text-sm text-[var(--text-muted)] leading-relaxed line-clamp-2">
+              {item.summary}
+            </p>
+
+            {item.tags.length > 0 && (
+              <div class="flex flex-wrap gap-1.5 pt-1">
+                {item.tags.slice(0, 4).map((tag) => (
+                  <span class="text-[11px] font-mono text-[var(--text-muted)]">#{tag}</span>
+                ))}
+              </div>
+            )}
+          </a>
+        </article>
+      ))}
+    </div>
+  </div>
+
+  <script>
+    const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-blog-filter]'));
+    const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-blog-item]'));
+    const countBadge = document.getElementById('blog-count-badge');
+
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.blogFilter || 'all';
+        let visible = 0;
+
+        for (const row of rows) {
+          const match = mode === 'all' || row.dataset.type === mode;
+          row.classList.toggle('hidden', !match);
+          if (match) visible++;
+        }
+
+        for (const b of buttons) {
+          const active = b === btn;
+          b.setAttribute('aria-pressed', String(active));
+          b.setAttribute('data-active', String(active));
+        }
+
+        if (countBadge) countBadge.textContent = String(visible);
+      });
+    });
+  </script>
+</Layout>

@@ -3,6 +3,7 @@ title: Lava Lamp
 date: 2026-12-19
 updated: 2026-12-31
 summary: A fullscreen 2D and 3D lava lamp built as a self-contained single-page HTML application.
+type: tool
 tags:
   - threejs
   - canvas

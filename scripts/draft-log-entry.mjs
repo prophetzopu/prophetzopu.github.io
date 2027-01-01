@@ -488,6 +488,7 @@ export function buildPlaceholderLogEntry({
     `date: ${originalDate}`,
     ...(isUpdate ? [`updated: ${today}`] : []),
     `summary: Built and deployed ${title} (${manifest.tag}).`,
+    'type: game',
     'tags:',
     '  - project',
     '  - web',
@@ -518,17 +519,27 @@ export function buildLogPrompts({ manifest, originalDate, today, isUpdate }) {
 
   const userPrompt = `Strict rules (from .claude/skills/log-entry/SKILL.md):
 1. YAML frontmatter fields:
-   - title: Human-readable title (e.g. "${title} — Build & Deploy")
+   - title: Human-readable title (avoid repeating "— Build & Deploy" on every post)
    - date: ${originalDate} (unquoted YYYY-MM-DD)
    ${isUpdate ? `- updated: ${today} (unquoted YYYY-MM-DD)` : ''}
    - summary: One concrete sentence (no quotes needed unless it contains a colon)
-   - tags: YAML list of 2-4 short, lowercase kebab-case tags (reuse from: ai, game, game-dev, threejs, phaser, typescript, canvas, prototype, story, stealth, action, rpg, react, tool, meta, site, workflow, tutorial)
+   - type: REQUIRED strict classification — pick exactly one of:
+       * game      (playable games and game prototypes)
+       * tool      (interactive non-game web apps, calculators, dashboards, utilities)
+       * reference (research apps, pattern guides, glossaries, knowledge indexes)
+       * post      (standalone essays, tutorials, or notes with no live app)
+     Do NOT classify tools or reference apps as game.
+   - topic: Optional short topic label ONLY when type is reference (e.g. "Architecture & Patterns", "AI & Infrastructure", "Web & Privacy", "Knowledge & Trivia").
+   - tags: YAML list of 2-4 short, lowercase kebab-case tags (reuse from: ai, game, game-dev, threejs, phaser, typescript, canvas, prototype, story, stealth, action, rpg, react, tool, reference, meta, site, workflow, tutorial). Do NOT add the tag "game" unless type is game.
 2. Voice: First person ("I built..."), direct, specific, honest. No marketing hype or filler.
-3. Structure:
-   - Open with what it is and what the core loop/purpose is.
-   - Focus on the game/app itself (gameplay, features, and technical choices from readme_excerpt); ignore CI/CD, GitHub Actions, or release-workflow setup commits.
-   - Use ## headings (never #) and concise bullet lists for features or notable technical choices.
-   - End with a root-absolute play/launch link: [Play ${title} →](/${manifest.slug})
+3. Choose the BEST matching post format (do NOT repeat the exact same template every time):
+   - **Build Log** (full project walkthrough): What it is, core loop/features, notable technical choices, and what is rough/next. Use for major launches.
+   - **Field Note / Quick Ship** (brief 2-3 paragraphs + screenshot/link): Short update focused on what changed or shipped and why it matters. Use for small ships and updates.
+   - **Architecture / Deep Dive**: Focus on one interesting technical problem, trade-off, or system design choice from readme_excerpt/commits and how it was solved.
+4. Formatting:
+   - Focus on the game/app itself; ignore CI/CD, GitHub Actions, or release-workflow setup commits.
+   - Use ## headings (never #) when sections are warranted.
+   - End with a root-absolute launch link: [Play ${title} →](/${manifest.slug}) (or "Open" / "Launch" for tools and reference apps).
 
 Project release metadata:
 ${JSON.stringify(

@@ -3,6 +3,7 @@ title: Crooks Hollow — Stealth Prototype
 date: 2026-12-28
 updated: 2026-12-29
 summary: I built Crooks Hollow, a stealth-focused prototype where I implemented core mechanics using Phaser and TypeScript.
+type: game
 tags:
   - stealth
   - prototype

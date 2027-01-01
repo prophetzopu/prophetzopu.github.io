@@ -3,6 +3,7 @@ title: Procrasti
 date: 2026-12-19
 updated: 2026-12-29
 summary: I built a single-page HTML game about putting things off until later.
+type: game
 tags:
   - game
   - prototype

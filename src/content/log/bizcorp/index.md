@@ -3,6 +3,7 @@ title: Bizcorp
 date: 2026-12-16
 updated: 2026-12-29
 summary: I built Bizcorp, a corporate survival RPG where you navigate the brutal landscape of layoffs and office politics.
+type: game
 tags:
   - game
   - rpg

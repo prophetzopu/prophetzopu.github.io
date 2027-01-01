@@ -3,6 +3,7 @@ title: Heartrate Calculator
 date: 2026-12-20
 updated: 2026-12-29
 summary: I built a lightweight heartrate calculator to quickly compute target training zones and resting heartrates without bloated fitness apps.
+type: tool
 tags:
   - tool
   - site

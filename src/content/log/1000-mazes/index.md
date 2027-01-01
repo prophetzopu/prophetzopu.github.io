@@ -3,6 +3,7 @@ title: 1000 Mazes — Build & Deploy
 date: 2026-12-28
 updated: 2027-01-01
 summary: I built 1000 Mazes, a simple top-down maze exploration game using Phaser and TypeScript.
+type: game
 tags:
   - game
   - phaser

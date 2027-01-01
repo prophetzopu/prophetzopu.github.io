@@ -3,6 +3,8 @@ title: Free Llm
 date: 2026-12-28
 updated: 2026-12-29
 summary: I built a minimal web application to demonstrate a basic LLM interaction loop.
+type: reference
+topic: AI & Infrastructure
 tags: [tool, meta, site, prototype]
 ---
 

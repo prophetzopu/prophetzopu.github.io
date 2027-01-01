@@ -1,7 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import Layout from '../../layouts/Layout.astro';
-import { cleanDisplayTitle, entrySlug, resolveEntryMeta } from '../../lib/logCatalog';
+import { cleanDisplayTitle, entrySlug, resolveEntryMeta, TYPE_ROUTES, TYPE_LABELS } from '../../lib/logCatalog';
 
 export async function getStaticPaths() {
   const entries = await getCollection('log');
@@ -19,6 +19,8 @@ const thisSlug = entrySlug(entry);
 const rootSlug = entry.data.versionOf ?? thisSlug;
 const meta = resolveEntryMeta(entry);
 const displayTitle = cleanDisplayTitle(entry.data.title);
+const backRoute = TYPE_ROUTES[entry.data.type];
+const typeLabel = TYPE_LABELS[entry.data.type];
 
 const versions = allEntries
   .filter((e) => {
@@ -39,11 +41,11 @@ const currentEntry = versions.find((v) => !v.data.versionOf);
 >
   <div class="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
     <div>
-      <a href="/" class="hw-btn text-xs px-3.5">
+      <a href={backRoute.href} class="hw-btn text-xs px-3.5">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
         </svg>
-        <span>Back to Projects</span>
+        <span>Back to {backRoute.label}</span>
       </a>
     </div>
 
@@ -81,6 +83,9 @@ const currentEntry = versions.find((v) => !v.data.versionOf);
     <article class="hw-sheet rounded-2xl p-5 sm:p-8 space-y-6">
       <header class="space-y-3 border-b border-[var(--border-subtle)] pb-5">
         <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)] tabular-nums">
+          <span class:list={['sg-badge', entry.data.type === 'game' || entry.data.type === 'tool' ? 'sg-badge-accent' : '']}>
+            {typeLabel}
+          </span>
           <time datetime={entry.data.date.toISOString()}>
             {entry.data.date.toLocaleDateString('en-US', {
               year: 'numeric',

@@ -3,6 +3,7 @@ title: Dragon Ballsy — A Prototype
 date: 2026-12-28
 updated: 2026-12-31
 summary: I built Dragon Ballsy, a stealth-action prototype where the core loop involves navigating a level while managing a limited energy resource.
+type: game
 tags:
   - stealth
   - action

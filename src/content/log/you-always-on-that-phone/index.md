@@ -3,6 +3,7 @@ title: You Always On That Phone
 date: 2026-12-28
 updated: 2026-12-29
 summary: I built a simple, narrative-driven game where the core loop involves managing a character's attention while navigating a chaotic phone interface.
+type: game
 tags:
   - prototype
   - story

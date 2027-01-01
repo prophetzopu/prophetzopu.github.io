@@ -3,6 +3,7 @@ title: Wowscape — A Stealth Prototype
 date: 2026-12-28
 updated: 2026-12-29
 summary: I built Wowscape, a simple stealth prototype where I had to manage movement and line-of-sight mechanics.
+type: game
 tags:
   - stealth
   - prototype

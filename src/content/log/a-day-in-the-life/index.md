@@ -3,6 +3,7 @@ title: A Day In The Life
 date: 2026-12-28
 updated: 2026-12-29
 summary: I built a prototype simulating a day in the life of a developer using Three.js and Canvas.
+type: game
 tags: [game-dev, threejs, prototype, workflow]
 ---
 

@@ -2,6 +2,7 @@
 title: Robot Butcher
 date: 2026-12-18
 summary: I built a fast-paced action prototype focused on precision slicing mechanics.
+type: game
 tags:
   - game
   - action

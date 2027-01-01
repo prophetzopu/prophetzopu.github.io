@@ -3,6 +3,7 @@ title: Robot Butcher
 date: 2026-12-10
 updated: 2026-12-29
 summary: A 3D story-driven stealth prototype about a deli robot who glitches, escapes the factory, and seeks a quieter life.
+type: game
 tags:
   - game
   - threejs

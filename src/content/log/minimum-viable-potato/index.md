@@ -3,6 +3,7 @@ title: Minimum Viable Potato
 date: 2026-12-19
 updated: 2026-12-29
 summary: I built a self-contained single-page HTML game where a potato attempts to escape the fry-er.
+type: game
 tags:
   - game
   - prototype

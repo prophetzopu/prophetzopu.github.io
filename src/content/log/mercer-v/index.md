@@ -3,6 +3,7 @@ title: Mercer V
 date: 2026-12-19
 updated: 2026-12-29
 summary: I built a prototype 3D look-dev rig and GLB loader called Mercer V for inspecting assets under blacklight conditions.
+type: tool
 tags:
   - threejs
   - prototype

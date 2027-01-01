@@ -6,6 +6,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import {
   CONTENT_DIR,
+  VALID_TYPES,
   assertInsideContent,
   buildFrontmatter,
   entryUrl,
@@ -22,11 +23,13 @@ import {
 } from './lib/frontmatter.mjs';
 
 const USAGE = `Usage:
-  node .claude/skills/log-entry/scripts/new-entry.mjs <slug> --summary "..." [options]
+  node .claude/skills/log-entry/scripts/new-entry.mjs <slug> --type <game|tool|reference|post> --summary "..." [options]
 
 Options:
   --title <text>        Entry title (default: title-cased slug)
   --date <YYYY-MM-DD>   Publication date (default: today)
+  --type <type>         Required classification: game | tool | reference | post
+  --topic <text>        Optional topic group (used for reference entries)
   --summary <text>      One-sentence summary (required)
   --tags <a,b,c>        Comma-separated tags (recommended)
   --body <text>         Entry body
@@ -35,7 +38,7 @@ Options:
 
 Example:
   node .claude/skills/log-entry/scripts/new-entry.mjs my-new-post \\
-    --summary "What this entry is about." --tags meta,site
+    --type post --summary "What this entry is about." --tags meta,site
 `;
 
 function fail(message) {
@@ -51,6 +54,8 @@ try {
     options: {
       title: { type: 'string' },
       date: { type: 'string' },
+      type: { type: 'string' },
+      topic: { type: 'string' },
       summary: { type: 'string' },
       tags: { type: 'string' },
       body: { type: 'string' },
@@ -81,6 +86,11 @@ try {
 
 const date = values.date ?? today();
 if (!isValidDate(date)) fail(`Invalid --date "${date}". Expected YYYY-MM-DD.`);
+
+const type = values.type?.trim().toLowerCase();
+if (!type || !VALID_TYPES.includes(type)) {
+  fail(`Missing or invalid --type "${values.type ?? ''}". Expected one of: ${VALID_TYPES.join(', ')}.`);
+}
 
 if (!values.summary || !values.summary.trim()) {
   fail('Missing --summary. Every entry needs a one-sentence summary.');
@@ -117,6 +127,8 @@ const frontmatter = buildFrontmatter({
   title: values.title?.trim() || titleFromSlug(slug),
   date,
   summary: values.summary.trim(),
+  type,
+  topic: values.topic?.trim() || undefined,
   tags,
 });
 
@@ -128,6 +140,7 @@ console.log(`\n✔ Created ${relativePath(root, target)}`);
 console.log(`  URL: ${entryUrl(slug)}`);
 console.log(`  Title: ${values.title?.trim() || titleFromSlug(slug)}`);
 console.log(`  Date: ${date}`);
+console.log(`  Type: ${type}`);
 console.log(`  Tags: ${tags.length > 0 ? tags.join(', ') : '(none — add tags before publishing)'}`);
 console.log('\nNext:');
 console.log(`  1. Replace the body placeholder in ${relativePath(root, target)}.`);

@@ -1,0 +1,62 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import { getCatalogData } from '../lib/logCatalog';
+
+const { games } = await getCatalogData();
+const playableGameUrls = games
+  .map((g) => g.playUrl)
+  .filter((url): url is string => Boolean(url));
+const serializedUrls = JSON.stringify(playableGameUrls).replace(/</g, '\\u003c');
+---
+
+<Layout title="Games — Slop Garden" description="Playable browser games and prototypes built fast by George Miller.">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+    <header class="flex flex-wrap items-end justify-between gap-4 pb-4 border-b border-[var(--border-subtle)]">
+      <div class="space-y-1">
+        <div class="flex items-center gap-2.5">
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">Games</h1>
+          <span class="sg-badge tabular-nums">{games.length}</span>
+        </div>
+        <p class="text-sm text-[var(--text-muted)]">
+          Playable browser games, 3D prototypes, and small arcade experiments.
+        </p>
+      </div>
+
+      <button
+        type="button"
+        id="randomize-game-btn"
+        class="hw-btn hw-btn-accent hw-btn-pill min-h-[44px] px-5 text-sm shrink-0"
+      >
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path
+            fill-rule="evenodd"
+            d="M15.312 11.424a5.5 5.5 0 01-9.201 2.466l-.312-.311h2.433a.75.75 0 000-1.5H3.989a.75.75 0 00-.75.75v4.242a.75.75 0 001.5 0v-2.43l.31.31a7 7 0 0011.712-3.138.75.75 0 00-1.449-.39zm1.23-3.723a.75.75 0 00.219-.53V2.929a.75.75 0 00-1.5 0V5.36l-.31-.31A7 7 0 003.239 8.188a.75.75 0 101.448.389A5.5 5.5 0 0113.89 6.11l.311.31h-2.432a.75.75 0 000 1.5h4.243a.75.75 0 00.53-.219z"
+            clip-rule="evenodd"
+          />
+        </svg>
+        <span>Randomize</span>
+      </button>
+    </header>
+
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5" aria-label="Game catalog">
+      {games.map((item) => (
+        <ProjectCard item={item} />
+      ))}
+    </section>
+  </div>
+
+  <script type="application/json" id="playable-games-data" set:html={serializedUrls} />
+  <script>
+    const btn = document.getElementById('randomize-game-btn');
+    const dataEl = document.getElementById('playable-games-data');
+    if (btn && dataEl) {
+      const urls: string[] = JSON.parse(dataEl.textContent || '[]');
+      btn.addEventListener('click', () => {
+        if (urls.length === 0) return;
+        const chosen = urls[Math.floor(Math.random() * urls.length)];
+        window.location.href = chosen;
+      });
+    }
+  </script>
+</Layout>

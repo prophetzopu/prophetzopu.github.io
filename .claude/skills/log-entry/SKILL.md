@@ -25,12 +25,21 @@ Frontmatter schema:
 
 | Field       | Required | Notes                                                        |
 | ----------- | -------- | ------------------------------------------------------------ |
-| `title`     | yes      | Human-readable title, shown in the log list and page header. |
+| `title`     | yes      | Human-readable title, shown in listings and page header.     |
 | `date`      | yes      | `YYYY-MM-DD`, original publication date.                     |
-| `summary`   | yes      | One sentence, shown in the list and search.                  |
+| `summary`   | yes      | One sentence, shown in cards, search, and listings.          |
+| `type`      | yes      | Strict enum: `game` \| `tool` \| `reference` \| `post`.      |
+| `topic`     | no       | Optional topic group for `reference` entries (glossary).     |
 | `tags`      | no       | Required by convention; lowercase kebab-case.                |
 | `updated`   | no       | Set only on the current version after a revision.            |
 | `versionOf` | no       | Set only on archived versions; points at the root slug.      |
+
+Choose `type` strictly (do not misclassify tools or reference apps as `game`):
+
+- `game` — playable games and game prototypes (listed on `/games`).
+- `tool` — interactive non-game web apps, calculators, dashboards, utilities (listed on `/tools`).
+- `reference` — research apps, pattern guides, glossaries, knowledge indexes (listed on `/reference`, grouped by `topic`).
+- `post` — standalone essays, tutorials, and notes with no live web app (listed on `/blog`).
 
 ## Create a new entry
 
@@ -38,6 +47,7 @@ Run from the project root:
 
 ```sh
 node .claude/skills/log-entry/scripts/new-entry.mjs <slug> \
+  --type <game|tool|reference|post> \
   --title "Human Title" \
   --summary "One-sentence summary." \
   --tags tag1,tag2
@@ -124,8 +134,10 @@ does not replace the Zod schema; always run `npm run build` before publishing.
   marketing tone and filler.
 - Prefer short paragraphs, `##` section headings, and bullet lists for features.
 - Use bold for UI labels and key terms sparingly.
-- For game/build posts: say what it is, what the loop is, notable technical
-  choices, and end with a play link.
+- For project/blog posts, pick one of three distinct formats to keep writing varied:
+  - **Build Log** — full project walkthrough: what it is, core loop/features, notable technical choices, and what is rough or next.
+  - **Field Note / Quick Ship** — brief 2–3 paragraph update plus a screenshot/link focusing on what shipped and why.
+  - **Architecture / Deep Dive** — focused on one concrete technical problem, trade-off, or system design decision and how it was solved.
 - For tutorials: keep commands copy-pasteable and include the gotchas.
 - For updates: keep the same slug and title unless the project was renamed.
 - Never leave `TODO` text, placeholder summaries, or empty bodies.

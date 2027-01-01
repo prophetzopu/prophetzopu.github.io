@@ -2,6 +2,7 @@
 title: Kintsugi Clockwork — Build & Deploy
 date: 2026-12-31
 summary: I built a modular puzzle game where players reconstruct shattered timepieces through daily rhythmic challenges.
+type: game
 tags:
   - game
   - game-dev

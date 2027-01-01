@@ -3,6 +3,7 @@ title: Morphoria
 date: 2026-12-20
 updated: 2026-12-29
 summary: Explore 3D creature previews and a quick arcade selector built for mobile-friendly interactive play.
+type: game
 tags:
   - game
   - threejs

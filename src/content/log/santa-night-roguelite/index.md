@@ -3,6 +3,7 @@ title: Santa Night Roguelite
 date: 2026-12-19
 updated: 2026-12-29
 summary: A campy single-page HTML roguelite where you play as Santa delivering chaos instead of cheer.
+type: game
 tags:
   - game
   - game-dev

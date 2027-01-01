@@ -2,6 +2,7 @@
 title: Self-hosted Obsidian Sync with CouchDB
 date: 2026-06-20
 summary: A step-by-step guide to setting up the Obsidian Self-hosted LiveSync plugin with a CouchDB database, including Docker Compose configuration, reverse proxy setup, and device provisioning via QR code.
+type: post
 tags:
   - obsidian
   - self-hosting

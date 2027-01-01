@@ -3,6 +3,8 @@ title: Sports Fluency — Build & Deploy
 date: 2026-12-19
 updated: 2026-12-29
 summary: I built a single-page trivia application focused on sports terminology, concepts, and general sports IQ.
+type: reference
+topic: Knowledge & Trivia
 tags:
   - site
   - tool

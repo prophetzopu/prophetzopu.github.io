@@ -3,6 +3,7 @@ title: Bad Weather — Build & Deploy
 date: 2026-12-10
 updated: 2026-12-31
 summary: A 3D storm-god sandbox where you pilot a storm cloud, chain elemental weather powers, and wreck (or defend) a tiny city.
+type: game
 tags:
   - game
   - threejs

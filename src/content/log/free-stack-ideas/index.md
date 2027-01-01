@@ -3,6 +3,8 @@ title: Free Stack Ideas
 date: 2026-12-27
 updated: 2026-12-29
 summary: I built a simple site to explore free hosting options and stack ideas.
+type: reference
+topic: AI & Infrastructure
 tags: [site, tool, workflow]
 ---
 

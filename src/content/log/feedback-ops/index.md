@@ -3,6 +3,7 @@ title: Feedback Ops — Mobile Operations Dashboard
 date: 2026-12-30
 updated: 2027-01-01
 summary: I built a thumb-ergonomic mobile dashboard to triage project feedback directly from my phone via strict GitHub OAuth.
+type: tool
 tags:
   - tool
   - site

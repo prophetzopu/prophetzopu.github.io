@@ -3,6 +3,7 @@ title: Clutter Deals
 date: 2026-12-19
 updated: 2026-12-29
 summary: I built a cozy-introspective puzzle prototype combining a daily bargain feed with spatial home organization and mindful letting go.
+type: game
 tags:
   - prototype
   - react

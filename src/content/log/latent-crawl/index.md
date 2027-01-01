@@ -3,6 +3,7 @@ title: Latent Crawl
 date: 2026-12-28
 updated: 2026-12-29
 summary: I built a stealth-focused action game prototype using Three.js and TypeScript.
+type: game
 tags:
   - game
   - threejs

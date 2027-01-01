@@ -2,6 +2,7 @@
 title: Flyborg — Build & Deploy
 date: 2026-06-20
 summary: Built and deployed a Phaser 3 bullet-hell game about a cybernetic fly fighting mutant frogs.
+type: game
 tags:
   - game-dev
   - phaser

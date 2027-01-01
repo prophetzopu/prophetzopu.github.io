@@ -2,6 +2,7 @@
 title: So Much for Only Using Free AI
 date: 2026-12-10
 summary: I caved and bought a month of Google AI Pro to prototype game ideas — and ended up with five playable experiments in about an hour.
+type: post
 tags:
   - ai
   - game-dev

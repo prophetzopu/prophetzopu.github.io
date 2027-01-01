@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 
 export const CONTENT_DIR = path.join('src', 'content', 'log');
+export const VALID_TYPES = ['game', 'tool', 'reference', 'post'];
 export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const TAG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -180,12 +181,17 @@ export function setList(frontmatter, key, values) {
   return lines.join('\n').replace(/\n+$/, '');
 }
 
-export function buildFrontmatter({ title, date, summary, tags = [] }) {
+export function buildFrontmatter({ title, date, summary, type = 'post', topic, tags = [] }) {
   const lines = [
     `title: ${yamlScalar(title)}`,
     `date: ${date}`,
     `summary: ${yamlScalar(summary)}`,
+    `type: ${type}`,
   ];
+
+  if (topic) {
+    lines.push(`topic: ${yamlScalar(topic)}`);
+  }
 
   if (tags.length > 0) {
     lines.push('tags:', ...tags.map((tag) => `  - ${tag}`));

@@ -1,20 +1,45 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import LogGallery from '../../components/LogGallery.astro';
 import { getCatalogData } from '../../lib/logCatalog';
 
-const { items, categories } = await getCatalogData();
+const { items } = await getCatalogData();
 ---
 
-<Layout title="Log — Slop Garden">
-  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-5">
+<Layout title="Log Archive — Slop Garden" description="Complete chronological archive of all Slop Garden entries.">
+  <div class="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
     <header class="pb-4 border-b border-[var(--border-subtle)] space-y-1.5">
-      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">Log Archive</h1>
-      <p class="text-sm text-[var(--text-muted)] leading-relaxed max-w-2xl">
-        A single stream of games, 3D sandboxes, small tools, and dev notes — all in one place.
+      <div class="flex items-center gap-2.5">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">Log Archive</h1>
+        <span class="sg-badge tabular-nums">{items.length}</span>
+      </div>
+      <p class="text-sm text-[var(--text-muted)] leading-relaxed">
+        Every game, tool, reference app, and post in one chronological archive. Prefer{' '}
+        <a href="/games" class="text-[var(--accent-hover)] hover:underline">Games</a>,{' '}
+        <a href="/tools" class="text-[var(--accent-hover)] hover:underline">Tools</a>,{' '}
+        <a href="/reference" class="text-[var(--accent-hover)] hover:underline">Reference</a>, or{' '}
+        <a href="/blog" class="text-[var(--accent-hover)] hover:underline">Blog</a>.
       </p>
     </header>
 
-    <LogGallery items={items} categories={categories} />
+    <div class="sg-panel divide-y divide-[var(--border-subtle)] overflow-hidden">
+      {items.map((item) => (
+        <a
+          href={`/log/${item.slug}`}
+          class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 hover:bg-[var(--surface-control-active)] transition-colors group"
+        >
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class:list={['sg-badge shrink-0', item.type === 'game' || item.type === 'tool' ? 'sg-badge-accent' : '']}>
+              {item.typeLabel}
+            </span>
+            <span class="text-sm font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-hover)] truncate">
+              {item.displayTitle}
+            </span>
+          </div>
+          <time datetime={item.activityDate} class="text-xs text-[var(--text-muted)] tabular-nums shrink-0">
+            {item.updated ? `Updated ${item.activityShortDate}` : item.fullDate}
+          </time>
+        </a>
+      ))}
+    </div>
   </div>
 </Layout>

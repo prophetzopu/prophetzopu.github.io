@@ -2,6 +2,7 @@
 title: Welcome to the Log
 date: 2026-06-19
 summary: A quiet corner for notes, stories, and observations.
+type: post
 tags:
   - meta
   - site

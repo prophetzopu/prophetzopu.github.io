@@ -3,6 +3,7 @@ title: Geminideas — A Minimalist Narrative Prototype
 date: 2026-12-28
 updated: 2026-12-29
 summary: I built Geminideas as a minimalist narrative prototype focused on atmosphere and choice.
+type: game
 tags: [prototype, story, stealth, typescript, canvas]
 ---
 

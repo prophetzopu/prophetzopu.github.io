@@ -3,6 +3,7 @@ title: Delve And Climb — Prototype Implementation
 date: 2026-12-28
 updated: 2026-12-29
 summary: I built a prototype for Delve And Climb focusing on core movement and environment interaction.
+type: game
 tags:
   - game-dev
   - prototype

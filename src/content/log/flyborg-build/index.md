@@ -3,6 +3,7 @@ title: Flyborg — Build & Deploy
 date: 2026-06-20
 updated: 2026-12-29
 summary: A dark absurdist cyberpunk bullet-hell game about a cybernetic fly purging biological deviants (frogs) from the marsh.
+type: game
 tags:
   - game-dev
   - phaser

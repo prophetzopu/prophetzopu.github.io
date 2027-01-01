@@ -3,6 +3,7 @@ title: Corpo Alegria
 date: 2026-12-31
 updated: 2027-01-01
 summary: A satirical clicker game exploring the aesthetic of Corporate Memphis through a mobile-first interface.
+type: game
 tags:
   - game
   - game-dev

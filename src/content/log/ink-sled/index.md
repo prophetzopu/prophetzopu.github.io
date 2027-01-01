@@ -3,6 +3,7 @@ title: Ink Sled — Build & Deploy
 date: 2026-12-19
 updated: 2026-12-29
 summary: I built Ink Sled as a single-page HTML draw-and-ride game packaged with esbuild.
+type: game
 tags:
   - game
   - canvas

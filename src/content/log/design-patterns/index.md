@@ -3,7 +3,9 @@ title: Design Patterns
 date: 2026-12-28
 updated: 2026-12-29
 summary: I built a prototype to visualize common software design patterns through interactive gameplay.
-tags: [game, prototype, tutorial, meta]
+type: reference
+topic: Architecture & Patterns
+tags: [prototype, tutorial, meta, reference]
 ---
 
 I built a prototype called Design Patterns. The core loop involves navigating a simple environment where I encounter scenarios that require the application of specific software design patterns to progress or solve a puzzle. It's less about high-fidelity gameplay and more about demonstrating how these abstract concepts translate into tangible, interactive mechanics.

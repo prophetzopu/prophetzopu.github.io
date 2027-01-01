@@ -3,6 +3,7 @@ title: "Cleaver to Clover: Afterhours — Visual Novel"
 date: 2026-12-15
 updated: 2026-12-29
 summary: A sibling visual novel and narrative adventure built with Ink, React, and TypeScript, expanding the world of Robot Butcher.
+type: game
 tags:
   - game
   - visual-novel
