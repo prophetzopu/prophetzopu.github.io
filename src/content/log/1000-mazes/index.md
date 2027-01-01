@@ -1,7 +1,7 @@
 ---
 title: 1000 Mazes — Build & Deploy
 date: 2026-12-28
-updated: 2026-12-30
+updated: 2027-01-01
 summary: I built 1000 Mazes, a simple top-down maze exploration game using Phaser and TypeScript.
 tags:
   - game
@@ -33,6 +33,18 @@ I chose this stack for its balance of rapid prototyping and manageable complexit
 
 <details class="changelog">
 <summary>Changelog</summary>
+
+<!-- release-note:site-latest@cf253a5 -->
+### site-latest (cf253a5, 2027-01-01)
+- cf253a5 fix: [1000-mazes] Increase ball movement speed control options (#7)
+- 04706b4 Merge pull request #6 from prophet-zopu/feat/issue-5-canvas-zoom
+- feeff32 feat: add canvas zoom controls, pinch-to-zoom, and scroll zoom (#5)
+- 602a173 feat(feedback): add App Check recaptcha-key to feedback-widget
+- 8fb4439 ci: harden dispatch-feedback-status workflow (F-07)
+- 8b54c1c refactor: split src/main.js into 8 focused modules
+- 0c0a23b Merge pull request #3 from prophet-zopu/agent/issue-2
+- eacd921 fix: [1000-mazes] Touch drag movement feels too fast and teleports through... (#2)
+
 
 <!-- release-note:site-latest@04706b4 -->
 ### site-latest (04706b4, 2026-12-30)
