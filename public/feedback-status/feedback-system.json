@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "appSlug": "feedback-system",
-  "generatedAt": "2027-01-01T12:02:40Z",
+  "generatedAt": "2027-01-01T12:03:46Z",
   "items": {
     "68heAYQ0D7HWJSk7Bfn4": {
       "status": "resolved",
@@ -44,7 +44,7 @@
       "issueNumber": 10
     },
     "tyqdyF09SHnMRZnWf4dq": {
-      "status": "triaged",
+      "status": "resolved",
       "issueNumber": 14
     },
     "xuOeAI3b3ZTkegSnAxP1": {
