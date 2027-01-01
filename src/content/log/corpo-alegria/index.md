@@ -1,7 +1,7 @@
 ---
 title: Corpo Alegria
 date: 2026-12-31
-updated: 2026-12-31
+updated: 2027-01-01
 summary: A satirical clicker game exploring the aesthetic of Corporate Memphis through a mobile-first interface.
 tags:
   - game
@@ -26,6 +26,15 @@ The project is currently in its initial prototype phase. It features basic point
 
 <details class="changelog">
 <summary>Changelog</summary>
+
+<!-- release-note:site-latest@8060df0 -->
+### site-latest (8060df0, 2027-01-01)
+- 8060df0 fix: [corpo-alegria] Optimize UI layout for landscape orientation (#6)
+- 95886bf fix: clear title modal when clocking in via forceRefreshModal sentinel
+- 1734715 feat: expand Corpo Alegria with zones, synergies, cast narrative, juice FX, and meta persistence
+- 19c96b9 fix: [corpo-alegria] It’s annoying that I can’t play this game in landscape (#2)
+- f01c3dc fix: [corpo-alegria] The game needs a tutorial (#1)
+
 
 <!-- release-note:site-latest@95886bf -->
 ### site-latest (95886bf, 2026-12-31)
