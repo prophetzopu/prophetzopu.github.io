@@ -17,7 +17,7 @@
     <link rel="manifest" href="/corpo-alegria/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/corpo-alegria/icon.svg" />
     <title>Corpo Alegria — Synergy Sprint</title>
-    <script is:inline type="module" crossorigin src="/corpo-alegria/assets/index-5kJHSCL4.js"></script>
+    <script is:inline type="module" crossorigin src="/corpo-alegria/assets/index-BixWfjek.js"></script>
     <link rel="stylesheet" crossorigin href="/corpo-alegria/assets/index-DT5d4VnT.css">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   </head>
@@ -204,6 +204,14 @@
                 <button id="btn-toggle-handedness" class="sheet-chip-btn" type="button">Right</button>
               </div>
               <div class="setting-row">
+                <span class="setting-label">Zoom</span>
+                <div class="segmented-row compact" id="zoom-controls" role="group" aria-label="Game view zoom">
+                  <button id="btn-zoom-out" class="seg-btn" type="button" aria-label="Zoom out">&minus;</button>
+                  <button id="btn-zoom-reset" class="seg-btn" type="button" aria-label="Reset zoom to 100%">100%</button>
+                  <button id="btn-zoom-in" class="seg-btn" type="button" aria-label="Zoom in">+</button>
+                </div>
+              </div>
+              <div class="setting-row">
                 <span class="setting-label">FPS Cap</span>
                 <div class="segmented-row compact" id="fps-selector">
                   <button class="seg-btn" data-fps="auto" type="button">Auto</button>
@@ -271,7 +279,7 @@
       app="corpo-alegria"
       version="1.0.0"
       data-app-version="1.0.0"
-      data-build-sha="a2e093d"
+      data-build-sha="bb5d444"
       position="bottom-left"
       allow-screenshots="true"
       data-allow-screenshots="true"
