@@ -649,8 +649,8 @@
       "build_command": "npm run build",
       "dist_dir": "dist",
       "last_release_tag": "site-latest",
-      "last_release_sha": "bb5d444bb05f3191c4229b18b1cc2432e6286556",
-      "last_synced_at": "2027-01-01T19:22:54.018Z"
+      "last_release_sha": "838f6eae68abb5a21068728f739d1a15d5352134",
+      "last_synced_at": "2027-01-01T19:27:31.787Z"
     },
     {
       "slug": "threadbare",

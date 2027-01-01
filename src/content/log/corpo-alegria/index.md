@@ -27,6 +27,18 @@ The project is currently in its initial prototype phase. It features basic point
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@838f6ea -->
+### site-latest (838f6ea, 2027-01-01)
+- 838f6ea fix: [corpo-alegria] Expand office space and scene variety (#9)
+- bb5d444 fix: [corpo-alegria] Add zoom functionality to the game view (#8)
+- a2e093d fix: [corpo-alegria] Enable touch anywhere controls for dash and align (#11)
+- 588e79a fix: [corpo-alegria] Rename dash ability to speed walk (#12)
+- 8060df0 fix: [corpo-alegria] Optimize UI layout for landscape orientation (#6)
+- 95886bf fix: clear title modal when clocking in via forceRefreshModal sentinel
+- 1734715 feat: expand Corpo Alegria with zones, synergies, cast narrative, juice FX, and meta persistence
+- 19c96b9 fix: [corpo-alegria] It’s annoying that I can’t play this game in landscape (#2)
+
+
 <!-- release-note:site-latest@bb5d444 -->
 ### site-latest (bb5d444, 2027-01-01)
 - bb5d444 fix: [corpo-alegria] Add zoom functionality to the game view (#8)
