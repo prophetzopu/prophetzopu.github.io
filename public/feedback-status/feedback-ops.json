@@ -1,10 +1,14 @@
 {
   "schemaVersion": 1,
   "appSlug": "feedback-ops",
-  "generatedAt": "2027-01-01T11:57:15Z",
+  "generatedAt": "2027-01-01T12:00:27Z",
   "items": {
+    "5e57bVYaS5KW3OffJ6fK": {
+      "status": "in_progress",
+      "issueNumber": 2
+    },
     "c8zYreWPKTmRLpe3Ao13": {
-      "status": "triaged",
+      "status": "in_progress",
       "issueNumber": 1
     }
   }
