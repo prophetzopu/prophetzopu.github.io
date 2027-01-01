@@ -31,6 +31,18 @@ Managing distributed feedback systems shouldn't require a full desktop environme
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@83052ae -->
+### site-latest (83052ae, 2027-01-01)
+- 83052ae fix: [feedback-ops] Markdown and HTML comment rendering in descriptions (#2)
+- c10537f fix: [feedback-ops] Manual refresh required to update issue list after mer... (#3)
+- ae95c4e fix: [feedback-ops] Implement drag-right gesture for merge process (#1)
+- d0c3670 feat(ops): add manual Heal controls, Helium thinking selector, and Heal Rate panel
+- 6b8ea1a feat(deeplink): support query-param deep links and preserve across OAuth
+- 85dc49a feat(quarantine): add quick archive and restore controls
+- 0575608 feat(ui): surface linked PR conflicts and quick Resolve/Resolving/Cancel button
+- 98cf55f feat(ops): add private archive viewer, possible-duplicate UI, and sibling navigation
+
+
 <!-- release-note:site-latest@c10537f -->
 ### site-latest (c10537f, 2027-01-01)
 - c10537f fix: [feedback-ops] Manual refresh required to update issue list after mer... (#3)
