@@ -28,6 +28,18 @@ The project is currently in its initial prototype phase. It features basic point
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@6f908d7 -->
+### site-latest (6f908d7, 2027-01-02)
+- 6f908d7 fix: [corpo-alegria] Smooth out transition between rounds (#13)
+- 0c66939 fix: [corpo-alegria] Add visual novel style cutscenes (#10)
+- 838f6ea fix: [corpo-alegria] Expand office space and scene variety (#9)
+- bb5d444 fix: [corpo-alegria] Add zoom functionality to the game view (#8)
+- a2e093d fix: [corpo-alegria] Enable touch anywhere controls for dash and align (#11)
+- 588e79a fix: [corpo-alegria] Rename dash ability to speed walk (#12)
+- 8060df0 fix: [corpo-alegria] Optimize UI layout for landscape orientation (#6)
+- 95886bf fix: clear title modal when clocking in via forceRefreshModal sentinel
+
+
 <!-- release-note:site-latest@0c66939 -->
 ### site-latest (0c66939, 2027-01-02)
 - 0c66939 fix: [corpo-alegria] Add visual novel style cutscenes (#10)
