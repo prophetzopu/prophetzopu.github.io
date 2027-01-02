@@ -1,7 +1,7 @@
 ---
 title: Feedback Ops — Mobile Operations Dashboard
 date: 2026-12-30
-updated: 2027-01-01
+updated: 2027-01-02
 summary: I built a thumb-ergonomic mobile dashboard to triage project feedback directly from my phone via strict GitHub OAuth.
 type: tool
 tags:
@@ -31,6 +31,18 @@ Managing distributed feedback systems shouldn't require a full desktop environme
 
 <details class="changelog">
 <summary>Changelog</summary>
+
+<!-- release-note:site-latest@f22a401 -->
+### site-latest (f22a401, 2027-01-02)
+- f22a401 fix: [feedback-ops] Replace agent button with heal action on failed draft PRs (#8)
+- 83052ae fix: [feedback-ops] Markdown and HTML comment rendering in descriptions (#2)
+- c10537f fix: [feedback-ops] Manual refresh required to update issue list after mer... (#3)
+- ae95c4e fix: [feedback-ops] Implement drag-right gesture for merge process (#1)
+- d0c3670 feat(ops): add manual Heal controls, Helium thinking selector, and Heal Rate panel
+- 6b8ea1a feat(deeplink): support query-param deep links and preserve across OAuth
+- 85dc49a feat(quarantine): add quick archive and restore controls
+- 0575608 feat(ui): surface linked PR conflicts and quick Resolve/Resolving/Cancel button
+
 
 <!-- release-note:site-latest@83052ae -->
 ### site-latest (83052ae, 2027-01-01)
