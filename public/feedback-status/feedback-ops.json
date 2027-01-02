@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "appSlug": "feedback-ops",
-  "generatedAt": "2027-01-02T03:14:08Z",
+  "generatedAt": "2027-01-02T03:22:03Z",
   "items": {
     "5e57bVYaS5KW3OffJ6fK": {
       "status": "in_progress",
@@ -12,7 +12,7 @@
       "issueNumber": 7
     },
     "aXocmh7v6a4vyPIePFZR": {
-      "status": "triaged",
+      "status": "in_progress",
       "issueNumber": 8
     },
     "c8zYreWPKTmRLpe3Ao13": {
@@ -20,7 +20,7 @@
       "issueNumber": 1
     },
     "g6uLRm4UDnp0VoTFlRDz": {
-      "status": "triaged",
+      "status": "in_progress",
       "issueNumber": 9
     },
     "qKbzcnyoI7bEMV1Z4rHt": {
