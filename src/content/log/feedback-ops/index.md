@@ -32,6 +32,18 @@ Managing distributed feedback systems shouldn't require a full desktop environme
 <details class="changelog">
 <summary>Changelog</summary>
 
+<!-- release-note:site-latest@9c383d2 -->
+### site-latest (9c383d2, 2027-01-02)
+- 9c383d2 fix: [feedback-ops] Issue remains in Inbox until manual refresh after merge (#7)
+- f22a401 fix: [feedback-ops] Replace agent button with heal action on failed draft PRs (#8)
+- 83052ae fix: [feedback-ops] Markdown and HTML comment rendering in descriptions (#2)
+- c10537f fix: [feedback-ops] Manual refresh required to update issue list after mer... (#3)
+- ae95c4e fix: [feedback-ops] Implement drag-right gesture for merge process (#1)
+- d0c3670 feat(ops): add manual Heal controls, Helium thinking selector, and Heal Rate panel
+- 6b8ea1a feat(deeplink): support query-param deep links and preserve across OAuth
+- 85dc49a feat(quarantine): add quick archive and restore controls
+
+
 <!-- release-note:site-latest@f22a401 -->
 ### site-latest (f22a401, 2027-01-02)
 - f22a401 fix: [feedback-ops] Replace agent button with heal action on failed draft PRs (#8)
